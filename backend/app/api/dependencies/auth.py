@@ -4,9 +4,9 @@ from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_session_token
 from app.db.session import get_db
 from app.models import User, UserSession
-from app.core.security import hash_session_token
 
 
 def get_current_user(
@@ -39,6 +39,12 @@ def get_current_user(
 
 
 def require_admin(user: User = Depends(get_current_user)) -> User:
-    if not user.is_admin:
+    if user.role not in {"super_admin", "admin"}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有管理员可以执行此操作。")
+    return user
+
+
+def require_super_admin(user: User = Depends(get_current_user)) -> User:
+    if user.role != "super_admin" or user.username.casefold() != "leon":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有 Leon 最高权限管理员可以执行此操作。")
     return user
