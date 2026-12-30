@@ -139,7 +139,7 @@ def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
         assert before.status_code == 200
         assessment = client.get("/api/learning/diagnostic", headers=headers).json()
         answers = {question["id"]: question["options"][0]["id"] for question in assessment["questions"]}
-        answers.update({"grammar-01": "b", "grammar-02": "b", "vocab-02": "b", "grammar-03": "b"})
+        answers.update({"grammar-01": "a", "grammar-02": "a", "vocab-02": "b", "grammar-03": "a"})
         assert client.post("/api/learning/diagnostic/submit", json=answers, headers=headers).status_code == 200
         after = client.get("/api/learning/plan", headers=headers)
         assert after.json()["has_diagnostic"] is True
