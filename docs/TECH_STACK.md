@@ -32,6 +32,7 @@
 - Account roles, secure password hashing, server-managed sessions, profile, and immutable story identity.
 - Learning data schema for plans, multi-stage assessments, learning evidence, and word review.
 - Owner-scoped learning overview, evidence capture, word lookup, and review-list APIs.
+- Deterministic task contracts and evaluation for choice, fill-blank, reorder, and exact-match response tasks.
 - CI checks for backend tests, migrations, TypeScript, and production build.
 
 ### Still to build
