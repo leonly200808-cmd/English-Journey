@@ -1,0 +1,28 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  color: #263746;
+  background: #f7f5ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-weight: 400;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; min-height: 100dvh; }
+button, input, textarea { font: inherit; }
+.app-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom); }
+.topbar { width: min(100%, 880px); margin: 0 auto; min-height: 64px; display: flex; align-items: center; gap: 10px; }
+.brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: #355b75; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.brand-name { font-size: 15px; font-weight: 650; }
+.welcome { width: min(100%, 680px); margin: clamp(54px, 13vh, 132px) auto 80px; }
+.eyebrow { color: #a27a3e; font-size: 11px; font-weight: 700; letter-spacing: .16em; }
+h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6vw, 48px); line-height: 1.25; letter-spacing: -.04em; }
+.intro { max-width: 540px; color: #687782; font-size: 16px; line-height: 1.9; }
+.foundation-card { display: flex; gap: 14px; align-items: flex-start; margin-top: 36px; padding: 20px; border: 1px solid #e7e1d5; border-radius: 18px; background: rgba(255,255,255,.66); }
+.status-dot { flex: 0 0 9px; width: 9px; height: 9px; margin-top: 7px; border-radius: 50%; background: #c49a55; }
+.foundation-card h2 { margin: 0 0 6px; font-size: 15px; }
+.foundation-card p { margin: 0; color: #71808a; font-size: 13px; line-height: 1.7; }
+.bottom-nav { width: min(100%, 680px); min-height: 64px; margin: auto auto 0; display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; border-top: 1px solid #e8e3d9; }
+.nav-item { min-height: 44px; display: grid; place-items: center; color: #89939a; font-size: 13px; }
+.nav-item-active { color: #355b75; font-weight: 650; }
+@media (min-width: 700px) { .app-shell { padding-left: 32px; padding-right: 32px; } }
