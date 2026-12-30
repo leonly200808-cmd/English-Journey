@@ -121,10 +121,14 @@ export default function App() {
   }
 
   async function loadManagedAccounts() {
-    if (account?.role !== "super_admin") return;
+    if (account?.role !== "super_admin" || !profile?.gender) {
+      setManagedAccounts([]);
+      return;
+    }
     try {
       const response = await fetch("/api/admin/users", { credentials: "include" });
       if (response.ok) setManagedAccounts(await response.json());
+      else setManagedAccounts([]);
     } catch {
       setManagedAccounts([]);
     }
@@ -132,7 +136,7 @@ export default function App() {
 
   useEffect(() => {
     void loadManagedAccounts();
-  }, [account?.role]);
+  }, [account?.role, profile?.gender]);
 
   async function handleCreateAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
