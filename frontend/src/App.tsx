@@ -85,6 +85,14 @@ export default function App() {
 
   useEffect(() => {
     if (!token || !user) return;
+    fetch("/api/profile/preferences", { headers: { Authorization: "Bearer " + token } })
+      .then(response => response.ok ? response.json() : null)
+      .then(value => { if (value?.daily_goal_minutes) setGoalMinutes(value.daily_goal_minutes); })
+      .catch(() => {});
+  }, [token, user]);
+
+  useEffect(() => {
+    if (!token || !user) return;
     fetch("/api/learning/review", { headers: { Authorization: "Bearer " + token } })
       .then(response => response.ok ? response.json() : null)
       .then(value => setReviewWords(value?.items ?? []))
@@ -102,6 +110,23 @@ export default function App() {
       .then(setStudyPlan)
       .catch(() => setStudyPlan(null));
   }, [token, user, hasDiagnostic]);
+
+  async function saveDailyGoal(value: number) {
+    const previous = goalMinutes;
+    setGoalMinutes(value);
+    try {
+      const response = await fetch("/api/profile/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ daily_goal_minutes: value })
+      });
+      if (!response.ok) throw new Error("每日目标保存失败");
+      const planResponse = await fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } });
+      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+    } catch {
+      setGoalMinutes(previous);
+    }
+  }
 
   async function handleLogin(event: FormEvent) {
     event.preventDefault(); setAuthLoading(true); setAuthError("");
@@ -269,7 +294,7 @@ export default function App() {
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>{studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>当前起点 {studyPlan.estimated_level}</h2><p className="task-chinese">优先加强：{studyPlan.priority_skills.slice(0,2).map(item => item.label_zh).join("、")}</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}<section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section>{reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}<p className="muted-note">学习结果已保存到当前账号。后续会继续扩展学习趋势、薄弱点和复习建议。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续练习</button></main>}
 
-    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => setGoalMinutes(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
+    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
     <nav className="bottom-nav" aria-label="主导航"><button className={tab === "home" ? "active" : ""} onClick={() => setTab("home")}><span>⌂</span><small>首页</small></button><button className={tab === "learn" ? "active" : ""} onClick={() => setTab("learn")}><span>✧</span><small>学习</small></button><button className={tab === "growth" ? "active" : ""} onClick={() => setTab("growth")}><span>◷</span><small>成长</small></button><button className={tab === "me" ? "active" : ""} onClick={() => setTab("me")}><span>◎</span><small>我的</small></button></nav>
   </div>;
