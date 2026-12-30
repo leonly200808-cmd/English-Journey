@@ -7,6 +7,7 @@ from . import storage
 from . import learning
 from . import diagnostic
 from . import learning_plan
+from . import vocabulary
 from .dependencies import current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
 from .security import hash_password, verify_password
@@ -93,6 +94,44 @@ def set_user_status(user_id: int, active: bool, _admin=Depends(require_super_adm
 
 class TaskSubmission(BaseModel):
     answer: str = Field(min_length=1, max_length=200)
+
+
+class VocabularyLookupInput(BaseModel):
+    word: str = Field(min_length=1, max_length=80)
+    context: str = Field(default="", max_length=500)
+
+
+@app.post("/api/learning/words/lookup")
+def lookup_vocabulary(payload: VocabularyLookupInput, user=Depends(current_user)):
+    try:
+        definition = vocabulary.lookup(payload.word)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    record = storage.append_vocabulary_lookup(user["id"], definition["word"], payload.context)
+    return {
+        **definition,
+        "lookup_count": record["lookup_count"],
+        "is_mastered": False,
+        "added_to_review": True,
+    }
+
+
+@app.get("/api/learning/review")
+def vocabulary_review(user=Depends(current_user)):
+    records = storage.list_vocabulary_lookups(user["id"])
+    grouped: dict[str, dict] = {}
+    for item in records:
+        current = grouped.setdefault(item["word"], {
+            **vocabulary.lookup(item["word"]),
+            "lookup_count": 0,
+            "contexts": [],
+            "is_mastered": False,
+        })
+        current["lookup_count"] += 1
+        if item["context"] and item["context"] not in current["contexts"]:
+            current["contexts"].append(item["context"])
+    queue = sorted(grouped.values(), key=lambda item: (-item["lookup_count"], item["word"]))
+    return {"total_words": len(queue), "total_lookups": len(records), "items": queue}
 
 
 @app.get("/api/learning/diagnostic")
