@@ -109,6 +109,11 @@ def test_diagnostic_hides_answers_and_returns_initial_level():
         assert result.json()["estimated_level"] in {"A1", "A2", "B1", "B2"}
         saved = client.get("/api/learning/diagnostic/result", headers=headers)
         assert saved.json()["score"] == result.json()["score"]
+        plan = client.get("/api/learning/plan", headers=headers)
+        assert plan.status_code == 200
+        assert plan.json()["daily_goal_minutes"] == 60
+        assert plan.json()["adaptive"] is True
+        assert plan.json()["priority_skills"]
 
 
 def test_diagnostic_requires_all_answers():
