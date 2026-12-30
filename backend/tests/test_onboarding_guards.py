@@ -63,7 +63,7 @@ def test_admin_api_is_blocked_until_permanent_gender_choice_is_saved():
         profile = client.patch("/api/profile/me", json={"gender": "male"})
         assert profile.status_code == 200
         assert profile.json()["protagonist"] == "Leon"
-        assert profile.json()["teacher"] == "Emma"
+        assert profile.json()["practice_partner"] == "Emma"
 
         allowed = client.get("/api/admin/users")
         assert allowed.status_code == 200
