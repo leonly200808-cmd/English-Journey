@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 
 type Tab = "home" | "learn" | "growth" | "me";
 type Task = { id: number; kind: string; prompt: string; chinese: string; options: string[]; answer: string; explanation: string };
@@ -72,7 +72,7 @@ export default function App() {
       </section>
       <section className="home-lower">
         <div className="section-heading"><div><p className="eyebrow">YOUR PROGRESS</p><h2>学习进展</h2></div><button className="text-button" onClick={() => setTab("growth")}>查看成长 →</button></div>
-        <div className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as React.CSSProperties}><span>{progress}%</span></div><div><strong>今天的情境练习</strong><p>完成 {completed.length} / {tasks.length} 个互动任务</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></div>
+        <div className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>今天的情境练习</strong><p>完成 {completed.length} / {tasks.length} 个互动任务</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></div>
         <div className="encouragement"><img src="/assets/emma-avatar.jpg" alt="Emma" /><p><strong>Emma</strong><span>准备好了吗？我们一起去咖啡馆吧。</span></p><span className="sparkle">✦</span></div>
       </section>
     </main>}
@@ -96,7 +96,7 @@ export default function App() {
       {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)}>×</button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p><span className="lookup-note">点击关闭，继续情境</span></section></div>}
     </main>}
 
-    {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1><section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as React.CSSProperties}><span>{progress}%</span></div><div><strong>咖啡馆情境</strong><p>已完成 {completed.length} / {tasks.length} 个任务</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section><p className="muted-note">当前显示本次体验的练习结果。完整学习历史与跨设备同步将在后续功能阶段接入。</p><button className="primary-button" onClick={startLesson}>继续练习</button></main>}
+    {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1><section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>咖啡馆情境</strong><p>已完成 {completed.length} / {tasks.length} 个任务</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section><p className="muted-note">当前显示本次体验的练习结果。完整学习历史与跨设备同步将在后续功能阶段接入。</p><button className="primary-button" onClick={startLesson}>继续练习</button></main>}
 
     {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>Leon</strong><span>English Journey 学习者</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => setGoalMinutes(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">故事主角身份、账号设置和开屏动画入口将在对应功能开发阶段接入。</p></main>}
 
