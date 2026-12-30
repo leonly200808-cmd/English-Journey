@@ -1,0 +1,49 @@
+# Product Requirements
+
+## Purpose
+English Journey helps Chinese-speaking beginners build practical, lasting English communication ability. It is a long-term learning companion, not a fixed one-year course.
+
+## Core principles
+1. Real communication comes before test-taking.
+2. Learning tasks and expected answers use English; beginner-facing navigation, instructions, and explanations use clear Chinese.
+3. Seven capabilities are developed through meaningful scenarios: vocabulary, grammar, listening, speaking, reading, writing, and pronunciation.
+4. The learner's level and plan are evidence-based and continuously recalibrated.
+5. Privacy and local-first operation are default constraints.
+6. Feedback is concise, supportive, and actionable.
+
+## Learner account foundation — first milestone
+- Registration, login, and logout.
+- Secure password hashing; never store plaintext passwords.
+- Server-managed sessions with secure cookie settings.
+- Learner profile, including optional gender selection (男 / 女).
+- Learning records scoped to the authenticated user.
+- Server-side authorization checks for every learner-owned resource.
+- Extension points for profile images, preferences, password recovery, and user-controlled backup.
+- No real learner data or secrets in Git.
+
+## Learning experience
+- Initial placement uses multiple task types, not only multiple-choice questions.
+- Later practice validates and updates the placement using observed behavior.
+- Target approximately one hour of meaningful daily learning, while allowing shorter sessions.
+- Vary scenarios and task types; avoid mechanical repetition.
+- Emma guides diagnosis, scenario learning, feedback, and adaptive planning.
+- Correct answers should not receive unnecessary explanations.
+- Focus feedback on at most two or three high-value issues at a time.
+
+## Learning evidence
+Record task attempts, answers, corrections, response patterns, and voluntary word lookups. A lookup should retain the word, context, and lookup frequency, and may add it to a review queue.
+
+Progress emphasizes history, trends, goals, and demonstrated ability. Do not add XP, levels, badges, or points as a substitute for learning progress.
+
+## Beginner support
+- Explain corrections in clear Chinese while preserving English examples.
+- Adapt speech speed and task difficulty to demonstrated ability.
+- Keep spoken guidance and on-screen key points aligned.
+- Make selected, correct, and incorrect states visually distinct and persistent.
+- Provide clear interaction feedback and phone-friendly touch targets.
+
+## Deferred capabilities
+Local AI integration, local speech generation, richer pronunciation assessment, optional second-device local AI, avatar upload, backup workflows, and opening animation.
+
+## Out of scope for the foundation
+Importing legacy EnglishQuest code/data, paid cloud AI as a default dependency, gamified XP/levels/badges, and seven separate top-level skill modules.
