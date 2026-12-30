@@ -4,3 +4,15 @@
 .auth-screen{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 78% 18%,#e9eee8 0,transparent 34%),#f7f5ef}.auth-card{width:min(100%,410px);padding:34px;background:#fff;border:1px solid #e9e4d9;border-radius:24px;box-shadow:0 18px 55px #35455012}.auth-card h1{font-family:Georgia,serif;font-size:32px;font-weight:500;margin:12px 0 8px}.auth-subtitle,.auth-card>p:last-of-type{font-size:13px;color:#87919a}.auth-card form{display:grid;gap:15px;margin-top:25px}.auth-card label{display:grid;gap:7px;font-size:12px;color:#5d6b75}.auth-card input{width:100%;border:1px solid #e1e2dd;border-radius:11px;padding:12px 13px;background:#fff;color:#35485a;outline-color:#bd9858}.auth-card .primary-button{margin-top:4px}.auth-error{color:#a34d42;font-size:12px}.logout-button{border:1px solid #e4dfd5;border-radius:11px;background:#fff;color:#7f6551;padding:11px 16px;font-size:12px;cursor:pointer}
 
 .writing-answer{display:grid;gap:8px;margin-top:12px;font-size:12px;color:#687984}.writing-answer textarea{width:100%;resize:vertical;min-height:88px;border:1px solid #e2ded5;border-radius:12px;padding:13px;background:#fff;color:#35485a;font:inherit;font-size:14px;line-height:1.6;outline-color:#bd9858}.writing-answer textarea:disabled{background:#f8f7f3;color:#687984}
+
+
+.skill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}
+.skill-tile{min-width:0;display:grid;gap:5px;text-align:left;padding:13px 14px;border:1px solid #e8e5dc;border-radius:13px;background:#fff;color:#405365;cursor:pointer;transition:border-color .15s,background .15s}
+.skill-tile strong{font-size:13px;font-weight:650}
+.skill-tile span{font-size:11px;color:#a17d49}
+.skill-tile small{font-size:10px;color:#929da1;line-height:1.4}
+.skill-tile.selected{border-color:#bd9858;background:#fbf7ee}
+.focused-practice{margin-top:18px;padding:17px;border-radius:15px;background:#f8f7f2;border:1px solid #eee9df}
+.focused-practice h3{font-family:"Noto Serif SC",serif;font-size:17px;line-height:1.65;font-weight:500;color:#35485a;margin:14px 0}
+.focused-textarea{width:100%;min-height:92px;resize:vertical;border:1px solid #e2ded5;border-radius:11px;padding:12px;background:#fff;color:#35485a;font:inherit;font-size:14px;line-height:1.6;outline-color:#bd9858}
+@media(min-width:620px){.skill-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
