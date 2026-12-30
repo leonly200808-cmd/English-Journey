@@ -12,7 +12,6 @@ type LearnerProfile = {
   username: string;
   display_name: string;
   gender: "male" | "female" | null;
-  experience_character: "male" | "female" | null;
   protagonist: "Leon" | "Emma" | null;
   teacher: "Leon" | "Emma" | null;
 };
@@ -246,7 +245,8 @@ export default function App() {
 
   async function handleSelectGender(choice: "male" | "female") {
     const label = choice === "male" ? "男" : "女";
-    if (!window.confirm(`你选择的是“${label}”。请确认：每个账号只能选择一次性别，确认后不能修改。是否继续？`)) return;
+    const story = choice === "male" ? "Leon 将成为故事主角，Emma 将担任英语老师" : "Emma 将成为故事主角，Leon 将担任英语老师";
+    if (!window.confirm(`你选择的是“${label}”。这同时代表你的真实性别，并永久决定故事体验：${story}。每个账号只能确认一次，之后不能修改。是否继续？`)) return;
     setBusy(true);
     setError("");
     try {
@@ -263,28 +263,6 @@ export default function App() {
       setNotice("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "保存性别失败。");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleChooseCharacter(choice: "male" | "female") {
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/profile/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ experience_character: choice }),
-      });
-      const data = (await response.json()) as LearnerProfile & { detail?: string };
-      if (!response.ok) throw new Error(data.detail ?? "保存角色偏好失败。");
-      setProfile(data);
-      setProfileName(data.display_name);
-      setNotice("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "保存角色偏好失败。");
     } finally {
       setBusy(false);
     }
@@ -383,56 +361,26 @@ export default function App() {
           <span className="account-chip">{account.username}</span>
         </header>
         <main className="welcome auth-panel character-onboarding">
-          <p className="eyebrow">ACCOUNT SETUP</p>
-          <h1>请选择你的性别。</h1>
-          <p className="intro">为了完善你的个人资料，请选择真实性别。请注意：每个账号只能选择一次，确认后无法修改，也不能由本人或管理员重置。</p>
+          <p className="eyebrow">YOUR JOURNEY BEGINS</p>
+          <h1>选择你的性别与故事体验。</h1>
+          <p className="intro">这个选择同时代表你的真实性别，并永久决定开场故事的主角和英语老师。男生：Leon 是故事主角，Emma 是英语老师；女生：Emma 是故事主角，Leon 是英语老师。每个账号只能确认一次，确认后不可修改。</p>
           <div className="character-choice-grid gender-choice-grid">
             <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("male")}>
-              <span className="choice-kicker">性别选择</span>
-              <strong>男</strong>
-              <span className="choice-action">{busy ? "正在保存…" : "选择男"}</span>
-            </button>
-            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("female")}>
-              <span className="choice-kicker">性别选择</span>
-              <strong>女</strong>
-              <span className="choice-action">{busy ? "正在保存…" : "选择女"}</span>
-            </button>
-          </div>
-          {error && <p className="error-message" role="alert">{error}</p>}
-        </main>
-      </div>
-    );
-  }
-
-  if (!profile.experience_character) {
-    return (
-      <div className="app-shell">
-        <header className="topbar">
-          <span className="brand-mark" aria-hidden="true">EJ</span>
-          <span className="brand-name">English Journey</span>
-          <span className="account-chip">{account.username}</span>
-        </header>
-        <main className="welcome auth-panel character-onboarding">
-          <p className="eyebrow">YOUR STORY BEGINS</p>
-          <h1>选择你的故事主角。</h1>
-          <p className="intro">这只决定故事由谁带你开启，以及谁担任你的英语老师；不代表你的真实性别。以后可以在“我的”中修改。</p>
-          <div className="character-choice-grid">
-            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleChooseCharacter("male")}>
-              <span className="choice-kicker">男生角色</span>
+              <span className="choice-kicker">男生</span>
               <strong>Leon</strong>
               <span>Leon 开启故事</span>
               <span className="choice-teacher">你的英语老师：Emma</span>
-              <span className="choice-action">{busy ? "正在保存…" : "选择这个故事"}</span>
+              <span className="choice-action">{busy ? "正在保存…" : "确认男生体验"}</span>
             </button>
-            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleChooseCharacter("female")}>
-              <span className="choice-kicker">女生角色</span>
+            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("female")}>
+              <span className="choice-kicker">女生</span>
               <strong>Emma</strong>
               <span>Emma 开启故事</span>
               <span className="choice-teacher">你的英语老师：Leon</span>
-              <span className="choice-action">{busy ? "正在保存…" : "选择这个故事"}</span>
+              <span className="choice-action">{busy ? "正在保存…" : "确认女生体验"}</span>
             </button>
           </div>
-          <p className="form-hint">角色插画与开场动画将在沿用已确认的主视觉素材后接入；这里暂不使用替代人物图片。</p>
+          <p className="form-hint">选择并确认后，系统会保存你的选择；以后不会再次询问，也不提供切换入口。开场动画接入后，会在动画开始前完成这一步。</p>
           {error && <p className="error-message" role="alert">{error}</p>}
         </main>
       </div>
@@ -467,17 +415,10 @@ export default function App() {
                 <div className="profile-readonly-field">
                   <span>真实性别</span>
                   <strong>{profile.gender === "male" ? "男" : "女"}</strong>
-                  <small>每个账号仅可选择一次，确认后不可更改。</small>
+                  <small>此选择同时决定故事主角和英语老师；每个账号只能确认一次，之后不可更改。</small>
                 </div>
                 <button className="primary-button" type="submit" disabled={busy}>保存个人资料</button>
               </form>
-              <div className="admin-divider" />
-              <h2>故事角色偏好</h2>
-              <p className="intro">当前主角：{profile.protagonist}；英语老师：{profile.teacher}。修改后会保存，下次打开不再询问。</p>
-              <div className="character-setting-actions">
-                <button className={profile.experience_character === "male" ? "secondary-button selected-choice" : "secondary-button"} type="button" disabled={busy} onClick={() => void handleChooseCharacter("male")}>男生角色 · Leon 主角</button>
-                <button className={profile.experience_character === "female" ? "secondary-button selected-choice" : "secondary-button"} type="button" disabled={busy} onClick={() => void handleChooseCharacter("female")}>女生角色 · Emma 主角</button>
-              </div>
               {error && <p className="error-message" role="alert">{error}</p>}
               {notice && <p className="notice" role="status">{notice}</p>}
             </section>
