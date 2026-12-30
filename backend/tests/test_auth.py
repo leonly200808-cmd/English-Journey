@@ -434,6 +434,16 @@ def test_learning_records_are_isolated_between_authenticated_users():
         owner_headers = headers_by_user["isolation_a"]
         other_headers = headers_by_user["isolation_b"]
 
+        # Personal preferences must remain private to each account as well.
+        saved_goal = client.put(
+            "/api/profile/preferences",
+            json={"daily_goal_minutes": 45},
+            headers=owner_headers,
+        )
+        assert saved_goal.status_code == 200
+        assert client.get("/api/profile/preferences", headers=owner_headers).json()["daily_goal_minutes"] == 45
+        assert client.get("/api/profile/preferences", headers=other_headers).json()["daily_goal_minutes"] == 60
+
         # User A creates learning evidence and a vocabulary review record.
         submitted = client.post(
             "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
