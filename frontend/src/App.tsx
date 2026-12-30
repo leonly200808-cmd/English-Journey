@@ -4,12 +4,19 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 type Tab = "home" | "learn" | "growth" | "me" | "diagnostic";
 type User = { id: number; username: string; role: string; is_active: boolean };
 type Option = { id: string; text: string };
-type DialogueLine = { speaker: "emma" | "leon"; text: string; translation_zh: string };
+type Character = "emma" | "leon" | "venus" | "clara";
+type DialogueLine = { speaker: Character; text: string; translation_zh: string };
 type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[] };
 type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; dialogues: DialogueLine[][]; tasks: Task[] };
 type Submission = { correct: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
+const characterProfiles: Record<Character, { name: string; avatar: string }> = {
+  emma: { name: "Emma", avatar: "/assets/emma-avatar.jpg" },
+  leon: { name: "Leon", avatar: "/assets/leon-avatar.jpg" },
+  venus: { name: "Venus", avatar: "/assets/venus-avatar.jpg" },
+  clara: { name: "Clara", avatar: "/assets/clara-avatar.jpg" },
+};
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
 type WordCard = { word: string; phonetic: string; meaning: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[] };
@@ -335,7 +342,7 @@ export default function App() {
   }
 
   // Temporary device-voice fallback only. Dedicated Emma/Leon voice assets will replace this path.
-  function speakEnglish(text: string, _speaker?: "emma" | "leon") {
+  function speakEnglish(text: string, _speaker?: Character) {
     if (!("speechSynthesis" in window)) {
       setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
       return;
@@ -420,11 +427,15 @@ export default function App() {
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE · {scenario?.title ?? "情境对话"}</span><span>第 {taskIndex + 1} 段对话</span></div>
-        {currentDialogue.map((line, index) => line.speaker === "emma" ? (
-          <div className="dialogue-row emma-row" key={index}><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "emma")}>▶ 听 Emma 说</button></div></div></div>
-        ) : (
-          <div className="dialogue-row leon-row" key={index}><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "leon")}>▶ 听 Leon 说</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
-        ))}
+        {currentDialogue.map((line, index) => {
+          const character = characterProfiles[line.speaker];
+          const isLearner = line.speaker === "leon";
+          return isLearner ? (
+            <div className="dialogue-row leon-row" key={index}><div className="bubble-wrap"><span className="speaker">{character.name.toUpperCase()}</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, line.speaker)}>▶ 听 {character.name} 说</button></div></div><img src={character.avatar} alt={character.name} /></div>
+          ) : (
+            <div className="dialogue-row emma-row" key={index}><img src={character.avatar} alt={character.name} /><div className="bubble-wrap"><span className="speaker">{character.name.toUpperCase()}</span><div className="speech-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, line.speaker)}>▶ 听 {character.name} 说</button></div></div></div>
+          );
+        })}
       </section>
       <section className="task-card">
         {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><div className="task-tools"><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button><button className="hint-button" onClick={() => setShowChineseHelp(value => !value)}>{showChineseHelp ? "隐藏中文辅助" : "需要中文辅助？"}</button></div></div>
