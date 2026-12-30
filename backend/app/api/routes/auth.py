@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -62,15 +62,32 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     )
 
 
+@router.get("/me", response_model=UserResponse)
+def get_me(user: User = Depends(get_current_user)) -> UserResponse:
+    return UserResponse(
+        username=user.username,
+        is_admin=user.is_admin,
+        must_change_password=user.must_change_password,
+    )
+
+
 @router.post("/logout", status_code=204)
 def logout(
     response: Response,
+    session_token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
     user: User = Depends(get_current_user),
-    session_token: str | None = None,
     db: Session = Depends(get_db),
 ) -> Response:
-    # Cookie deletion is authoritative in the browser; all sessions can also be revoked
-    # through the session-management endpoint in a later iteration.
+    if session_token:
+        token_hash = hash_session_token(session_token)
+        session = db.scalar(select(UserSession).where(
+            UserSession.user_id == user.id,
+            UserSession.token_hash == token_hash,
+            UserSession.revoked_at.is_(None),
+        ))
+        if session is not None:
+            session.revoked_at = datetime.now(timezone.utc)
+            db.commit()
     response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax")
     return response
 
@@ -78,12 +95,22 @@ def logout(
 @router.post("/change-password", response_model=UserResponse)
 def change_password(
     payload: PasswordChangeRequest,
+    response: Response,
+    session_token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> UserResponse:
     user.password_hash = hash_password(payload.new_password)
     user.must_change_password = False
+    sessions = db.scalars(select(UserSession).where(
+        UserSession.user_id == user.id,
+        UserSession.revoked_at.is_(None),
+    )).all()
+    now = datetime.now(timezone.utc)
+    for session in sessions:
+        session.revoked_at = now
     db.commit()
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax")
     return UserResponse(
         username=user.username,
         is_admin=user.is_admin,
