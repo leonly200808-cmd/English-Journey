@@ -101,6 +101,10 @@ class VocabularyLookupInput(BaseModel):
     context: str = Field(default="", max_length=500)
 
 
+class DailyGoalInput(BaseModel):
+    daily_goal_minutes: int = Field(ge=15, le=180)
+
+
 @app.post("/api/learning/words/lookup")
 def lookup_vocabulary(payload: VocabularyLookupInput, user=Depends(current_user)):
     try:
@@ -210,9 +214,21 @@ def learning_overview(user=Depends(current_user)):
     }
 
 
+@app.get("/api/profile/preferences")
+def get_profile_preferences(user=Depends(current_user)):
+    return storage.get_user_preferences(user["id"])
+
+
+@app.put("/api/profile/preferences")
+def save_profile_preferences(payload: DailyGoalInput, user=Depends(current_user)):
+    return storage.update_user_preferences(user["id"], daily_goal_minutes=payload.daily_goal_minutes)
+
+
 @app.get("/api/learning/plan")
 def get_learning_plan(user=Depends(current_user)):
+    preferences = storage.get_user_preferences(user["id"])
     return learning_plan.build_plan(
         storage.latest_diagnostic_result(user["id"]),
         storage.list_learning_evidence(user["id"]),
+        goal_minutes=preferences["daily_goal_minutes"],
     )
