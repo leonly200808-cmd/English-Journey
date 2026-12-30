@@ -10,12 +10,7 @@ type Submission = { correct: boolean; correct_option_id: string; feedback_zh: st
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
-const words = [
-  { word: "would", phonetic: "/wʊd/", meaning: "会；愿意（用于礼貌表达）" },
-  { word: "lovely", phonetic: "/ˈlʌvli/", meaning: "很棒的；令人愉快的" },
-  { word: "window", phonetic: "/ˈwɪndoʊ/", meaning: "窗户" },
-  { word: "please", phonetic: "/pliːz/", meaning: "请（用于礼貌表达）" }
-];
+type WordCard = { word: string; phonetic: string; meaning: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem("ej_token") || "");
@@ -33,7 +28,7 @@ export default function App() {
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [lessonError, setLessonError] = useState("");
-  const [lookup, setLookup] = useState<(typeof words)[number] | null>(null);
+  const [lookup, setLookup] = useState<WordCard | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [goalMinutes, setGoalMinutes] = useState(60);
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
@@ -125,15 +120,36 @@ export default function App() {
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
 
-  function openWord(word: (typeof words)[number]) {
-    setLookup(word);
+  async function openWord(word: string, context: string) {
+    const normalized = word.toLowerCase();
+    setLookup({ word: normalized, phonetic: "", meaning: "正在查询词义…", lookup_count: 0 });
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(word.word);
+      const utterance = new SpeechSynthesisUtterance(normalized);
       utterance.lang = "en-US";
       utterance.rate = 0.78;
       window.speechSynthesis.speak(utterance);
     }
+    try {
+      const response = await fetch("/api/learning/words/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ word: normalized, context })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "暂时无法查询这个单词");
+      setLookup(body as WordCard);
+    } catch (error) {
+      setLookup({ word: normalized, phonetic: "", meaning: error instanceof Error ? error.message : "查询失败", lookup_count: 0 });
+    }
+  }
+
+  function renderWordText(text: string, context: string) {
+    return text.split(/(\\b[A-Za-z]+(?:'[A-Za-z]+)?\\b)/g).map((part, index) =>
+      /^[A-Za-z]/.test(part)
+        ? <button type="button" className="word-inline" key={index} onClick={() => openWord(part, context)}>{part}</button>
+        : part
+    );
   }
 
   function startLesson() {
@@ -206,12 +222,12 @@ export default function App() {
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE COLLEGE CAFÉ</span><span>下午 · 阳光明媚</span></div>
-        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>Would you like to sit by the <button className="word-inline" onClick={() => openWord(words[2])}>window</button>?</p><small>你想坐在窗边吗？</small></div></div></div>
-        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>I'd like to practise English with you.</p><small>我想和你一起练习英语。</small></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText("Would you like to sit by the window?", "Emma 邀请你选择座位。")}</p><small>你想坐在窗边吗？</small></div></div></div>
+        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText("I'd like to practise English with you.", "Leon 表达自己想和 Emma 一起练习英语。")}</p><small>我想和你一起练习英语。</small></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
       </section>
       <section className="task-card">
         {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button></div>
-          <h2>{task.prompt}</h2><p className="task-chinese">{task.instruction_zh}</p>
+          <h2>{renderWordText(task.prompt, task.instruction_zh)}</h2><p className="task-chinese">{task.instruction_zh}</p>
           {showHint && <div className="hint-panel">先读懂情境，再选择你在真实交流中会说的表达。</div>}
           <div className="answer-list">{task.options.map((option, index) => <button key={option.id} className={"answer-option" + (selected === option.id ? " selected" : "") + (submission && option.id === submission.correct_option_id ? " answer-correct" : "") + (submission && selected === option.id && !isCorrect ? " answer-wrong" : "")} onClick={() => !submission && setSelected(option.id)} disabled={Boolean(submission) || submitting}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>{submission && option.id === submission.correct_option_id && <span className="answer-mark">✓</span>}</button>)}</div>
           {submission && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")}><strong>{isCorrect ? "回答正确，做得好！" : "这次还差一点，我们一起记住正确表达。"}</strong><p>{submission.feedback_zh}</p></div>}
@@ -219,7 +235,7 @@ export default function App() {
         </> : <p className="task-chinese">{lessonError || "正在加载学习内容…"}</p>}
         {lessonError && <p className="auth-error" role="alert">{lessonError}</p>}
       </section>
-      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)}>×</button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p><span className="lookup-note">点击关闭，继续情境</span></section></div>}
+      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)}>×</button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p>{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
     </main>}
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>{studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>当前起点 {studyPlan.estimated_level}</h2><p className="task-chinese">优先加强：{studyPlan.priority_skills.slice(0,2).map(item => item.label_zh).join("、")}</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}<section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section><p className="muted-note">学习结果已保存到当前账号。后续会继续扩展学习趋势、薄弱点和复习建议。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续练习</button></main>}
