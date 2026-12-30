@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_password_changed
@@ -76,13 +76,21 @@ def update_my_profile(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="请选择男或女；性别确认后不能清空。",
             )
-        if profile.gender is not None:
+        result = db.execute(
+            update(LearnerProfile)
+            .where(
+                LearnerProfile.user_id == user.id,
+                LearnerProfile.gender.is_(None),
+            )
+            .values(gender=payload.gender)
+        )
+        if result.rowcount != 1:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="每个账号只能选择一次性别，确认后不能修改。",
             )
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in payload.model_dump(exclude_unset=True, exclude={"gender"}).items():
         setattr(profile, field, value)
     db.commit()
     db.refresh(profile)
