@@ -7,18 +7,47 @@
 - Do not rewrite history or change the default branch without explicit approval.
 
 ## Local setup
-Exact setup commands will be added after frontend and backend dependency choices are finalized. Do not install dependencies before those decisions are documented.
+Prerequisites: Python 3.12+, Node.js 20.19+ (Node 22 recommended), and Git.
+
+Backend:
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+In a second terminal, frontend:
+```bash
+cd frontend
+npm install
+npm run dev -- --host 0.0.0.0
+```
+
+The Vite development server proxies `/api` requests to the backend on port 8000. Local runtime database files are stored under the repository `data/database/` directory. Apply migrations from `backend/` with:
+```bash
+alembic upgrade head
+```
 
 ## Quality gates
-Each feature should include input validation, clear error handling, automated tests, authorization tests for learner-owned data, and a manual mobile/desktop verification checklist.
+- Backend: `pytest` from `backend/`.
+- Database: `alembic upgrade head` against a clean test database.
+- Frontend: `npm run build` from `frontend/`.
+- Every learner-owned API requires authentication and an owner-isolation test.
+- Every feature needs input validation, clear error handling, and loading/empty/success/error UI states.
 
-## Account milestone acceptance
-- Registration and safe duplicate-identity handling work.
-- Passwords are stored only as secure hashes.
-- Login, logout, session expiry, and revocation work.
-- Profile data persists.
-- Two test accounts cannot access each other's private data.
-- No secrets or real learner data are committed.
+## Current API foundations
+- `/api/health`: service health.
+- `/api/auth/*`: registration, login, logout, current account, password change.
+- `/api/profile/me`: learner profile and permanent story identity.
+- `/api/admin/*`: restricted account administration.
+- `/api/learning/overview`: owner-scoped learning summary.
+- `/api/learning/evidence`: append learning evidence.
+- `/api/learning/words/lookup`: record word lookups and context.
+- `/api/learning/reviews`: owner-scoped review queue.
+
+The learning endpoints are data foundations, not a finished lesson or assessment experience.
 
 ## Change reporting
 For each implementation batch, report changed files, tests run, remaining work, and whether changes are committed and pushed. Never describe planned work as completed.
