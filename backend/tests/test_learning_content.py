@@ -65,6 +65,6 @@ def test_venus_and_clara_are_used_only_in_their_relevant_campus_scenarios():
     assert any(line["speaker"] == "clara" for dialogue in careers["dialogues"])
     assert not any(line["speaker"] == "venus" for dialogue in careers["dialogues"])
 
-    asset_dir = Path("../frontend/public/assets")
+    asset_dir = Path(__file__).resolve().parents[2] / "frontend/public/assets"
     assert (asset_dir / "venus-avatar.jpg").is_file()
     assert (asset_dir / "clara-avatar.jpg").is_file()
