@@ -26,6 +26,7 @@ def test_every_scenario_task_has_a_character_dialogue_pair():
         for dialogue in dialogues:
             assert len(dialogue) >= 2
             assert {line["speaker"] for line in dialogue} >= {"emma", "leon"}
+            assert {line["speaker"] for line in dialogue} <= {"emma", "leon", "venus", "clara"}
             for line in dialogue:
                 assert line["text"].strip()
                 assert line["translation_zh"].strip()
@@ -52,3 +53,18 @@ def test_new_scenarios_keep_answer_keys_private_and_chinese_support_available():
         assert all(task.get("instruction_zh") for task in public["tasks"])
         assert any(task.get("audio_text") for task in public["tasks"])
         assert any(task["kind"] == "short_text" for task in public["tasks"])
+
+
+def test_venus_and_clara_are_used_only_in_their_relevant_campus_scenarios():
+    from pathlib import Path
+
+    society = next(item for item in SCENARIOS if item["id"] == "cambridge-society-fair-01")
+    careers = next(item for item in SCENARIOS if item["id"] == "cambridge-careers-office-01")
+    assert any(line["speaker"] == "venus" for dialogue in society["dialogues"] for line in dialogue)
+    assert not any(line["speaker"] == "clara" for dialogue in society["dialogues"])
+    assert any(line["speaker"] == "clara" for dialogue in careers["dialogues"])
+    assert not any(line["speaker"] == "venus" for dialogue in careers["dialogues"])
+
+    asset_dir = Path("../frontend/public/assets")
+    assert (asset_dir / "venus-avatar.jpg").is_file()
+    assert (asset_dir / "clara-avatar.jpg").is_file()
