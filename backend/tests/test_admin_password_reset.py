@@ -211,6 +211,8 @@ def test_only_super_admin_can_delete_secondary_admin_and_cannot_delete_learner()
         helper = User(username="helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
         learner = User(username="friend", password_hash=hash_password("learner-password"))
         db.add_all([leon, helper, learner])
+        db.flush()
+        db.add(LearnerProfile(user_id=leon.id, display_name="Leon", gender="male"))
         db.commit()
         leon_id = leon.id
 
@@ -246,6 +248,8 @@ def test_leon_can_create_second_level_admin_but_cannot_delegate_super_admin():
     with Session(engine) as db:
         leon = User(username="Leon", password_hash=hash_password("admin-password"), is_admin=True, role="super_admin")
         db.add(leon)
+        db.flush()
+        db.add(LearnerProfile(user_id=leon.id, display_name="Leon", gender="male"))
         db.commit()
         leon_id = leon.id
 
@@ -370,6 +374,7 @@ def test_deleting_secondary_admin_invalidates_existing_sessions():
         helper = User(username="helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
         db.add_all([leon, helper])
         db.flush()
+        db.add(LearnerProfile(user_id=leon.id, display_name="Leon", gender="male"))
         db.add(UserSession(
             user_id=helper.id,
             token_hash=hash_session_token("helper-live-session"),
