@@ -35,6 +35,7 @@ export default function App() {
   const [showHint, setShowHint] = useState(false);
   const [goalMinutes, setGoalMinutes] = useState(60);
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
+  const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
 
   useEffect(() => {
     if (!token) { setUser(null); setCheckingSession(false); return; }
@@ -82,6 +83,18 @@ export default function App() {
       .then(result => setHasDiagnostic(Boolean(result)))
       .catch(() => setHasDiagnostic(false));
   }, [token, user]);
+
+  useEffect(() => {
+    if (!token || !user || !hasDiagnostic) return;
+    fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } })
+      .then(async response => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || "学习计划暂时无法加载");
+        return body as StudyPlan;
+      })
+      .then(setStudyPlan)
+      .catch(() => setStudyPlan(null));
+  }, [token, user, hasDiagnostic]);
 
   async function handleLogin(event: FormEvent) {
     event.preventDefault(); setAuthLoading(true); setAuthError("");
@@ -175,6 +188,7 @@ export default function App() {
       </section>
       <section className="home-lower"><div className="section-heading"><div><p className="eyebrow">YOUR PROGRESS</p><h2>学习进展</h2></div><button className="text-button" onClick={() => setTab("growth")}>查看成长 →</button></div>
         <div className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>累计互动任务</strong><p>已完成 {completedCount} 个任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></div>
+        {studyPlan && <section className="task-card"><div className="task-top"><span className="pill">EMMA 的自适应学习计划</span><span className="task-count">{studyPlan.daily_goal_minutes} 分钟 / 天</span></div><h2>当前起点 {studyPlan.estimated_level}</h2><p className="task-chinese">优先加强：{studyPlan.priority_skills.slice(0,2).map(item=>item.label_zh).join("、")}</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>({speaking:"口语",listening:"听力",vocabulary:"词汇",grammar:"语法",reading:"阅读",writing:"写作",pronunciation:"发音"}[skill]||skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
         <div className="encouragement"><img src="/assets/emma-avatar.jpg" alt="Emma" /><p><strong>Emma</strong><span>准备好了吗？我们一起开始今天的练习。</span></p><span className="sparkle">✦</span></div>
       </section>
     </main>}
