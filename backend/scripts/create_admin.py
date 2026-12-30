@@ -6,9 +6,9 @@ The initial password is entered interactively and must be changed at first login
 
 from getpass import getpass
 
-from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models import LearnerProfile, User
 
@@ -16,15 +16,15 @@ ADMIN_USERNAME = "Leon"
 
 
 def main() -> None:
-    password = getpass("Leon 初始密码（历史约定为 123）：")
+    password = getpass("请输入 Leon 的高强度初始密码：")
     confirmation = getpass("再次输入初始密码：")
     if not password or password != confirmation:
         raise SystemExit("密码为空或两次输入不一致，未创建账号。")
-    if len(password) < 3:
-        raise SystemExit("初始密码至少需要 3 个字符。")
+    if len(password) < 10:
+        raise SystemExit("初始密码至少需要 10 个字符。")
 
     with SessionLocal() as db:
-        existing = db.scalar(select(User).where(User.username == ADMIN_USERNAME))
+        existing = db.scalar(select(User).where(func.lower(User.username) == ADMIN_USERNAME.casefold()))
         if existing is not None:
             raise SystemExit(
                 "Leon 账号已存在。为避免覆盖现有账号或权限，请勿重复初始化。"
@@ -32,7 +32,7 @@ def main() -> None:
 
         admin = User(
             username=ADMIN_USERNAME,
-            password_hash=PasswordHash.recommended().hash(password),
+            password_hash=hash_password(password),
             is_admin=True,
             role="super_admin",
             must_change_password=True,
