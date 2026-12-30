@@ -48,7 +48,7 @@ class TaskEvaluation(BaseModel):
 
 def _normalize_text(value: str) -> str:
     normalized = value.strip().casefold()
-    normalized = re.sub(r"[^\\w\\s']", "", normalized)
+    normalized = re.sub(r"[^\w\s']", "", normalized)
     return " ".join(normalized.split())
 
 
