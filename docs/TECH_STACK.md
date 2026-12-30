@@ -27,7 +27,7 @@
 
 ### Implemented foundation
 - FastAPI application and modular API router.
-- React/TypeScript/Vite frontend scaffold.
+- React/TypeScript/Vite frontend scaffold with distinct Home, Learning, Growth, and Profile navigation destinations.
 - SQLite + SQLAlchemy + Alembic migration workflow.
 - Account roles, secure password hashing, server-managed sessions, profile, and immutable story identity.
 - Learning data schema for plans, multi-stage assessments, learning evidence, and word review.
