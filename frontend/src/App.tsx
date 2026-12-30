@@ -15,8 +15,7 @@ type LearnerProfile = {
   display_name: string;
   gender: "male" | "female" | null;
   protagonist: "Leon" | "Emma" | null;
-  practice_partner?: "Leon" | "Emma" | null;
-  teacher?: "Leon" | "Emma" | null;
+  practice_partner: "Leon" | "Emma" | null;
 };
 
 type ResetResult = {
@@ -404,7 +403,7 @@ export default function App() {
               <span className="choice-action">{busy ? "正在保存…" : "确认女生体验"}</span>
             </button>
           </div>
-          <p className="form-hint">选择并确认后，系统会永久保存你的真实性别与故事身份，并立即播放对应版本的开场动画。动画结束后自动进入首页；以后不会再次询问，也不提供切换入口。</p>
+          <p className="form-hint">选择并确认后，系统会永久保存你的真实性别与故事身份。开屏动画接入正式素材后，将自动播放对应版本并进入首页。</p>
           {error && <p className="error-message" role="alert">{error}</p>}
         </main>
       </div>
@@ -429,7 +428,7 @@ export default function App() {
               <div>
                 <h2>{profile.display_name || account.username}</h2>
                 <p>{account.role === "super_admin" ? "Leon 最高权限管理员" : account.role === "admin" ? "二级管理员" : "学习者账号"}</p>
-                <p>故事主角：{profile.protagonist} · 同学陪练伙伴：{profile.practice_partner ?? profile.teacher}</p>
+                <p>故事主角：{profile.protagonist} · 同学陪练伙伴：{profile.practice_partner}</p>
               </div>
             </section>
             <section className="admin-panel">
@@ -493,7 +492,7 @@ export default function App() {
           <LearningHome
             learnerName={profile.display_name || account.username}
             protagonist={profile.protagonist ?? "Leon"}
-            practicePartner={profile.practice_partner ?? profile.teacher ?? (profile.gender === "male" ? "Emma" : "Leon")}
+            practicePartner={profile.practice_partner ?? (profile.gender === "male" ? "Emma" : "Leon")}
           />
         )}
       </main>
