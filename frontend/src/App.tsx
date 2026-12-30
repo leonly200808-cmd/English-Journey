@@ -167,6 +167,33 @@ export default function App() {
     }
   }
 
+  async function returnToStoryAfterPractice() {
+    if (!scenario) { startLesson(); return; }
+    setFocusedLoading(true);
+    try {
+      const response = await fetch(`/api/learning/scenarios/today?exclude_scenario_id=${encodeURIComponent(scenario.id)}`, {
+        headers: { Authorization: "Bearer " + token }
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "新的故事情境暂时无法加载");
+      setScenario(body as Scenario);
+      const progressResponse = await fetch("/api/learning/overview", { headers: { Authorization: "Bearer " + token } });
+      if (progressResponse.ok) setOverview(await progressResponse.json() as Overview);
+      setTaskIndex(0);
+      setSelected("");
+      setSubmission(null);
+      setFocusedPractice(null);
+      setFocusedResult(null);
+      setFocusedAnswer("");
+      setFocusedSkill("");
+      setTab("learn");
+    } catch (error) {
+      setFocusedError(error instanceof Error ? error.message : "暂时无法进入新的故事情境");
+    } finally {
+      setFocusedLoading(false);
+    }
+  }
+
   async function submitFocusedPractice() {
     if (!focusedPractice || !focusedAnswer || focusedLoading || focusedResult) return;
     setFocusedLoading(true);
@@ -393,7 +420,7 @@ export default function App() {
     </main>}
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
-      {studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>当前整体起点 {studyPlan.estimated_level}</h2><p className="task-chinese">七项能力分别评估，强项不会掩盖薄弱项。选择一项能力，开始有针对性的强化。</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
+      {studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>初始综合参考 {studyPlan.estimated_level}</h2><p className="task-chinese">七项能力分别评估，强项不会掩盖薄弱项。选择一项能力，开始有针对性的强化。</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
       <section className="task-card skill-practice-section"><div className="task-top"><span className="pill">七项能力 · 独立成长</span><span className="task-count">专项强化</span></div><h2>今天想加强哪一项？</h2><p className="task-chinese">系统会根据每项能力自己的练习证据调整难度。证据不足时先从基础开始。</p>
         <div className="skill-grid">{["vocabulary","grammar","listening","speaking","reading","writing","pronunciation"].map(skill => { const item = skillProgress.find(entry => entry.skill === skill); return <button key={skill} className={"skill-tile" + (focusedSkill === skill ? " selected" : "")} onClick={() => loadFocusedPractice(skill)}><strong>{skillLabels[skill]}</strong><span>{item?.estimated_level ?? "待评估"}</span><small>{item?.status_zh ?? "等待练习证据"}</small></button>; })}</div>
         {focusedLoading && <p className="task-chinese">Emma 正在准备这项专项练习…</p>}
