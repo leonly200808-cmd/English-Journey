@@ -1,19 +1,25 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import get_current_user
 from app.core.config import get_settings
 from app.core.security import create_session_token, hash_password, hash_session_token, verify_password
 from app.db.session import get_db
-from app.models import User, UserSession
+from app.models import LearnerProfile, User, UserSession
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 SESSION_COOKIE = "ej_session"
 SESSION_LIFETIME = timedelta(days=30)
+
+
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
+    password: str = Field(min_length=10, max_length=256)
+    email: str | None = Field(default=None, max_length=320)
 
 
 class LoginRequest(BaseModel):
@@ -31,9 +37,48 @@ class UserResponse(BaseModel):
     must_change_password: bool
 
 
+@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserResponse:
+    username = payload.username.strip()
+    normalized_username = username.casefold()
+    if normalized_username == "leon":
+        raise HTTPException(status_code=409, detail="这个用户名已被系统保留。")
+
+    existing_user = db.scalar(
+        select(User).where(func.lower(User.username) == normalized_username)
+    )
+    if existing_user is not None:
+        raise HTTPException(status_code=409, detail="这个用户名已被使用。")
+
+    email = payload.email.strip().lower() if payload.email else None
+    if email == "":
+        email = None
+    if email is not None:
+        existing_email = db.scalar(select(User).where(func.lower(User.email) == email))
+        if existing_email is not None:
+            raise HTTPException(status_code=409, detail="这个邮箱已被其他账号使用。")
+
+    user = User(
+        username=username,
+        email=email,
+        password_hash=hash_password(payload.password),
+        is_admin=False,
+        must_change_password=False,
+    )
+    db.add(user)
+    db.flush()
+    db.add(LearnerProfile(user_id=user.id, display_name=username))
+    db.commit()
+    return UserResponse(
+        username=user.username,
+        is_admin=False,
+        must_change_password=False,
+    )
+
+
 @router.post("/login", response_model=UserResponse)
 def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> UserResponse:
-    user = db.scalar(select(User).where(User.username == payload.username.strip()))
+    user = db.scalar(select(User).where(func.lower(User.username) == payload.username.strip().casefold()))
     if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="账号或密码不正确。")
 
