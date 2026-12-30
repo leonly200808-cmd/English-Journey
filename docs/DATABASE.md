@@ -3,7 +3,7 @@
 ## Implemented foundation
 The initial schema contains:
 - `users`: unique username, optional unique email, password hash, administrator flag, forced-password-change flag, active status, timestamps.
-- `learner_profiles`: one profile per user, display name, optional gender limited to `male` or `female`.
+- `learner_profiles`: one profile per user, display name, and a one-time gender/story-identity choice limited to `male` or `female`.
 - `user_sessions`: user-owned sessions with a unique token hash, expiry, and revocation timestamp.
 
 The reserved first administrator is username `Leon`, with role `super_admin`. It is provisioned only by the one-time local script and must change its initial password. The three roles are `super_admin`, `admin`, and `learner`. The legacy `is_admin` flag remains a compatibility field; backend authorization uses the explicit `role` field.
