@@ -155,3 +155,14 @@ def test_pronunciation_completion_never_becomes_an_accuracy_score():
     snapshot = skill_practice.skill_snapshot("pronunciation", None, evidence)
     assert snapshot["accuracy"] is None
     assert snapshot["estimated_level"] == "待语音评估"
+
+
+
+def test_unassessed_skill_uses_placement_only_as_a_temporary_material_starting_point():
+    diagnostic = {"estimated_level": "B2", "skill_breakdown": {}}
+    snapshot = skill_practice.skill_snapshot("reading", diagnostic, [])
+    assert snapshot["estimated_level"] == "B2"
+    assert snapshot["accuracy"] is None
+    assert "暂按综合诊断" in snapshot["status_zh"]
+    practice = skill_practice.build_practice("reading", snapshot, [])
+    assert practice["item"]["id"] == "read-b2-01"
