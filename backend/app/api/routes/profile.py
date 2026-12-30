@@ -15,14 +15,12 @@ router = APIRouter(prefix="/profile", tags=["learner profile"])
 class ProfileUpdateRequest(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
     gender: Literal["male", "female"] | None = None
-    experience_character: Literal["male", "female"] | None = None
 
 
 class ProfileResponse(BaseModel):
     username: str
     display_name: str
     gender: str | None
-    experience_character: str | None
     protagonist: str | None
     teacher: str | None
 
@@ -37,9 +35,9 @@ def _get_or_create_profile(db: Session, user: User) -> LearnerProfile:
 
 
 def _response(user: User, profile: LearnerProfile) -> ProfileResponse:
-    if profile.experience_character == "male":
+    if profile.gender == "male":
         protagonist, teacher = "Leon", "Emma"
-    elif profile.experience_character == "female":
+    elif profile.gender == "female":
         protagonist, teacher = "Emma", "Leon"
     else:
         protagonist, teacher = None, None
@@ -47,7 +45,6 @@ def _response(user: User, profile: LearnerProfile) -> ProfileResponse:
         username=user.username,
         display_name=profile.display_name,
         gender=profile.gender,
-        experience_character=profile.experience_character,
         protagonist=protagonist,
         teacher=teacher,
     )
@@ -74,7 +71,7 @@ def update_my_profile(
         if payload.gender is None:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="请选择男或女；性别确认后不能清空。",
+                detail="请选择男或女；确认后不能清空。",
             )
         result = db.execute(
             update(LearnerProfile)
