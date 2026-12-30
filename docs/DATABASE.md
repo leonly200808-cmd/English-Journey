@@ -64,3 +64,11 @@ Migration `0003_profile_preferences` adds nullable `experience_character` to `le
 - A male-character preference maps to protagonist Leon and teacher Emma.
 - A female-character preference maps to protagonist Emma and teacher Leon.
 - A missing preference means onboarding is not complete; the frontend must ask once before entering the main app.
+
+
+## One-time gender selection
+- A newly registered account has `learner_profiles.gender = NULL` until the user chooses a value during account setup.
+- The first valid selection (`male` or `female`) is permanent for that account.
+- `PATCH /api/profile/me` rejects any subsequent attempt to set, replace, or clear gender with HTTP 409 (or validation error for a null first selection).
+- The frontend displays an explicit warning and confirmation before the first selection, and shows the saved value as read-only afterward.
+- This rule is separate from `experience_character`, which remains changeable by the learner.
