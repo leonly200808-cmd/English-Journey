@@ -31,6 +31,11 @@ jobs:
       - name: Run backend tests
         working-directory: backend
         run: pytest
+      - name: Verify database migration
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:////tmp/english-journey-ci.db
+        run: alembic upgrade head
 
   frontend:
     name: Frontend typecheck and build
