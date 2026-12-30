@@ -72,6 +72,7 @@ def test_learning_scenario_hides_answer_key_and_records_owner_evidence():
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         scenario = client.get("/api/learning/scenarios/today", headers=headers)
         assert scenario.status_code == 200
+        assert len(scenario.json()["tasks"]) == 6
         task = scenario.json()["tasks"][0]
         assert "answer" not in task
         assert "feedback_zh" not in task
