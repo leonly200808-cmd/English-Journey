@@ -384,7 +384,7 @@ export default function App() {
               <span className="choice-action">{busy ? "正在保存…" : "确认女生体验"}</span>
             </button>
           </div>
-          <p className="form-hint">选择并确认后，系统会保存你的选择；以后不会再次询问，也不提供切换入口。开场动画接入后，会在动画开始前完成这一步。</p>
+          <p className="form-hint">选择并确认后，系统会永久保存你的真实性别与故事身份，并立即播放对应版本的开场动画。动画结束后自动进入首页；以后不会再次询问，也不提供切换入口。</p>
           {error && <p className="error-message" role="alert">{error}</p>}
         </main>
       </div>
