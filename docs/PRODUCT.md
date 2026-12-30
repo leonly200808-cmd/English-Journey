@@ -19,7 +19,8 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - The reserved username `Leon` is case-insensitively unavailable to all other accounts.
 - Login, logout, secure password hashing, and server-managed sessions.
 - Leon is the reserved highest-privilege administrator, provisioned only by a one-time local script.
-- Learner profile is created automatically with each registration.
+- Learner profile is created automatically with each registration. Profile read/update APIs are scoped to the authenticated user; client-supplied owner IDs are never trusted.
+- Story-character preference is stored separately from optional real-world gender. Male-character choice maps Leon protagonist + Emma teacher; female-character choice maps Emma protagonist + Leon teacher.
 - Registration, login, and logout.
 - Secure password hashing; never store plaintext passwords.
 - Server-managed sessions with secure cookie settings.
