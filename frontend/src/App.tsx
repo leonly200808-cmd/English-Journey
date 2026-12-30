@@ -4,8 +4,9 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 type Tab = "home" | "learn" | "growth" | "me" | "diagnostic";
 type User = { id: number; username: string; role: string; is_active: boolean };
 type Option = { id: string; text: string };
+type DialogueLine = { speaker: "emma" | "leon"; text: string; translation_zh: string };
 type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[] };
-type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; tasks: Task[] };
+type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; dialogues: DialogueLine[][]; tasks: Task[] };
 type Submission = { correct: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
@@ -291,6 +292,7 @@ export default function App() {
 
   const task = scenario?.tasks[taskIndex];
   const tasks = scenario?.tasks ?? [];
+  const currentDialogue = scenario?.dialogues?.[taskIndex] ?? [];
   const completedCount = scenario ? new Set((overview?.evidence ?? []).filter(item => item.scenario_id === scenario.id).map(item => item.task_id)).size : 0;
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
@@ -416,9 +418,12 @@ export default function App() {
     {tab === "learn" && <main className="page lesson-page">
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
-      <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE COLLEGE CAFÉ</span><span>下午 · 阳光明媚</span></div>
-        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText("Would you like to sit by the window?", "Emma 邀请你选择座位。")}</p><small hidden={!showChineseHelp}>你想坐在窗边吗？</small><button className="text-button" onClick={() => speakEnglish("Would you like to sit by the window?")}>▶ 听 Emma 说</button></div></div></div>
-        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText("I'd like to practise English with you.", "Leon 表达自己想和 Emma 一起练习英语。")}</p><small hidden={!showChineseHelp}>我想和你一起练习英语。</small><button className="text-button" onClick={() => speakEnglish("I'd like to practise English with you.")}>▶ 听句子</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+      <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE · {scenario?.title ?? "情境对话"}</span><span>第 {taskIndex + 1} 段对话</span></div>
+        {currentDialogue.map((line, index) => line.speaker === "emma" ? (
+          <div className="dialogue-row emma-row" key={index}><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听 Emma 说</button></div></div></div>
+        ) : (
+          <div className="dialogue-row leon-row" key={index}><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听 Leon 说</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+        ))}
       </section>
       <section className="task-card">
         {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><div className="task-tools"><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button><button className="hint-button" onClick={() => setShowChineseHelp(value => !value)}>{showChineseHelp ? "隐藏中文辅助" : "需要中文辅助？"}</button></div></div>
