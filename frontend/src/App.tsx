@@ -9,7 +9,6 @@ type Scenario = { id: string; title: string; summary: string; estimated_minutes:
 type Submission = { correct: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
-type StudyPlan = { estimated_level: string; daily_goal_minutes: number; note_zh: string; priority_skills: Array<{ skill: string; label_zh: string; estimated_accuracy: number; evidence_count: number; basis: string }>; daily_blocks: Array<{ minutes: number; focus: string; skills: string[] }> };
 const words = [
   { word: "would", phonetic: "/wʊd/", meaning: "会；愿意（用于礼貌表达）" },
   { word: "lovely", phonetic: "/ˈlʌvli/", meaning: "很棒的；令人愉快的" },
