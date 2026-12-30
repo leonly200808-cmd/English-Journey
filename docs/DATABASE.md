@@ -29,3 +29,18 @@ Local databases, audio, uploads, and backups belong in runtime data directories 
 
 ## Not implemented yet
 Registration, login, logout, cookie issuance, token hashing/verification, authorization dependencies, secure one-time Leon account provisioning, and learner-facing API routes are not implemented yet. The session table is a schema foundation, not a working authentication system.
+
+
+## Administrator-assisted password reset
+Leon can reset a regular learner account from **我的 → 重置普通用户密码**:
+1. Enter the learner's exact username.
+2. The server generates a random one-time temporary password and returns it only in that reset response.
+3. The learner's existing sessions are revoked immediately.
+4. The account is marked `must_change_password=true`; the learner must set a new password after signing in with the temporary one.
+
+Security boundaries:
+- The endpoint requires an authenticated administrator session.
+- Regular users cannot reset passwords for themselves or other users through this endpoint.
+- Administrator accounts cannot be targeted by the regular-user reset function.
+- Passwords are stored as Argon2 hashes; temporary passwords are never stored or logged in plaintext.
+- The temporary password is displayed once in the admin UI. Deliver it to the friend through a private channel.
