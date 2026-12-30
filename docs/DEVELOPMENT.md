@@ -18,8 +18,7 @@ python -m pip install -e ".[dev]"
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-To issue a one-time activation code for the existing Leon owner account, open a separate terminal in `backend/` and run `python -m scripts.create_leon_activation`. The command applies pending migrations, verifies that the existing Leon super-admin account is present, and prints a random code that expires in 15 minutes. Enter that code on the iPhone login screen under **首次激活 Leon 账号**, then choose and confirm a personal password. The code is stored only as a hash and can be used once. This does not create, delete, or replace the Leon account.
-
+Leon is the reserved owner account and signs in without a password, as explicitly requested by the project owner. All learner and secondary-admin accounts continue to use password authentication.
 In a second terminal, frontend:
 ```bash
 cd frontend
@@ -41,7 +40,7 @@ alembic upgrade head
 
 ## Current API foundations
 - `/api/health`: service health.
-- `/api/auth/*`: registration, login, one-time Leon owner activation, logout, current account, password change.
+- `/api/auth/*`: registration, login (password-free for the reserved Leon owner account), logout, current account, password change.
 - `/api/profile/me`: learner profile and permanent story identity.
 - `/api/admin/*`: restricted account administration.
 - `/api/learning/overview`: owner-scoped learning summary.
