@@ -171,3 +171,15 @@ def test_unassessed_skill_uses_placement_only_as_a_temporary_material_starting_p
     assert "暂按综合诊断" in snapshot["status_zh"]
     practice = skill_practice.build_practice("reading", snapshot, [])
     assert practice["item"]["id"] == "read-b2-01"
+
+
+
+def test_pronunciation_diagnostic_does_not_infer_spoken_level_from_general_score():
+    diagnostic = {
+        "estimated_level": "B2",
+        "skill_breakdown": {"pronunciation": {"correct": 2, "total": 2}},
+    }
+    snapshot = skill_practice.skill_snapshot("pronunciation", diagnostic, [])
+    assert snapshot["estimated_level"] == "待语音评估"
+    assert snapshot["accuracy"] is None
+    assert "辨音与重音题只反映发音意识" in snapshot["measurement_note_zh"]
