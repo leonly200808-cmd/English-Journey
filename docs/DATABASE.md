@@ -1,12 +1,19 @@
 # Database and Data Ownership
 
-## Implemented foundation
-The initial schema contains:
-- `users`: unique username, optional unique email, password hash, administrator flag, forced-password-change flag, active status, timestamps, and explicit role.
-- `learner_profiles`: one profile per user, display name, and a one-time gender/story-identity choice limited to `male` or `female`.
-- `user_sessions`: user-owned sessions with a unique token hash, expiry, and revocation timestamp.
+## Implemented schema
 
-The reserved first administrator is username `Leon`, with role `super_admin`. It is provisioned only by the one-time local administrator script and must change its initial password. The three roles are `super_admin`, `admin`, and `learner`. The legacy `is_admin` flag is retained only for compatibility; authorization uses the explicit `role` field.
+### Identity
+- `users`: unique username, optional unique email, password hash, role, active status, forced-password-change flag, timestamps.
+- `learner_profiles`: one profile per user, display name, and one-time gender/story identity.
+- `user_sessions`: user-owned sessions with unique token hash, expiry, and revocation timestamp.
+
+### Learning foundation (migration 0005)
+- `learning_plans`: owner, lifecycle status, title, daily target (default 60 minutes), start date.
+- `assessment_sessions`: owner, placement/progress-check type, lifecycle status, current stage, start/completion timestamps.
+- `learning_evidence`: owner, optional assessment, event type, skill, scenario/item keys, prompt/response, correctness, duration, optional structured details, timestamp.
+- `word_review_items`: owner, unique word per learner, phonetic form, Chinese meaning, latest context, lookup count, review status, lookup/review/due timestamps.
+
+Every learning table has an explicit owner foreign key with cascade deletion. Owner-scoped indexes support history, skill evidence, plan status, and due review queries. The learning overview, evidence capture, word lookup, and review-list API use the authenticated user ID only.
 
 ## Principles
 - Every learner-owned record has an explicit owner relationship.
@@ -28,32 +35,15 @@ The reserved first administrator is username `Leon`, with role `super_admin`. It
 - Leon's account is provisioned only through the one-time local administrator script; never commit its password.
 
 ## Administrator-assisted password reset
-Leon and second-level administrators can reset regular learner accounts:
-1. Enter the learner's exact username.
-2. The server generates a random one-time temporary password and returns it only in that reset response.
-3. The learner's existing sessions are revoked immediately.
-4. The account is marked `must_change_password=true`; the learner must set a new password after signing in with the temporary one.
-
-Security boundaries:
-- The endpoint requires an authenticated administrator session.
-- Regular users cannot reset passwords for themselves or other users through this endpoint.
-- Administrator accounts cannot be targeted by the regular-learner reset function.
-- Passwords are stored as Argon2 hashes; temporary passwords are never stored or logged in plaintext.
-- The temporary password is displayed once in the admin UI and should be delivered privately.
+Leon and second-level administrators can reset regular learner accounts. The server generates a one-time temporary password, revokes existing sessions, and requires the learner to change it at next sign-in. Temporary passwords are not stored or logged in plaintext.
 
 ## Learner profile and permanent story identity
 - `GET /api/profile/me` returns only the authenticated learner's profile.
 - `PATCH /api/profile/me` updates only the authenticated learner's profile.
-- The API derives the owner from the validated session. Client-supplied `user_id` values are never used for ownership.
-- A newly registered account has `learner_profiles.gender = NULL` until the one-time choice is confirmed.
-- Male learner: Leon is the permanent story protagonist; Emma is his classmate and peer English-practice partner.
-- Female learner: Emma is the permanent story protagonist; Leon is her classmate and peer English-practice partner.
-- Leon and Emma are classmates of equal status, not teacher/student.
-- The gender/story identity is immutable after the first successful choice. The backend must enforce this atomically; subsequent attempts to change, repeat, or clear it are rejected.
-- The frontend explains the permanent choice and obtains explicit confirmation before saving. The saved identity is read-only afterward; there is no switching UI or API.
-- Migration `0004_remove_separate_experience_character` removes the obsolete independent character-preference column. Migration `0003` remains in migration history only.
+- A newly registered account has `gender = NULL` until the one-time choice is confirmed.
+- Male learner: Leon is protagonist; Emma is classmate and peer practice partner. Female learner: Emma is protagonist; Leon is classmate and peer practice partner.
+- The gender/story identity is immutable after the first successful choice. The backend enforces this atomically.
+- The obsolete independent character-preference column was removed in migration 0004.
 
 ## Deferred phone-number binding
-- Current registration uses username and password, with optional email; phone numbers are not requested or stored.
-- No phone verification, phone registration, or phone binding UI/API is implemented in this version.
-- Keep account identity extensible so a separately verified phone-number binding can be added later without making phone numbers mandatory.
+Current registration uses username and password, with optional email. No phone verification, registration, or binding UI/API is included.
