@@ -206,7 +206,7 @@ def test_daily_scenarios_rotate_after_completion():
         for task in second["tasks"]:
             response = client.post(
                 f"/api/learning/scenarios/{second['id']}/tasks/{task['id']}/submit",
-                json={"answer": "a"},
+                json={"answer": "I'd like to borrow this book, please." if task["kind"] == "short_text" else "a"},
                 headers=headers,
             )
             assert response.status_code == 200
@@ -232,3 +232,16 @@ def test_daily_goal_preference_changes_adaptive_plan_and_is_account_scoped():
         assert plan["daily_goal_minutes"] == 45
         assert sum(block["minutes"] for block in plan["daily_blocks"]) == 45
         assert client.put("/api/profile/preferences", json={"daily_goal_minutes": 5}, headers=headers).status_code == 422
+
+
+def test_written_response_is_checked_without_exposing_answer_key():
+    from app.learning import public_scenario, find_scenario, evaluate
+    scenario = find_scenario("cambridge-library-01")
+    public = public_scenario(scenario)
+    task = next(item for item in public["tasks"] if item["kind"] == "short_text")
+    assert "accepted_answers" not in task
+    assert "answer" not in task
+    result = evaluate("cambridge-library-01", "library-05-writing", "  I'd like to borrow this book, please.  ")
+    assert result["correct"] is True
+    wrong = evaluate("cambridge-library-01", "library-05-writing", "I want borrow book")
+    assert wrong["correct"] is False
