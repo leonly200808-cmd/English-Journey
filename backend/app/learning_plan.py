@@ -18,21 +18,30 @@ SKILL_NAMES = {
 
 def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str, Any]], goal_minutes: int = 60) -> dict[str, Any]:
     """Blend placement signals with real attempts; avoid overreacting to one answer."""
+    # Pronunciation completion is not an accuracy observation until genuine audio
+    # assessment exists. Unknown skill labels are ignored rather than guessed as speaking.
+    measurable_skills = set(SKILL_NAMES) - {"pronunciation"}
     scores: dict[str, dict[str, int]] = {}
     if diagnostic_result:
         for skill, values in diagnostic_result.get("skill_breakdown", {}).items():
+            if skill not in measurable_skills:
+                continue
             scores[skill] = {
                 "correct": int(values.get("correct", 0)),
                 "total": int(values.get("total", 0)),
             }
 
-    recent = evidence[-30:]
+    scored_evidence = [
+        item for item in evidence
+        if item.get("skill") in measurable_skills and isinstance(item.get("correct"), bool)
+    ]
+    recent = scored_evidence[-30:]
     behavior: dict[str, dict[str, int]] = {}
     for item in recent:
-        skill = item.get("skill", "speaking")
+        skill = item["skill"]
         bucket = behavior.setdefault(skill, {"correct": 0, "total": 0})
         bucket["total"] += 1
-        bucket["correct"] += int(bool(item.get("correct")))
+        bucket["correct"] += int(item["correct"])
 
     combined: list[tuple[str, float, int]] = []
     for skill in set(scores) | set(behavior):
@@ -52,7 +61,7 @@ def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str
     focus_name = SKILL_NAMES.get(focus, focus)
     has_diagnostic = bool(diagnostic_result)
     level = diagnostic_result.get("estimated_level", "待诊断") if diagnostic_result else "待诊断"
-    attempts = len(evidence)
+    attempts = len(scored_evidence)
     if not has_diagnostic:
         explanation = "先完成英语起点诊断，Emma 才能判断从哪里开始最合适。"
         next_step = "完成起点诊断"
@@ -91,7 +100,7 @@ def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str
         "skill_mastery": skill_mastery,
         "daily_blocks": daily_blocks,
         "adaptive": True,
-        "note_zh": "优先级会随着你在真实情境中的答题表现持续调整；当前诊断只作为起点，不会永久固定等级。",
+        "note_zh": "优先级会随着可评分的诊断和练习表现持续调整；跟读完成不冒充发音准确度，发音能力仍待真实语音评估。",
         "estimated_level": level,
         "has_diagnostic": has_diagnostic,
         "observed_attempts": attempts,
