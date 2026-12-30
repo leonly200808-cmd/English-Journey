@@ -234,3 +234,57 @@ def test_only_super_admin_can_delete_secondary_admin_and_cannot_delete_learner()
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def test_leon_can_create_second_level_admin_but_cannot_delegate_super_admin():
+    from app.api.dependencies.auth import get_current_user
+    from app.core.security import verify_password
+
+    engine = setup_database()
+    with Session(engine) as db:
+        leon = User(username="Leon", password_hash=hash_password("admin-password"), is_admin=True, role="super_admin")
+        db.add(leon)
+        db.commit()
+        leon_id = leon.id
+
+    def override_db():
+        with Session(engine) as db:
+            yield db
+
+    def override_leon():
+        with Session(engine) as db:
+            return db.get(User, leon_id)
+
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = override_leon
+    try:
+        client = TestClient(app)
+        created = client.post("/api/admin/users", json={
+            "username": "trusted_friend",
+            "password": "initial-strong-password",
+            "role": "admin",
+        })
+        assert created.status_code == 201
+        assert created.json()["role"] == "admin"
+        with Session(engine) as db:
+            helper = db.scalar(select(User).where(User.username == "trusted_friend"))
+            assert helper is not None
+            assert helper.role == "admin" and helper.is_admin is True
+            assert helper.must_change_password is True
+            assert verify_password("initial-strong-password", helper.password_hash)
+
+        cannot_create_super_admin = client.post("/api/admin/users", json={
+            "username": "another_root",
+            "password": "initial-strong-password",
+            "role": "super_admin",
+        })
+        assert cannot_create_super_admin.status_code == 422
+        reserved_name = client.post("/api/admin/users", json={
+            "username": "lEoN",
+            "password": "initial-strong-password",
+            "role": "admin",
+        })
+        assert reserved_name.status_code == 409
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
