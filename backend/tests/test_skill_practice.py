@@ -51,6 +51,8 @@ def test_pronunciation_is_honest_about_current_scoring_limit():
     snapshot = skill_practice.skill_snapshot("pronunciation", None, [])
     practice = skill_practice.build_practice("pronunciation", snapshot, [])
     assert practice["item"]["kind"] == "repeat"
+    assert snapshot["accuracy"] is None
+    assert "不会把完成跟读当成发音掌握" in snapshot["measurement_note_zh"]
     assert "尚不对音素准确度打分" in practice["item"]["feedback_zh"]
     result = skill_practice.evaluate("pronunciation", practice["item"]["id"], "completed")
     assert result["correct"] is True
@@ -125,3 +127,31 @@ def test_post_practice_story_can_exclude_the_previous_scenario():
         )
         assert next_story.status_code == 200
         assert next_story.json()["id"] != first["id"]
+
+
+
+def test_high_proficiency_evidence_unlocks_c1_material():
+    evidence = [{"skill": "vocabulary", "correct": True} for _ in range(12)]
+    snapshot = skill_practice.skill_snapshot("vocabulary", None, evidence)
+    assert snapshot["estimated_level"] == "C1"
+    practice = skill_practice.build_practice("vocabulary", snapshot, evidence)
+    assert practice["level"] == "C1"
+    assert practice["item"]["id"] == "vocab-c1-01"
+
+
+def test_writing_practice_checks_required_language_without_exact_sentence_match():
+    result = skill_practice.evaluate(
+        "writing",
+        "write-b2-01",
+        "Although the journey was difficult, we learned a great deal from it.",
+    )
+    assert result["correct"] is True
+    incomplete = skill_practice.evaluate("writing", "write-b2-01", "Although it was hard.")
+    assert incomplete["correct"] is False
+
+
+def test_pronunciation_completion_never_becomes_an_accuracy_score():
+    evidence = [{"skill": "pronunciation", "correct": True, "source": "focused_practice"} for _ in range(10)]
+    snapshot = skill_practice.skill_snapshot("pronunciation", None, evidence)
+    assert snapshot["accuracy"] is None
+    assert snapshot["estimated_level"] == "待语音评估"
