@@ -7,7 +7,7 @@ from app.core.security import hash_password
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import User
+from app.models import LearnerProfile, User
 
 
 def test_initial_password_change_is_enforced_by_private_and_admin_apis():
@@ -18,13 +18,16 @@ def test_initial_password_change_is_enforced_by_private_and_admin_apis():
     )
     Base.metadata.create_all(engine)
     with Session(engine) as db:
-        db.add(User(
+        leon = User(
             username="Leon",
             password_hash=hash_password("initial-admin-password"),
             is_admin=True,
             role="super_admin",
             must_change_password=True,
-        ))
+        )
+        db.add(leon)
+        db.flush()
+        db.add(LearnerProfile(user_id=leon.id, display_name="Leon", gender="male"))
         db.commit()
 
     def override_db():
