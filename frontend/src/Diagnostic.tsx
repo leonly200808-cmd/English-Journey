@@ -41,7 +41,9 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       <h2>{q.prompt}</h2><p className="task-chinese">{q.instruction_zh}</p>
       <div className="answer-list">{q.options.map((o,j)=><button key={o.id} className={"answer-option"+(answers[q.id]===o.id?" selected":"")} onClick={()=>!result&&setAnswers(v=>({...v,[q.id]:o.id}))} disabled={Boolean(result)}><span className="option-letter">{String.fromCharCode(65+j)}</span><span>{o.text}</span></button>)}</div>
     </section>)}
-    {result&&<section className="task-card"><span className="pill">初步评估结果</span><h2>当前估测水平：{result.estimated_level}</h2><p className="task-chinese">答对 {result.correct} / {result.total} 题 · {result.score} 分</p><p>{result.note_zh}</p><button className="primary-button task-submit" onClick={() => onBack(true)}>进入今日学习</button></section>}
+    {result&&<section className="task-card"><span className="pill">初步评估结果</span><h2>当前估测水平：{result.estimated_level}</h2><p className="task-chinese">答对 {result.correct} / {result.total} 题 · {result.score} 分</p>
+      <div className="answer-list">{Object.entries(result.skill_breakdown).map(([skill,score])=><div key={skill} className="setting-card"><div><strong>{({vocabulary:"词汇",grammar:"语法",reading:"阅读"} as Record<string,string>)[skill]||skill}</strong><span>{score.correct} / {score.total} 题正确</span></div><strong>{Math.round(score.correct/score.total*100)}%</strong></div>)}</div>
+      <p>{result.note_zh}</p><button className="primary-button task-submit" onClick={() => onBack(true)}>进入今日学习</button></section>}
     {!result&&<button className="primary-button task-submit" onClick={submit} disabled={!assessment||Object.keys(answers).length!==assessment.questions.length||submitting}>{submitting?"正在分析…":"提交并查看初步结果"}</button>}
     {error&&<p className="auth-error" role="alert">{error}</p>}
   </main>;
