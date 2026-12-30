@@ -15,14 +15,15 @@ This is an isolated experiment. It does not change the English Journey applicati
 - Apple Silicon Mac (the target machine is Mac mini M4, 16 GB).
 - macOS and Python 3.12.
 - Internet access for the first installation and model download.
+- Homebrew is recommended so the launcher can install the Kokoro pronunciation helper automatically.
 
-The first launch installs the local environment and downloads the model. This can take a while. Later launches reuse the installation and cached model.
+The first launch installs an isolated Python environment and downloads the pronunciation resources. The first voice generation downloads the model and can take a while. Later launches reuse the installation and cached model.
 
 ## Start
 
-Double-click **启动试音室.command** in Finder. If macOS asks for confirmation, choose Open. A browser tab will open automatically.
+The launcher is **启动试音室.command**. On a Mac where Finder allows it, double-click the file. If macOS does not run it, open Terminal, type `zsh ` (include the trailing space), drag **启动试音室.command** from Finder into the Terminal window, then press Return. This does not require you to edit code.
 
-If macOS blocks the file, right-click it, choose Open, and confirm.
+Keep the Terminal window open while the lab is running. Closing it stops the lab.
 
 ## First-round scope
 
@@ -32,8 +33,8 @@ Other engines (for example CosyVoice / Qwen3-TTS / MOSS-TTS-Nano) will be added 
 
 ## Privacy
 
-Generation runs on this Mac. The app does not upload your text or generated audio to a voice service. The first setup downloads open model files from their publisher.
+Generation runs on this Mac. The app does not upload your text or generated audio to a voice service. The first setup downloads open model files and pronunciation resources from their publishers.
 
 ## Troubleshooting
 
-Keep the Terminal window open while the lab is running. If installation or generation fails, copy the final error text and send it to the project maintainer. Do not delete the environment folder before checking the error.
+If installation or generation fails, copy the final error text and send it to the project maintainer. Do not delete the environment folder before checking the error.
