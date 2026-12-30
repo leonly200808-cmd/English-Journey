@@ -12,7 +12,10 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     with op.batch_alter_table("learner_profiles") as batch_op:
-        batch_op.drop_constraint("ck_learner_profiles_valid_experience_character", type_="check")
+        batch_op.drop_constraint(
+            op.f("ck_learner_profiles_valid_experience_character"),
+            type_="check",
+        )
         batch_op.drop_column("experience_character")
 
 
