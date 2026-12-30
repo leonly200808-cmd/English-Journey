@@ -5,7 +5,7 @@ type Question = { id: string; skill: string; prompt: string; instruction_zh: str
 type Assessment = { title: string; description: string; estimated_minutes: number; questions: Question[] };
 type Result = { score: number; correct: number; total: number; estimated_level: string; note_zh: string; skill_breakdown: Record<string, {correct:number;total:number}> };
 
-export default function Diagnostic({ token, onBack }: { token: string; onBack: () => void }) {
+export default function Diagnostic({ token, onBack }: { token: string; onBack: (completed?: boolean) => void }) {
   const [assessment,setAssessment] = useState<Assessment|null>(null);
   const [answers,setAnswers] = useState<Record<string,string>>({});
   const [result,setResult] = useState<Result|null>(null);
@@ -41,7 +41,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       <h2>{q.prompt}</h2><p className="task-chinese">{q.instruction_zh}</p>
       <div className="answer-list">{q.options.map((o,j)=><button key={o.id} className={"answer-option"+(answers[q.id]===o.id?" selected":"")} onClick={()=>!result&&setAnswers(v=>({...v,[q.id]:o.id}))} disabled={Boolean(result)}><span className="option-letter">{String.fromCharCode(65+j)}</span><span>{o.text}</span></button>)}</div>
     </section>)}
-    {result&&<section className="task-card"><span className="pill">初步评估结果</span><h2>当前估测水平：{result.estimated_level}</h2><p className="task-chinese">答对 {result.correct} / {result.total} 题 · {result.score} 分</p><p>{result.note_zh}</p><button className="primary-button task-submit" onClick={onBack}>进入今日学习</button></section>}
+    {result&&<section className="task-card"><span className="pill">初步评估结果</span><h2>当前估测水平：{result.estimated_level}</h2><p className="task-chinese">答对 {result.correct} / {result.total} 题 · {result.score} 分</p><p>{result.note_zh}</p><button className="primary-button task-submit" onClick={() => onBack(true)}>进入今日学习</button></section>}
     {!result&&<button className="primary-button task-submit" onClick={submit} disabled={!assessment||Object.keys(answers).length!==assessment.questions.length||submitting}>{submitting?"正在分析…":"提交并查看初步结果"}</button>}
     {error&&<p className="auth-error" role="alert">{error}</p>}
   </main>;
