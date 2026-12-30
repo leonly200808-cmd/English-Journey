@@ -320,7 +320,7 @@ export default function App() {
           <span className="account-chip">学习界面预览 · 本地开发模式</span>
         </header>
         <main className="app-main">
-          <LearningHome learnerName="体验用户" protagonist="Leon" practicePartner="Emma" />
+          <LearningHome learnerName="体验用户" practicePartner="Emma" />
         </main>
       </div>
     );
@@ -499,7 +499,6 @@ export default function App() {
         ) : (
           <LearningHome
             learnerName={profile.display_name || account.username}
-            protagonist={profile.protagonist ?? "Leon"}
             practicePartner={profile.practice_partner ?? (profile.gender === "male" ? "Emma" : "Leon")}
           />
         )}
