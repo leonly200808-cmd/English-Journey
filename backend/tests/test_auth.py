@@ -89,3 +89,35 @@ def test_learning_scenario_hides_answer_key_and_records_owner_evidence():
 def test_learning_api_requires_authentication():
     with TestClient(app) as client:
         assert client.get("/api/learning/scenarios/today").status_code == 401
+
+
+def test_diagnostic_hides_answers_and_returns_initial_level():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        assessment = client.get("/api/learning/diagnostic", headers=headers)
+        assert assessment.status_code == 200
+        questions = assessment.json()["questions"]
+        assert len(questions) == 8
+        assert all("answer" not in question for question in questions)
+        answers = {question["id"]: question["options"][0]["id"] for question in questions}
+        answers.update({"grammar-01": "b", "grammar-02": "b", "vocab-02": "b", "grammar-03": "b"})
+        result = client.post("/api/learning/diagnostic/submit", json=answers, headers=headers)
+        assert result.status_code == 200
+        assert result.json()["total"] == 8
+        assert result.json()["estimated_level"] in {"A1", "A2", "B1", "B2"}
+        saved = client.get("/api/learning/diagnostic/result", headers=headers)
+        assert saved.json()["score"] == result.json()["score"]
+
+
+def test_diagnostic_requires_all_answers():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.post("/api/learning/diagnostic/submit", json={"vocab-01": "a"}, headers=headers)
+        assert response.status_code == 422
+
+
+def test_diagnostic_requires_authentication():
+    with TestClient(app) as client:
+        assert client.get("/api/learning/diagnostic").status_code == 401
