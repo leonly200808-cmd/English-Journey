@@ -15,8 +15,8 @@ const vocabulary: Record<string, { meaning: string; phonetic: string }> = {
 };
 
 const choices = [
-  { id: "yes", text: "Yes, it is.", meaning: "是的，这里有人吗？" },
-  { id: "no", text: "No, go ahead.", meaning: "没有，请坐吧。" },
+  { id: "yes", text: "Yes, it is. Please sit down.", meaning: "是的，空着呢，请坐。" },
+  { id: "no", text: "Sorry, someone is sitting here.", meaning: "不好意思，已经有人坐了。" },
   { id: "later", text: "I like coffee.", meaning: "我喜欢咖啡。" },
 ];
 
@@ -25,7 +25,7 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
   const [activeWord, setActiveWord] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showNext, setShowNext] = useState(false);
-  const correct = selected === "no";
+  const correct = selected === "yes";
 
   function speak(text: string) {
     if (!("speechSynthesis" in window)) return;
@@ -73,7 +73,7 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
           <p className="speech-chinese">嗨！这个座位有人吗？</p>
           <div className="word-tokens" aria-label="点击单词查看意思和发音">
             {words.map((word) => (
-              <button type="button" className={activeWord === word ? "word-token word-token-active" : "word-token"} key={word} onClick={() => setActiveWord(activeWord === word ? null : word)}>{word}</button>
+              <button type="button" className={activeWord === word ? "word-token word-token-active" : "word-token"} key={word} onClick={() => { setActiveWord(activeWord === word ? null : word); speak(word); }} aria-pressed={activeWord === word}>{word}</button>
             ))}
           </div>
           {activeWord && <div className="word-meaning"><strong>{activeWord}</strong><span>{vocabulary[activeWord].phonetic}</span><span>{vocabulary[activeWord].meaning}</span><button type="button" onClick={() => speak(activeWord)}>听发音</button></div>}
@@ -85,7 +85,7 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
           <div><span className="learning-eyebrow">YOUR TURN</span><h2>你会怎么回答？</h2></div>
           <button type="button" className="hint-button" onClick={() => setShowHint(!showHint)}>{showHint ? "收起提示" : "给我一点提示"}</button>
         </div>
-        {showHint && <p className="hint-bubble">对方在问座位是否空着。你可以邀请对方坐下。</p>}
+        {showHint && <p className="hint-bubble">对方在问座位是否空着。如果座位没人，可以回答 Yes, it is. 再邀请对方坐下。</p>}
         <div className="answer-orbits">
           {choices.map((choice, index) => (
             <button type="button" key={choice.id} className={selected === choice.id ? "answer-orbit answer-orbit-selected" : "answer-orbit"} onClick={() => { setSelected(choice.id); setShowNext(false); }}>
@@ -98,7 +98,7 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
         {selected && (
           <div className={correct ? "answer-feedback answer-feedback-correct" : "answer-feedback"}>
             <strong>{correct ? "回答得很好！" : "再想一想。"}</strong>
-            <span>{correct ? "No, go ahead. 是自然、友好的邀请表达。" : "注意听懂对方的问题，再选择符合情境的回答。"}</span>
+            <span>{correct ? "Yes, it is. Please sit down. 是自然、友好的回答。" : "注意听懂对方的问题，再选择符合情境的回答。"}</span>
             {correct && <button type="button" onClick={() => setShowNext(true)}>继续对话 <span aria-hidden="true">→</span></button>}
           </div>
         )}
