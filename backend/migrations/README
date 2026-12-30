@@ -1,0 +1,8 @@
+Database migrations are managed with Alembic.
+
+From the backend directory:
+- Apply: alembic upgrade head
+- Roll back one revision: alembic downgrade -1
+- Show current revision: alembic current
+
+The database URL is loaded from the project-root .env via application settings.
