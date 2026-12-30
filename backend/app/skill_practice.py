@@ -100,6 +100,16 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
     else:
         level = "A1"
         status = "建议重点练习"
+    measurement_note = ""
+    if skill == "pronunciation":
+        # Self-reported repetition is completion evidence, not pronunciation accuracy.
+        placement_level = (diagnostic or {}).get("estimated_level", "")
+        level = placement_level if placement_level in {"A1", "A2", "B1", "B2", "C1"} else "待语音评估"
+        accuracy = None
+        status = "尚未进行真实语音准确度评估"
+        measurement_note = "目前只记录跟读完成情况；尚未接入录音、音素识别和发音评分，不会把完成跟读当成发音掌握。"
+    elif skill == "speaking":
+        measurement_note = "目前专项练习评估交流表达选择；自由口语录音与语音识别评估仍待接入。"
     return {
         "skill": skill,
         "label_zh": SKILLS[skill],
@@ -108,6 +118,7 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
         "evidence_count": total,
         "practice_attempts": recent_total,
         "status_zh": status,
+        "measurement_note_zh": measurement_note,
     }
 
 
