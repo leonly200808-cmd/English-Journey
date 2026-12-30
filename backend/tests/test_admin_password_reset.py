@@ -9,7 +9,7 @@ from app.api.dependencies.auth import require_admin
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import User, UserSession
+from app.models import LearnerProfile, User, UserSession
 from app.core.security import hash_password, hash_session_token, verify_password
 
 
@@ -145,6 +145,8 @@ def test_second_level_admin_can_reset_regular_user_but_cannot_reset_admin():
         second_admin = User(username="helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
         learner = User(username="friend", password_hash=hash_password("old-password"))
         db.add_all([second_admin, learner])
+        db.flush()
+        db.add(LearnerProfile(user_id=second_admin.id, display_name="helper", gender="male"))
         db.commit()
         second_admin_id = second_admin.id
 
