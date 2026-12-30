@@ -22,6 +22,7 @@ def current_user(token: str = Depends(bearer_token), db: Session = Depends(get_d
     return user
 
 def require_super_admin(user=Depends(current_user)):
-    if user.role != "super_admin":
-        raise HTTPException(status_code=403, detail="需要最高管理员权限")
+    # The highest privilege is reserved exclusively for the owner account.
+    if user.username != "Leon" or user.role != "super_admin" or not user.is_active:
+        raise HTTPException(status_code=403, detail="只有 Leon 最高管理员可以执行此操作")
     return user
