@@ -138,6 +138,8 @@ def test_non_admin_cannot_call_password_reset() -> None:
 
 
 def test_second_level_admin_can_reset_regular_user_but_cannot_reset_admin():
+    from app.api.dependencies.auth import get_current_user
+
     engine = setup_database()
     with Session(engine) as db:
         second_admin = User(username="helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
@@ -155,7 +157,7 @@ def test_second_level_admin_can_reset_regular_user_but_cannot_reset_admin():
             return db.get(User, second_admin_id)
 
     app.dependency_overrides[get_db] = override_db
-    app.dependency_overrides[require_admin] = override_admin
+    app.dependency_overrides[get_current_user] = override_admin
     try:
         response = TestClient(app).post("/api/admin/users/reset-password", json={"username": "friend"})
         assert response.status_code == 200
