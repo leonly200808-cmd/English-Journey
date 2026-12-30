@@ -12,6 +12,10 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 6. Feedback is concise, supportive, and actionable.
 
 ## Learner account foundation — first milestone
+- Public registration creates regular learner accounts only; role and administrator flags are never accepted from clients.
+- Login, logout, secure password hashing, and server-managed sessions.
+- Leon is the reserved highest-privilege administrator, provisioned only by a one-time local script.
+- Learner profile is created automatically with each registration.
 - Registration, login, and logout.
 - Secure password hashing; never store plaintext passwords.
 - Server-managed sessions with secure cookie settings.
@@ -28,7 +32,8 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - If the learner chooses the female-character experience: Emma is the protagonist of the opening animation, discovering the same ink-wash painting hanging on the Chinese totem at Tiananmen; Leon becomes the default English teacher inside the app.
 - The protagonist and teacher are intentionally complementary: male-character choice means Leon protagonist + Emma teacher; female-character choice means Emma protagonist + Leon teacher.
 - Persist the choice in the learner's profile/preferences so it remains consistent on later launches and can be changed in settings. Do not ask again after the initial choice unless the learner chooses to change it.
-- Keep both characters' established visual identities consistent. The two opening variants share the same scene, visual language, painting, and sequence structure; only the protagonist-specific performance and character presence change.
+- Keep both characters' established visual identities consistent with the approved master key visual. Do not generate substitute character designs or search for replacement character imagery. Only use or derive assets from the user's approved master KV when authorized.
+- The two opening variants share the same scene, visual language, painting, and sequence structure; only the protagonist-specific performance and character presence change.
 - Until the opening animation is implemented, the onboarding choice and role mapping must still be represented in application state and tests; do not show a misleading or unrelated animation.
 
 ## Learning experience
