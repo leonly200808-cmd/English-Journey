@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from . import skill_practice
+
 SKILL_NAMES = {
     "vocabulary": "词汇",
     "grammar": "语法",
@@ -80,8 +82,13 @@ def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str
         {"minutes": allocated[2], "focus": "听辨与跟读", "skills": ["listening", "pronunciation"]},
         {"minutes": allocated[3], "focus": "阅读与简短表达", "skills": ["reading", "writing"]},
     ]
+    skill_mastery = [
+        skill_practice.skill_snapshot(skill, diagnostic_result, evidence)
+        for skill in skill_practice.SKILLS
+    ]
     return {
         "priority_skills": priority_skills,
+        "skill_mastery": skill_mastery,
         "daily_blocks": daily_blocks,
         "adaptive": True,
         "note_zh": "优先级会随着你在真实情境中的答题表现持续调整；当前诊断只作为起点，不会永久固定等级。",
