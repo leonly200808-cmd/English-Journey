@@ -14,7 +14,7 @@ import secrets
 import threading
 from typing import Any
 
-_STORE_PATH = Path(os.getenv("USER_STORE_PATH", "data/users.json"))
+_STORE_PATH = Path(os.environ["USER_STORE_PATH"]).expanduser() if os.getenv("USER_STORE_PATH") else Path(__file__).resolve().parents[1] / "data" / "users.json"
 _SESSION_HOURS = int(os.getenv("SESSION_HOURS", "168"))
 _LOCK = threading.RLock()
 
