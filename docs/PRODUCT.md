@@ -21,6 +21,16 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - Extension points for profile images, preferences, password recovery, and user-controlled backup.
 - No real learner data or secrets in Git.
 
+## First-launch character choice and opening sequence
+- On first launch, before entering the main app, present a clear choice between the male-character experience and the female-character experience.
+- This is a character/presentation preference for the learning experience; do not silently treat it as a verified statement about the learner's real-world gender.
+- If the learner chooses the male-character experience: Leon is the protagonist of the opening animation, discovering the ink-wash painting hanging on the Chinese totem at Tiananmen; Emma becomes the default English teacher inside the app.
+- If the learner chooses the female-character experience: Emma is the protagonist of the opening animation, discovering the same ink-wash painting hanging on the Chinese totem at Tiananmen; Leon becomes the default English teacher inside the app.
+- The protagonist and teacher are intentionally complementary: male-character choice means Leon protagonist + Emma teacher; female-character choice means Emma protagonist + Leon teacher.
+- Persist the choice in the learner's profile/preferences so it remains consistent on later launches and can be changed in settings. Do not ask again after the initial choice unless the learner chooses to change it.
+- Keep both characters' established visual identities consistent. The two opening variants share the same scene, visual language, painting, and sequence structure; only the protagonist-specific performance and character presence change.
+- Until the opening animation is implemented, the onboarding choice and role mapping must still be represented in application state and tests; do not show a misleading or unrelated animation.
+
 ## Learning experience
 - Initial placement uses multiple task types, not only multiple-choice questions.
 - Later practice validates and updates the placement using observed behavior.
