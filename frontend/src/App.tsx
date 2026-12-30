@@ -8,6 +8,15 @@ type Account = {
   must_change_password: boolean;
 };
 
+type LearnerProfile = {
+  username: string;
+  display_name: string;
+  gender: "male" | "female" | null;
+  experience_character: "male" | "female" | null;
+  protagonist: "Leon" | "Emma" | null;
+  teacher: "Leon" | "Emma" | null;
+};
+
 type ResetResult = {
   username: string;
   temporary_password: string;
@@ -19,6 +28,8 @@ const destinations = ["首页", "学习", "成长", "我的"];
 
 export default function App() {
   const [account, setAccount] = useState<Account | null>(null);
+  const [profile, setProfile] = useState<LearnerProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("首页");
   const [loading, setLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -31,6 +42,8 @@ export default function App() {
   const [createPassword, setCreatePassword] = useState("");
   const [createRole, setCreateRole] = useState<"learner" | "admin">("learner");
   const [newPassword, setNewPassword] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profileGender, setProfileGender] = useState<"male" | "female" | "">("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -48,9 +61,34 @@ export default function App() {
     }
   }
 
+  async function loadProfile() {
+    setProfileLoading(true);
+    try {
+      const response = await fetch("/api/profile/me", { credentials: "include" });
+      if (!response.ok) throw new Error("无法读取个人资料。");
+      const data = (await response.json()) as LearnerProfile;
+      setProfile(data);
+      setProfileName(data.display_name);
+      setProfileGender(data.gender ?? "");
+    } catch {
+      setProfile(null);
+      setError("个人资料暂时无法读取，请刷新页面重试。");
+    } finally {
+      setProfileLoading(false);
+    }
+  }
+
   useEffect(() => {
     void loadAccount();
   }, []);
+
+  useEffect(() => {
+    if (account) void loadProfile();
+    else {
+      setProfile(null);
+      setProfileLoading(false);
+    }
+  }, [account?.username]);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,6 +191,7 @@ export default function App() {
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     setAccount(null);
+    setProfile(null);
     setActiveTab("首页");
     setNotice("");
     setTemporaryPassword("");
@@ -201,6 +240,55 @@ export default function App() {
       setTargetUsername("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "重置密码失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleChooseCharacter(choice: "male" | "female") {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ experience_character: choice }),
+      });
+      const data = (await response.json()) as LearnerProfile & { detail?: string };
+      if (!response.ok) throw new Error(data.detail ?? "保存角色偏好失败。");
+      setProfile(data);
+      setProfileName(data.display_name);
+      setProfileGender(data.gender ?? "");
+      setNotice("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "保存角色偏好失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          display_name: profileName.trim(),
+          gender: profileGender || null,
+        }),
+      });
+      const data = (await response.json()) as LearnerProfile & { detail?: string };
+      if (!response.ok) throw new Error(data.detail ?? "保存个人资料失败。");
+      setProfile(data);
+      setNotice("个人资料已保存。");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "保存个人资料失败。");
     } finally {
       setBusy(false);
     }
@@ -261,6 +349,45 @@ export default function App() {
     );
   }
 
+  if (profileLoading || !profile) {
+    return <div className="app-shell"><main className="welcome"><p>{profileLoading ? "正在读取个人资料…" : error || "个人资料加载失败，请刷新页面。"}</p></main></div>;
+  }
+
+  if (!profile.experience_character) {
+    return (
+      <div className="app-shell">
+        <header className="topbar">
+          <span className="brand-mark" aria-hidden="true">EJ</span>
+          <span className="brand-name">English Journey</span>
+          <span className="account-chip">{account.username}</span>
+        </header>
+        <main className="welcome auth-panel character-onboarding">
+          <p className="eyebrow">YOUR STORY BEGINS</p>
+          <h1>选择你的故事主角。</h1>
+          <p className="intro">这只决定故事由谁带你开启，以及谁担任你的英语老师；不代表你的真实性别。以后可以在“我的”中修改。</p>
+          <div className="character-choice-grid">
+            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleChooseCharacter("male")}>
+              <span className="choice-kicker">男生角色</span>
+              <strong>Leon</strong>
+              <span>Leon 开启故事</span>
+              <span className="choice-teacher">你的英语老师：Emma</span>
+              <span className="choice-action">{busy ? "正在保存…" : "选择这个故事"}</span>
+            </button>
+            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleChooseCharacter("female")}>
+              <span className="choice-kicker">女生角色</span>
+              <strong>Emma</strong>
+              <span>Emma 开启故事</span>
+              <span className="choice-teacher">你的英语老师：Leon</span>
+              <span className="choice-action">{busy ? "正在保存…" : "选择这个故事"}</span>
+            </button>
+          </div>
+          <p className="form-hint">角色插画与开场动画将在沿用已确认的主视觉素材后接入；这里暂不使用替代人物图片。</p>
+          {error && <p className="error-message" role="alert">{error}</p>}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -277,9 +404,31 @@ export default function App() {
             <h1>我的</h1>
             <section className="foundation-card profile-card">
               <div>
-                <h2>{account.username}</h2>
+                <h2>{profile.display_name || account.username}</h2>
                 <p>{account.role === "super_admin" ? "Leon 最高权限管理员" : account.role === "admin" ? "二级管理员" : "学习者账号"}</p>
+                <p>故事主角：{profile.protagonist} · 英语老师：{profile.teacher}</p>
               </div>
+            </section>
+            <section className="admin-panel">
+              <h2>个人资料</h2>
+              <form className="account-form" onSubmit={handleSaveProfile}>
+                <label>显示名称<input value={profileName} maxLength={80} onChange={(event) => setProfileName(event.target.value)} required /></label>
+                <label>真实性别（选填）
+                  <select value={profileGender} onChange={(event) => setProfileGender(event.target.value as "male" | "female" | "")}>
+                    <option value="">暂不填写</option><option value="male">男</option><option value="female">女</option>
+                  </select>
+                </label>
+                <button className="primary-button" type="submit" disabled={busy}>保存个人资料</button>
+              </form>
+              <div className="admin-divider" />
+              <h2>故事角色偏好</h2>
+              <p className="intro">当前主角：{profile.protagonist}；英语老师：{profile.teacher}。修改后会保存，下次打开不再询问。</p>
+              <div className="character-setting-actions">
+                <button className={profile.experience_character === "male" ? "secondary-button selected-choice" : "secondary-button"} type="button" disabled={busy} onClick={() => void handleChooseCharacter("male")}>男生角色 · Leon 主角</button>
+                <button className={profile.experience_character === "female" ? "secondary-button selected-choice" : "secondary-button"} type="button" disabled={busy} onClick={() => void handleChooseCharacter("female")}>女生角色 · Emma 主角</button>
+              </div>
+              {error && <p className="error-message" role="alert">{error}</p>}
+              {notice && <p className="notice" role="status">{notice}</p>}
             </section>
             {account.role !== "learner" && (
               <section className="admin-panel">
@@ -328,7 +477,7 @@ export default function App() {
           <>
             <p className="eyebrow">YOUR ENGLISH JOURNEY</p>
             <h1>让英语，慢慢成为生活的一部分。</h1>
-            <p className="intro">欢迎回来，{account.username}。你的学习空间正在逐步完善。</p>
+            <p className="intro">欢迎回来，{profile.display_name || account.username}。你的故事主角是 {profile.protagonist}，英语老师是 {profile.teacher}。</p>
             <section className="foundation-card" aria-labelledby="foundation-title">
               <span className="status-dot" aria-hidden="true" />
               <div><h2 id="foundation-title">学习空间正在搭建</h2><p>后续将逐步开放诊断、情境学习与成长记录。</p></div>
