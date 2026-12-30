@@ -83,6 +83,9 @@ def record_word_lookup(
         item.latest_context = payload.context or item.latest_context
         item.phonetic = payload.phonetic or item.phonetic
         item.meaning_zh = payload.meaning_zh or item.meaning_zh
+        if item.status == "mastered":
+            item.status = "reviewing"
+            item.next_review_at = now
 
     db.add(LearningEvidence(
         user_id=user.id,
