@@ -149,6 +149,11 @@ export default function App() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "暂时无法查询这个单词");
       setLookup(body as WordCard);
+      const reviewResponse = await fetch("/api/learning/review", { headers: { Authorization: "Bearer " + token } });
+      if (reviewResponse.ok) {
+        const review = await reviewResponse.json();
+        setReviewWords(review.items ?? []);
+      }
     } catch (error) {
       setLookup({ word: normalized, phonetic: "", meaning: error instanceof Error ? error.message : "查询失败", lookup_count: 0 });
     }
