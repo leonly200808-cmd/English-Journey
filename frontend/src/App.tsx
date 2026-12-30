@@ -28,6 +28,8 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(Boolean(token));
+  const [sessionError, setSessionError] = useState("");
+  const [sessionRetry, setSessionRetry] = useState(0);
   const [tab, setTab] = useState<Tab>("home");
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -63,22 +65,32 @@ export default function App() {
   }, [token]);
 
   useEffect(() => {
-    if (!token) { setUser(null); setCheckingSession(false); return; }
+    if (!token) { setUser(null); setSessionError(""); setCheckingSession(false); return; }
     let active = true;
     setCheckingSession(true);
+    setSessionError("");
     fetch("/api/auth/me", { headers: { Authorization: "Bearer " + token } })
       .then(async response => {
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.detail || "登录状态已失效");
+        if (response.status === 401) throw new Error("SESSION_INVALID");
+        if (!response.ok) throw new Error("SESSION_SERVICE_UNAVAILABLE");
         return body as User;
       })
-      .then(account => { if (active) setUser(account); })
-      .catch(() => {
-        if (active) { localStorage.removeItem("ej_token"); setToken(""); setUser(null); }
+      .then(account => { if (active) { setUser(account); setSessionError(""); } })
+      .catch(error => {
+        if (!active) return;
+        setUser(null);
+        if (error instanceof Error && error.message === "SESSION_INVALID") {
+          localStorage.removeItem("ej_token");
+          setToken("");
+          setSessionError("");
+        } else {
+          setSessionError("暂时无法验证登录状态。你的登录信息已保留，请确认 Mac 上的 English Journey 服务已启动后重试。");
+        }
       })
       .finally(() => { if (active) setCheckingSession(false); });
     return () => { active = false; };
-  }, [token]);
+  }, [token, sessionRetry]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -366,6 +378,7 @@ export default function App() {
   }
 
   if (checkingSession || setupChecking) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在恢复登录状态…</p></section></main>;
+  if (!user && sessionError) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{sessionError}</p><button className="primary-button" onClick={() => setSessionRetry(value => value + 1)}>重新检查登录状态</button><p className="muted-note">不会删除已保存的登录信息，也不需要重新输入密码。</p></section></main>;
   if (!user) return <main className="auth-screen"><section className="auth-card">
     <div className="brand-mark">EJ</div><p className="eyebrow">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
     {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : <form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form>}
