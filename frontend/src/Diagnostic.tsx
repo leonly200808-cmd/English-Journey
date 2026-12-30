@@ -47,7 +47,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
     {assessment?.questions.map((q,i)=><section className="task-card" key={q.id}>
       <div className="task-top"><span className="task-kind">第 {i+1} 题 · {({vocabulary:"词汇",grammar:"语法",reading:"阅读",writing:"写作",listening:"听力",speaking:"口语交流",pronunciation:"发音辨识"} as Record<string,string>)[q.skill]||q.skill}</span></div>
       <h2>{q.prompt}</h2><p className="task-chinese">{q.instruction_zh}</p>
-      {q.kind === "listen_choice" && q.audio_text && <button type="button" className="secondary-button" onClick={()=>playAudio(q.audio_text!)}>▶ 播放听力材料</button>}
+      {q.kind === "listen_choice" && q.audio_text && <button type="button" className="audio-play-button" onClick={()=>playAudio(q.audio_text!)}>▶ 播放听力材料</button>}
       {q.kind === "short_text" ? <label className="writing-answer"><span>你的英文表达</span><textarea value={answers[q.id] || ""} onChange={event=>setAnswers(v=>({...v,[q.id]:event.target.value}))} placeholder="在这里写出你的英文句子…" rows={3} disabled={Boolean(result)} /></label> : <div className="answer-list">{(q.options ?? []).map((o,j)=><button key={o.id} className={"answer-option"+(answers[q.id]===o.id?" selected":"")} onClick={()=>!result&&setAnswers(v=>({...v,[q.id]:o.id}))} disabled={Boolean(result)}><span className="option-letter">{String.fromCharCode(65+j)}</span><span>{o.text}</span></button>)}</div>}
     </section>)}
     {result&&<section className="task-card"><span className="pill">初步评估结果</span><h2>当前估测水平：{result.estimated_level}</h2><p className="task-chinese">答对 {result.correct} / {result.total} 题 · {result.score} 分</p>
