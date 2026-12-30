@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import ipaddress
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -33,13 +34,32 @@ def setup_status():
 
 
 @app.post("/api/auth/bootstrap")
+def _is_loopback_host(host: str | None) -> bool:
+    if not host:
+        return False
+    normalized = host.casefold().rstrip(".")
+    if normalized == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(normalized).is_loopback
+    except ValueError:
+        return False
+
+
 def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
-    client_host = request.client.host if request.client else ""
-    host_header = request.headers.get("host", "").split(":")[0].strip("[]").casefold()
-    origin = request.headers.get("origin")
-    origin_host = urlsplit(origin).hostname.casefold() if origin else None
-    origin_is_local = not origin_host or origin_host in {"localhost", "127.0.0.1", "::1"}
-    if client_host not in {"127.0.0.1", "::1"} or host_header not in {"localhost", "127.0.0.1"} or not origin_is_local:
+    client_host = request.client.host if request.client else None
+    try:
+        host_header = urlsplit(f"//{request.headers.get('host', '')}").hostname
+        origin = request.headers.get("origin")
+        origin_parts = urlsplit(origin) if origin else None
+        origin_host = origin_parts.hostname if origin_parts else None
+        origin_scheme = origin_parts.scheme if origin_parts else None
+    except ValueError:
+        raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
+    client_is_local = _is_loopback_host(client_host)
+    host_is_local = _is_loopback_host(host_header)
+    origin_is_local = _is_loopback_host(origin_host) and origin_scheme in {"http", "https"}
+    if not client_is_local or not host_is_local or not origin_is_local:
         raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
     if payload.password != payload.confirmation:
         raise HTTPException(status_code=422, detail="两次输入的密码不一致")
