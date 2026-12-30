@@ -219,3 +219,116 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
   width: min(100%, 420px);
   margin: 4px 0 8px;
 }
+
+
+/* Storybook campus stage: a continuous setting instead of a stack of rigid cards. */
+.campus-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 390px;
+  margin: 0 0 22px;
+  padding: 17px clamp(14px, 3vw, 26px) 20px;
+  border-radius: 28px;
+  background: #e9efe8;
+}
+.campus-backdrop {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 18% 16%, rgba(255,255,255,.72), transparent 35%),
+    radial-gradient(ellipse at 82% 25%, rgba(255,255,255,.56), transparent 32%),
+    linear-gradient(180deg, #e6eee9 0%, #e9eee5 52%, #dce8df 100%);
+}
+.campus-backdrop::before {
+  content: "";
+  position: absolute;
+  left: -3%; right: -3%; bottom: 0;
+  height: 58%;
+  opacity: .36;
+  background: #b4c7b9;
+  clip-path: polygon(0 43%,8% 43%,8% 26%,15% 26%,15% 43%,23% 43%,23% 9%,29% 9%,29% 43%,40% 43%,40% 20%,47% 20%,47% 43%,58% 43%,58% 0,65% 0,65% 43%,76% 43%,76% 18%,83% 18%,83% 43%,100% 43%,100% 100%,0 100%);
+}
+.campus-backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 25%;
+  background: linear-gradient(180deg, rgba(238,242,230,0), rgba(238,242,230,.78));
+}
+.campus-stage-topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #5b7480;
+  font-size: 11px;
+  font-weight: 650;
+}
+.campus-character-row {
+  min-height: 188px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: clamp(38px, 13vw, 110px);
+  padding: 18px 0 8px;
+}
+.campus-character {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #496477;
+  font-size: 11px;
+  font-weight: 750;
+  opacity: .9;
+  transition: transform .2s ease, opacity .2s ease;
+}
+.campus-character img {
+  width: clamp(112px, 23vw, 164px);
+  height: clamp(112px, 23vw, 164px);
+  object-fit: cover;
+  border: 5px solid rgba(255,255,255,.88);
+  border-radius: 42% 48% 40% 45%;
+  filter: drop-shadow(0 9px 7px rgba(55,75,66,.18));
+  clip-path: polygon(8% 4%, 92% 0, 100% 88%, 84% 100%, 5% 94%, 0 17%);
+}
+.campus-character-speaking {
+  opacity: 1;
+  transform: translateY(-5px) scale(1.035);
+}
+.campus-character-speaking img {
+  border-color: #d6b779;
+  filter: drop-shadow(0 11px 8px rgba(55,75,66,.23));
+}
+.campus-stage .conversation-card {
+  max-width: 620px;
+  margin: 2px auto 0;
+  padding: 13px;
+  border: 1px solid rgba(255,255,255,.76);
+  border-radius: 22px;
+  background: rgba(255,253,247,.9);
+  box-shadow: 0 9px 26px rgba(55,75,66,.09);
+  backdrop-filter: blur(8px);
+}
+.speaker-avatar {
+  width: 43px;
+  height: 43px;
+  flex: none;
+  object-fit: cover;
+  border: 2px solid #fff;
+  border-radius: 15px;
+  box-shadow: 0 3px 9px rgba(55,75,66,.13);
+}
+.campus-stage .speech-bubble {
+  background: #fffaf0;
+}
+.campus-stage .speech-bubble::before {
+  background: #fffaf0;
+}
+@media (max-width: 480px) {
+  .campus-stage { min-height: 360px; padding: 14px 12px 15px; border-radius: 22px; }
+  .campus-character-row { min-height: 150px; gap: 42px; }
+  .campus-character img { width: 112px; height: 112px; }
+  .campus-stage-topline { font-size: 10px; }
+}
