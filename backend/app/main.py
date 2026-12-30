@@ -156,12 +156,19 @@ def submit_diagnostic(payload: dict[str, str], user=Depends(current_user)):
 
 @app.get("/api/learning/scenarios/today")
 def today_scenario(user=Depends(current_user)):
-    scenario = learning.find_scenario(learning.SCENARIOS[0]["id"])
-    if scenario is None:
-        raise HTTPException(status_code=404, detail="今日情境暂不可用")
+    evidence = storage.list_learning_evidence(user["id"])
+    completed_scenarios = {
+        scenario_id for scenario_id in {item["scenario_id"] for item in evidence}
+        if scenario_id in {scenario["id"] for scenario in learning.SCENARIOS}
+        and all(
+            any(item["scenario_id"] == scenario_id and item["task_id"] == task["id"] for item in evidence)
+            for task in learning.find_scenario(scenario_id)["tasks"]
+        )
+    }
+    scenario = next((item for item in learning.SCENARIOS if item["id"] not in completed_scenarios), learning.SCENARIOS[0])
     plan = learning_plan.build_plan(
         storage.latest_diagnostic_result(user["id"]),
-        storage.list_learning_evidence(user["id"]),
+        evidence,
     )
     available_skills = {task["skill"] for task in scenario["tasks"]}
     focus = next((item["skill"] for item in plan["priority_skills"] if item["skill"] in available_skills), None)
