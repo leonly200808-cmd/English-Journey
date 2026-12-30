@@ -110,6 +110,17 @@ export default function App() {
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
 
+  function openWord(word: (typeof words)[number]) {
+    setLookup(word);
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(word.word);
+      utterance.lang = "en-US";
+      utterance.rate = 0.78;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
   function startLesson() {
     setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setLessonError("");
   }
@@ -174,7 +185,7 @@ export default function App() {
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE COLLEGE CAFÉ</span><span>下午 · 阳光明媚</span></div>
-        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>Would you like to sit by the <button className="word-inline" onClick={() => setLookup(words[2])}>window</button>?</p><small>你想坐在窗边吗？</small></div></div></div>
+        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>Would you like to sit by the <button className="word-inline" onClick={() => openWord(words[2])}>window</button>?</p><small>你想坐在窗边吗？</small></div></div></div>
         <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>I'd like to practise English with you.</p><small>我想和你一起练习英语。</small></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
       </section>
       <section className="task-card">
