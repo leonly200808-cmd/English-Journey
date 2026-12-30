@@ -195,7 +195,12 @@ export default function App() {
       </section>
     </main>}
 
-    {tab === "diagnostic" && <Diagnostic token={token} onBack={(completed) => { if (completed) setHasDiagnostic(true); setTab("home"); }} />}
+    {tab === "diagnostic" && <Diagnostic token={token} onBack={(completed) => { if (completed) {
+      setHasDiagnostic(true);
+      const headers = { Authorization: "Bearer " + token };
+      fetch("/api/learning/plan", { headers }).then(response => response.ok ? response.json() : null).then(value => { if (value) setStudyPlan(value as StudyPlan); }).catch(() => {});
+      fetch("/api/learning/scenarios/today", { headers }).then(response => response.ok ? response.json() : null).then(value => { if (value) setScenario(value as Scenario); }).catch(() => {});
+    } setTab("home"); }} />}
 
     {tab === "learn" && <main className="page lesson-page">
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
