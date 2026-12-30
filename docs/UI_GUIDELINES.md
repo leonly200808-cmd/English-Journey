@@ -32,3 +32,10 @@ Explain errors in simple Chinese, retain the relevant English sentence, limit fe
 
 ## Visual assets
 The approved Cambridge riverside master visual is the source of truth for illustration quality, character identity, and palette. Reuse or faithfully derive assets from it where available.
+
+
+## Character onboarding implementation
+- The initial choice must be persisted as an experience preference, not copied into the learner's gender field.
+- The UI must wait for the authenticated profile to load before deciding whether onboarding is complete.
+- Profile edits and character preference changes must update only the signed-in user's profile.
+- Until approved master-KV character assets are wired in, use restrained text-based choices rather than substitute or generated character portraits.
