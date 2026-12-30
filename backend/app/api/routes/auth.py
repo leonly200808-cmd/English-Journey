@@ -116,6 +116,7 @@ def get_me(user: User = Depends(get_current_user)) -> UserResponse:
     return UserResponse(
         username=user.username,
         is_admin=user.is_admin,
+        role=user.role,
         must_change_password=user.must_change_password,
     )
 
@@ -163,5 +164,6 @@ def change_password(
     return UserResponse(
         username=user.username,
         is_admin=user.is_admin,
+        role=user.role,
         must_change_password=False,
     )
