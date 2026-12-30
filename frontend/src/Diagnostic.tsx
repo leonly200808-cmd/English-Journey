@@ -42,7 +42,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
     finally{setSubmitting(false);}
   }
   return <main className="page lesson-page">
-    <div className="lesson-heading"><button className="back-button" onClick={() => onBack()} aria-label="返回首页">‹</button><div><span className="eyebrow">EMMA'S PLACEMENT CHECK</span><strong>{assessment?.title||"英语起点诊断"}</strong></div><span className="task-count">{Object.keys(answers).length} / {assessment?.questions.length||0}</span></div>
+    <div className="lesson-heading"><button className="back-button" onClick={() => onBack()} aria-label="返回首页">‹</button><div><span className="eyebrow">七项能力综合筛查</span><strong>{assessment?.title||"英语起点诊断"}</strong></div><span className="task-count">{Object.keys(answers).length} / {assessment?.questions.length||0}</span></div>
     <p className="muted-note">{assessment?.description|| (loading?"正在准备诊断题目…":"")}</p>
     {assessment?.questions.map((q,i)=><section className="task-card" key={q.id}>
       <div className="task-top"><span className="task-kind">第 {i+1} 题 · {({vocabulary:"词汇",grammar:"语法",reading:"阅读",writing:"写作",listening:"听力",speaking:"口语交流",pronunciation:"发音辨识"} as Record<string,string>)[q.skill]||q.skill}</span></div>
