@@ -54,3 +54,13 @@ Security boundaries:
 - Administrator accounts cannot be targeted by the regular-user reset function.
 - Passwords are stored as Argon2 hashes; temporary passwords are never stored or logged in plaintext.
 - The temporary password is displayed once in the admin UI. Deliver it to the friend through a private channel.
+
+## Learner profile and character preference
+Migration `0003_profile_preferences` adds nullable `experience_character` to `learner_profiles`, constrained to `male` or `female`. This is intentionally separate from the optional `gender` field: selecting a story protagonist does not assert the learner's real-world gender.
+
+- `GET /api/profile/me` returns only the authenticated learner's profile.
+- `PATCH /api/profile/me` updates only the authenticated learner's profile.
+- The API derives the owner from the validated session. Client-supplied `user_id` values are ignored and are never used for ownership.
+- A male-character preference maps to protagonist Leon and teacher Emma.
+- A female-character preference maps to protagonist Emma and teacher Leon.
+- A missing preference means onboarding is not complete; the frontend must ask once before entering the main app.
