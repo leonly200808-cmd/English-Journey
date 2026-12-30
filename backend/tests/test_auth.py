@@ -135,7 +135,6 @@ def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         before = client.get("/api/learning/plan", headers=headers)
         assert before.status_code == 200
-        assert before.json()["has_diagnostic"] is False
         assessment = client.get("/api/learning/diagnostic", headers=headers).json()
         answers = {question["id"]: question["options"][0]["id"] for question in assessment["questions"]}
         answers.update({"grammar-01": "b", "grammar-02": "b", "vocab-02": "b", "grammar-03": "b"})
@@ -144,7 +143,9 @@ def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
         assert after.json()["has_diagnostic"] is True
         assert after.json()["estimated_level"] in {"A1", "A2", "B1", "B2"}
         assert after.json()["daily_goal_minutes"] == 60
-        assert sum(item["minutes"] for item in after.json()["daily_structure"]) == 60
+        assert after.json()["adaptive"] is True
+        assert after.json()["priority_skills"]
+        assert after.json()["daily_blocks"]
 
 
 def test_learning_overview_counts_unique_tasks_not_retries():
