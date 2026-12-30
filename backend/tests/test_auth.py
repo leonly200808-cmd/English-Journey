@@ -258,7 +258,7 @@ def test_first_run_owner_setup_is_local_only_and_one_time(tmp_path, monkeypatch)
     assert setup_status()["setup_required"] is True
     local_request = Request({
         "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
-        "headers": [], "query_string": b"", "scheme": "http",
+        "headers": [(b"host", b"localhost:5173"), (b"origin", b"http://localhost:5173")], "query_string": b"", "scheme": "http",
         "server": ("127.0.0.1", 8000), "client": ("127.0.0.1", 50000),
     })
     result = bootstrap_owner(
@@ -285,7 +285,7 @@ def test_first_run_owner_setup_rejects_network_clients(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "remote.json")
     remote_request = Request({
         "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
-        "headers": [], "query_string": b"", "scheme": "http",
+        "headers": [(b"host", b"192.168.1.9:5173"), (b"origin", b"http://192.168.1.20:5173")], "query_string": b"", "scheme": "http",
         "server": ("192.168.1.9", 8000), "client": ("192.168.1.20", 50000),
     })
     with pytest.raises(HTTPException) as error:
