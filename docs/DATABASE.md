@@ -27,8 +27,15 @@ SQLAlchemy 2.x models live in `backend/app/models`. The database engine and requ
 ## Privacy
 Local databases, audio, uploads, and backups belong in runtime data directories excluded from Git. Use synthetic test accounts and generated test content.
 
-## Not implemented yet
-Registration, login, logout, cookie issuance, token hashing/verification, authorization dependencies, secure one-time Leon account provisioning, and learner-facing API routes are not implemented yet. The session table is a schema foundation, not a working authentication system.
+## Implemented authentication and registration
+- `POST /api/auth/register` creates a regular account and its learner profile in one transaction.
+- Public registration accepts username, password, and optional email only. It never accepts a role or administrator flag.
+- Usernames are 3–32 characters, limited to letters, numbers, underscores, and hyphens; duplicate checks are case-insensitive.
+- The reserved username `Leon` cannot be claimed through public registration.
+- Passwords must contain at least 10 characters and are stored as Argon2 hashes.
+- `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, and `POST /api/auth/change-password` use server-managed sessions and an HttpOnly cookie.
+- Changing a password revokes all active sessions for that account.
+- Leon's account is provisioned only through the one-time local administrator script; never commit its password.
 
 
 ## Administrator-assisted password reset
