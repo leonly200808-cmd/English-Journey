@@ -14,6 +14,7 @@ def _all_correct_answers() -> dict[str, str]:
 
 def test_initial_assessment_covers_all_seven_learning_skills():
     assessment = diagnostic.public_assessment()
+    assert assessment["id"] == "initial-placement-02-seven-skills"
     skills = {question["skill"] for question in assessment["questions"]}
     assert skills == {
         "vocabulary",
