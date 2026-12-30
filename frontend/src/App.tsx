@@ -31,7 +31,6 @@ type ResetResult = {
 
 export default function App() {
   const previewMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get("preview") === "learning";
-  const isLeonLogin = authMode === "login" && username.trim().toLowerCase() === "leon";
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<LearnerProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -53,6 +52,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const isLeonLogin = authMode === "login" && username.trim().toLowerCase() === "leon";
 
   async function loadAccount() {
     try {
