@@ -7,6 +7,14 @@
 - Keep Leon, Emma, Cambridge college buildings, river, and punting imagery consistent.
 - Do not introduce unrelated icon packs or a conflicting illustration style.
 
+## First-launch character choice
+- Show a focused, welcoming first-launch choice before the learner enters the app: 男生角色 / 女生角色. Make both choices equally clear and visually balanced; do not preselect one.
+- Explain briefly that this selects the story protagonist and the default English teacher, not an irreversible account identity.
+- 男生角色：opening protagonist Leon; in-app teacher Emma.
+- 女生角色：opening protagonist Emma; in-app teacher Leon.
+- Save the selection and reuse it on subsequent launches. Provide a later settings entry to change it.
+- The opening scene for both variants is the Tiananmen / Chinese-totem scene with the ink-wash painting. Preserve the established watercolor/storybook visual direction and the consistent Leon/Emma character designs.
+
 ## Navigation and layout
 - Four primary destinations: 首页、学习、成长、我的.
 - Respect safe areas and provide predictable back navigation.
