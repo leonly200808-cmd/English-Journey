@@ -1,35 +1,26 @@
 # Technology Stack
 
-## Decision summary
+## Current selections
 
-The initial implementation uses a conventional, locally runnable web architecture:
-
-| Layer | Choice | Reason |
+| Area | Technology | Responsibility |
 |---|---|---|
-| Frontend | React + TypeScript | Component-based UI with strong type checking and a large ecosystem |
-| Frontend tooling | Vite | Fast local development and a simple production build |
-| Backend | Python + FastAPI | Clear API contracts, validation, and straightforward integration with local Python tools |
-| Database | SQLite initially | Simple local setup; appropriate for the first single-machine milestone |
-| ORM | SQLAlchemy 2.x | Explicit data-access layer and migration-friendly models |
-| Migrations | Alembic | Versioned, reviewable database schema changes |
-| Backend configuration | Pydantic Settings | Typed configuration sourced from environment variables |
-| Testing | pytest + HTTPX; frontend tests added with the first interactive feature | Automated API and domain checks |
+| Frontend | React 19 + TypeScript | Mobile-first application UI |
+| Build tooling | Vite 7 | Development server and production build |
+| Backend | Python 3.12+ + FastAPI | HTTP API and application services |
+| ORM | SQLAlchemy 2.x | Database mapping and queries |
+| Migrations | Alembic | Versioned database schema changes |
+| Initial database | SQLite | Local-first single-instance persistence |
+| Password hashing | pwdlib with Argon2 | Secure password hash storage |
+| Backend tests | pytest + httpx | API and service behavior |
+| Frontend validation | TypeScript + Vite build | Static checks and production compilation |
+| Local AI (future) | Ollama adapter, disabled by default | Optional local model integration |
 
-## Important boundaries
+## Design constraints
+- Core learning, authorization, scoring, evidence collection, and review scheduling must not depend on an AI provider.
+- Do not require paid cloud AI services for the basic application.
+- Keep provider-specific AI and voice code behind interfaces.
+- Do not commit secrets, databases, user uploads, recordings, or backups.
+- Prefer maintained, compatible dependency ranges and validate changes in CI.
 
-- The frontend never connects directly to SQLite.
-- The backend owns authentication, authorization, validation, and all learner-data access.
-- AI and voice integrations are optional adapters. The core app must work with both disabled.
-- Do not introduce cloud AI or paid API dependencies by default.
-- Keep the database, audio, uploads, backups, and secrets outside tracked source files.
-
-## Runtime requirements
-
-- Use a supported Node.js LTS release compatible with the selected Vite version.
-- Use Python 3.12 or newer for local development.
-- Install frontend and backend dependencies independently.
-- Keep dependency lockfiles in Git after the first successful local install.
-
-## Revisit criteria
-
-Revisit these choices only when a measured product or operational requirement justifies a change. Do not change frameworks merely for novelty.
+## Current implementation status
+The repository currently contains the initial frontend and backend scaffolds plus a health endpoint. Database models, migrations, authentication, learner profiles, and learning workflows are not implemented yet.
