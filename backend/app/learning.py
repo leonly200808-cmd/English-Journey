@@ -342,6 +342,7 @@ SCENARIOS: list[dict[str, Any]] = [
                 {"speaker": "leon", "text": "I'll arrive a little early.", "translation_zh": "我会提前一会儿到。"}
             ],
             [
+                {"speaker": "venus", "text": "Hi! I'm in the photography society. Beginners are always welcome.", "translation_zh": "嗨！我就是摄影社的成员。我们非常欢迎初学者。"},
                 {"speaker": "emma", "text": "You can also bring a friend if you like.", "translation_zh": "如果你愿意，也可以带一位朋友来。"},
                 {"speaker": "leon", "text": "That sounds like a good idea. Shall we go to the desk now?", "translation_zh": "听起来不错。我们现在去接待台吧？"}
             ]
@@ -458,7 +459,8 @@ SCENARIOS: list[dict[str, Any]] = [
             ],
             [
                 {"speaker": "emma", "text": "You can ask the careers adviser about the daily responsibilities.", "translation_zh": "你可以向职业顾问询问日常工作职责。"},
-                {"speaker": "leon", "text": "I'd also like to know how long the placement lasts.", "translation_zh": "我还想知道实习会持续多久。"}
+                {"speaker": "clara", "text": "Hi, I'm Clara. I'm in my final year, and I'm currently doing an internship.", "translation_zh": "你好，我是 Clara。我正在读最后一年，目前也在实习。"},
+                {"speaker": "leon", "text": "It's nice to meet you. I'd also like to know how long the placement lasts.", "translation_zh": "很高兴认识你。我还想知道实习会持续多久。"}
             ],
             [
                 {"speaker": "emma", "text": "Let's arrive ten minutes early so we can find good seats.", "translation_zh": "我们提前十分钟到，这样可以找到合适的座位。"},
