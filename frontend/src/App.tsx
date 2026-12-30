@@ -118,7 +118,7 @@ export default function App() {
     if (!token || !user) return;
     fetch("/api/learning/diagnostic/result", { headers: { Authorization: "Bearer " + token } })
       .then(response => response.json())
-      .then(result => setHasDiagnostic(Boolean(result)))
+      .then(result => setHasDiagnostic(result?.assessment_id === "initial-placement-02-seven-skills"))
       .catch(() => setHasDiagnostic(false));
   }, [token, user]);
 
@@ -397,7 +397,7 @@ export default function App() {
     {tab === "home" && <main className="page home-page">
       <section className="welcome-block"><p className="eyebrow">YOUR ENGLISH JOURNEY</p><h1>今天，想从哪里开始？</h1><p>一点点开口，一步步走向自然表达。</p></section>
       <button className="text-button" style={{marginBottom:14}} onClick={() => setTab("diagnostic")}>开始 / 重做英语水平诊断 →</button>
-      {!hasDiagnostic && <section className="daily-card"><div className="daily-copy"><span className="pill">开始之前</span><h2>先了解你的英语起点</h2><p>完成一次简短诊断，Emma 才能更准确地安排适合你的学习路线。</p><div className="meta-row"><span>约 8 分钟</span><span>·</span><span>词汇 · 语法 · 阅读</span></div><button className="primary-button" onClick={() => setTab("diagnostic")}>开始水平诊断 <span>→</span></button></div><div className="scene-art"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">YOUR STARTING POINT</span></div></section>}
+      {!hasDiagnostic && <section className="daily-card"><div className="daily-copy"><span className="pill">开始之前</span><h2>先了解你的英语起点</h2><p>完成一次简短诊断，Emma 才能更准确地安排适合你的学习路线。</p><div className="meta-row"><span>约 15 分钟</span><span>·</span><span>七项英语能力</span></div><button className="primary-button" onClick={() => setTab("diagnostic")}>开始水平诊断 <span>→</span></button></div><div className="scene-art"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">YOUR STARTING POINT</span></div></section>}
       <section className="daily-card" hidden={!hasDiagnostic}>
         <div className="daily-copy"><span className="pill">今日情境</span><h2>{scenario?.title ?? "正在准备今日情境"}</h2><p>{scenario?.summary ?? (lessonError || "Emma 正在为你准备今天的练习。")}</p><div className="meta-row"><span>约 {scenario?.estimated_minutes ?? 10} 分钟</span><span>·</span><span>{scenario?.skills?.map(skill => ({ speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" }[skill] || skill)).join(" · ")}</span></div><button className="primary-button" onClick={startLesson} disabled={!scenario}>开始这段情境 <span>→</span></button></div>
         <div className="scene-art" aria-label="剑桥咖啡馆情境"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">CAMBRIDGE · CAFÉ</span></div>
