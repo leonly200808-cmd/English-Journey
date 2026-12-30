@@ -182,6 +182,11 @@ class DailyGoalInput(BaseModel):
     daily_goal_minutes: int = Field(ge=15, le=180)
 
 
+class StoryIdentityInput(BaseModel):
+    gender: str = Field(pattern="^(male|female)$")
+    confirmed: bool
+
+
 class SkillPracticeSubmission(BaseModel):
     item_id: str = Field(min_length=1, max_length=80)
     answer: str = Field(min_length=1, max_length=500)
@@ -352,6 +357,31 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
     result["mastery"] = skill_practice.skill_snapshot(skill, diagnostic_result, updated_evidence)
     result["next_step_zh"] = "回到一个新的故事情境，看看能否自然使用刚练习的内容。"
     return result
+
+
+@app.get("/api/profile/identity")
+def get_profile_identity(user=Depends(current_user)):
+    return storage.get_user_identity(user["id"])
+
+
+@app.put("/api/profile/identity")
+def save_profile_identity(payload: StoryIdentityInput, user=Depends(current_user)):
+    if not payload.confirmed:
+        raise HTTPException(status_code=422, detail="请先完成第二次确认")
+    protagonist = "leon" if payload.gender == "male" else "emma"
+    companion = "emma" if payload.gender == "male" else "leon"
+    identity = {
+        "gender": payload.gender,
+        "protagonist": protagonist,
+        "companion": companion,
+        "confirmed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        return storage.set_user_identity_once(user["id"], identity)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
 
 @app.get("/api/profile/preferences")

@@ -403,3 +403,30 @@ def test_diagnostic_includes_private_scored_writing_task():
     answers = {item["id"]: (item["options"][0]["id"] if item.get("options") else "I'd like a hot coffee, please.") for item in public["questions"]}
     result = diagnostic_module.evaluate(answers)
     assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
+
+
+def test_story_identity_requires_authentication_and_is_permanent_and_account_scoped():
+    storage.save_user({"username": "identitylearner", "password_hash": hash_password("IdentityPass123!"), "role": "learner", "is_active": True})
+    with TestClient(app) as client:
+        assert client.get("/api/profile/identity").status_code == 401
+        leon_login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        leon_headers = {"Authorization": "Bearer " + leon_login.json()["access_token"]}
+        assert client.get("/api/profile/identity", headers=leon_headers).json() is None
+        incomplete = client.put("/api/profile/identity", json={"gender": "female", "confirmed": False}, headers=leon_headers)
+        assert incomplete.status_code == 422
+        saved = client.put("/api/profile/identity", json={"gender": "male", "confirmed": True}, headers=leon_headers)
+        assert saved.status_code == 200
+        assert saved.json()["gender"] == "male"
+        assert saved.json()["protagonist"] == "leon"
+        assert saved.json()["companion"] == "emma"
+        changed = client.put("/api/profile/identity", json={"gender": "female", "confirmed": True}, headers=leon_headers)
+        assert changed.status_code == 409
+        assert client.get("/api/profile/identity", headers=leon_headers).json()["protagonist"] == "leon"
+
+        other_login = client.post("/api/auth/login", json={"username": "identitylearner", "password": "IdentityPass123!"})
+        other_headers = {"Authorization": "Bearer " + other_login.json()["access_token"]}
+        assert client.get("/api/profile/identity", headers=other_headers).json() is None
+        other_saved = client.put("/api/profile/identity", json={"gender": "female", "confirmed": True}, headers=other_headers)
+        assert other_saved.status_code == 200
+        assert other_saved.json()["protagonist"] == "emma"
+        assert client.get("/api/profile/identity", headers=leon_headers).json()["protagonist"] == "leon"
