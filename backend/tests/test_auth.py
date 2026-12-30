@@ -1,5 +1,6 @@
 import os
 import tempfile
+import pytest
 from pathlib import Path
 
 _TEST_DIR = tempfile.TemporaryDirectory()
@@ -245,3 +246,50 @@ def test_written_response_is_checked_without_exposing_answer_key():
     assert result["correct"] is True
     wrong = evaluate("cambridge-library-01", "library-05-writing", "I want borrow book")
     assert wrong["correct"] is False
+
+
+def test_first_run_owner_setup_is_local_only_and_one_time(tmp_path, monkeypatch):
+    from starlette.requests import Request
+    from fastapi import HTTPException
+    from app.main import BootstrapOwnerInput, bootstrap_owner, setup_status
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "first-run.json")
+    assert setup_status()["setup_required"] is True
+    local_request = Request({
+        "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
+        "headers": [], "query_string": b"", "scheme": "http",
+        "server": ("127.0.0.1", 8000), "client": ("127.0.0.1", 50000),
+    })
+    result = bootstrap_owner(
+        BootstrapOwnerInput(password="1234567890", confirmation="1234567890"),
+        local_request,
+    )
+    assert result["user"]["username"] == "Leon"
+    assert result["user"]["role"] == "super_admin"
+    assert storage.find_user("Leon") is not None
+    assert setup_status()["setup_required"] is False
+    with pytest.raises(HTTPException) as error:
+        bootstrap_owner(
+            BootstrapOwnerInput(password="AnotherPass123", confirmation="AnotherPass123"),
+            local_request,
+        )
+    assert error.value.status_code == 409
+
+
+def test_first_run_owner_setup_rejects_network_clients(tmp_path, monkeypatch):
+    from starlette.requests import Request
+    from fastapi import HTTPException
+    from app.main import BootstrapOwnerInput, bootstrap_owner
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "remote.json")
+    remote_request = Request({
+        "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
+        "headers": [], "query_string": b"", "scheme": "http",
+        "server": ("192.168.1.9", 8000), "client": ("192.168.1.20", 50000),
+    })
+    with pytest.raises(HTTPException) as error:
+        bootstrap_owner(
+            BootstrapOwnerInput(password="1234567890", confirmation="1234567890"),
+            remote_request,
+        )
+    assert error.value.status_code == 403
