@@ -114,6 +114,14 @@ def submit_diagnostic(payload: dict[str, str], user=Depends(current_user)):
     return result
 
 
+@app.get("/api/learning/plan")
+def learning_plan(user=Depends(current_user)):
+    placement = storage.latest_diagnostic_result(user["id"])
+    if placement is None:
+        return {"status": "diagnostic_required", "message_zh": "请先完成英语起点诊断"}
+    return {"status": "ready", **diagnostic.build_adaptive_plan(placement, storage.list_learning_evidence(user["id"]))}
+
+
 @app.get("/api/learning/scenarios/today")
 def today_scenario(user=Depends(current_user)):
     return learning.public_scenario(learning.SCENARIOS[0])
