@@ -392,14 +392,14 @@ export default function App() {
               <span className="choice-kicker">男生</span>
               <strong>Leon</strong>
               <span>Leon 开启故事</span>
-              <span className="choice-teacher">你的同学与英语陪练伙伴：Emma</span>
+              <span className="choice-partner">你的同学与英语陪练伙伴：Emma</span>
               <span className="choice-action">{busy ? "正在保存…" : "确认男生体验"}</span>
             </button>
             <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("female")}>
               <span className="choice-kicker">女生</span>
               <strong>Emma</strong>
               <span>Emma 开启故事</span>
-              <span className="choice-teacher">你的同学与英语陪练伙伴：Leon</span>
+              <span className="choice-partner">你的同学与英语陪练伙伴：Leon</span>
               <span className="choice-action">{busy ? "正在保存…" : "确认女生体验"}</span>
             </button>
           </div>
