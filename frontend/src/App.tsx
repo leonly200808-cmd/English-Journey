@@ -29,6 +29,7 @@ type ResetResult = {
 const destinations = ["首页", "学习", "成长", "我的"];
 
 export default function App() {
+  const previewMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get("preview") === "learning";
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<LearnerProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -79,7 +80,8 @@ export default function App() {
   }
 
   useEffect(() => {
-    void loadAccount();
+    if (!previewMode) void loadAccount();
+    else setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -303,6 +305,21 @@ export default function App() {
   async function copyTemporaryPassword() {
     await navigator.clipboard.writeText(temporaryPassword);
     setNotice("临时密码已复制。请通过安全方式交给好友。");
+  }
+
+  if (previewMode) {
+    return (
+      <div className="app-shell">
+        <header className="topbar">
+          <span className="brand-mark" aria-hidden="true">EJ</span>
+          <span className="brand-name">English Journey</span>
+          <span className="account-chip">学习界面预览 · 本地开发模式</span>
+        </header>
+        <main className="app-main">
+          <LearningHome learnerName="体验用户" protagonist="Leon" practicePartner="Emma" />
+        </main>
+      </div>
+    );
   }
 
   if (loading) {
