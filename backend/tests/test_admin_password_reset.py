@@ -79,8 +79,8 @@ def hash_in_database(engine, user_id: int) -> str:
 def test_admin_reset_cannot_be_used_on_another_admin() -> None:
     engine = setup_database()
     with Session(engine) as db:
-        admin = User(username="Leon", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
-        second_admin = User(username="co-admin", password_hash=hash_password("other-password"), is_admin=True, role="super_admin")
+        admin = User(username="Leon", password_hash=hash_password("admin-password"), is_admin=True, role="super_admin")
+        second_admin = User(username="co-admin", password_hash=hash_password("other-password"), is_admin=True, role="admin")
         db.add_all([admin, second_admin])
         db.commit()
         admin_id = admin.id
@@ -169,7 +169,7 @@ def test_second_level_admin_can_reset_regular_user_but_cannot_reset_admin():
 
 def test_second_level_admin_cannot_create_accounts():
     from app.api.routes.admin import create_account, AccountCreateRequest
-    from app.api.dependencies.auth import require_super_admin
+    from app.api.dependencies.auth import get_current_user
 
     engine = setup_database()
     with Session(engine) as db:
@@ -187,7 +187,7 @@ def test_second_level_admin_cannot_create_accounts():
             return db.get(User, second_admin_id)
 
     app.dependency_overrides[get_db] = override_db
-    app.dependency_overrides[require_super_admin] = override_user
+    app.dependency_overrides[get_current_user] = override_user
     try:
         response = TestClient(app).post("/api/admin/users", json={
             "username": "newuser", "password": "a-strong-password", "role": "learner"
@@ -217,7 +217,7 @@ def test_only_super_admin_can_delete_secondary_admin_and_cannot_delete_learner()
             return db.get(User, leon_id)
 
     app.dependency_overrides[get_db] = override_db
-    app.dependency_overrides[require_super_admin] = override_super_admin
+    app.dependency_overrides[get_current_user] = override_super_admin
     try:
         client = TestClient(app)
         forbidden = client.delete("/api/admin/users/friend")
