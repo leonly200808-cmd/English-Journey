@@ -1,54 +1,40 @@
 # Development Workflow
 
 ## Repository rules
-- This is the clean English Journey project. Do not copy legacy EnglishQuest code or data into it.
-- Keep secrets, databases, audio, uploads, and backups out of Git.
-- Make focused commits with descriptive messages.
-- Do not rewrite history or change the default branch without explicit approval.
+- Build the product in small, testable milestones.
+- Keep secrets, local user data, recordings, uploads, and backups out of Git.
+- Do not create or initialize the final database until the application is feature-complete and has passed end-to-end testing.
+- Keep persistence behind the backend storage adapter so JSON development storage can later be replaced by SQLite without rewriting API routes or learning logic.
+- Do not copy legacy EnglishQuest code or data into this clean project.
 
-## Local setup
-Prerequisites: Python 3.12+, Node.js 20.19+ (Node 22 recommended), and Git.
+## Current local development stack
+- Backend: Python 3.12+, FastAPI, Pydantic.
+- Frontend: Node.js 20.19+ (Node 22 recommended), React, TypeScript, Vite.
+- Development account storage: local JSON file, excluded from Git.
+- Final database: deferred; SQLite schema, migrations, and import tooling are designed only after feature completion.
 
-Backend:
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[dev]"
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
+## Local run workflow
+Backend is started from the `backend/` directory with Uvicorn. Frontend is started from `frontend/` with Vite. The Vite development server proxies `/api` requests to the backend on port 8000. See the individual backend and frontend READMEs for setup details.
 
-Leon is the reserved owner account and signs in without a password, as explicitly requested by the project owner. All learner and secondary-admin accounts continue to use password authentication.
-In a second terminal, frontend:
-```bash
-cd frontend
-npm install
-npm run dev -- --host 0.0.0.0
-```
-
-The Vite development server proxies `/api` requests to the backend on port 8000. Local runtime database files are stored under the repository `data/database/` directory. Apply migrations from `backend/` with:
-```bash
-alembic upgrade head
-```
+The owner account is the reserved username `Leon`. The initial password is entered locally during the bootstrap step and is stored only as an Argon2 hash in the local JSON file. No password is committed to GitHub.
 
 ## Quality gates
-- Backend: `pytest` from `backend/`.
-- Database: `alembic upgrade head` against a clean test database.
+- Backend: pytest from `backend/`.
 - Frontend: `npm run build` from `frontend/`.
-- Every learner-owned API requires authentication and an owner-isolation test.
-- Every feature needs input validation, clear error handling, and loading/empty/success/error UI states.
+- Every protected API must enforce server-side authorization.
+- Every learner-owned resource must be scoped to the authenticated account.
+- Every feature needs input validation and clear loading, empty, success, and error states.
+- Test data must be isolated and must never be confused with real learner records.
 
 ## Current API foundations
-- `/api/health`: service health.
-- `/api/auth/*`: registration, login (password-free for the reserved Leon owner account), logout, current account, password change.
-- `/api/profile/me`: learner profile and permanent story identity.
-- `/api/admin/*`: restricted account administration.
-- `/api/learning/overview`: owner-scoped learning summary.
-- `/api/learning/evidence`: append learning evidence.
-- `/api/learning/words/lookup`: record word lookups and context.
-- `/api/learning/reviews`: owner-scoped review queue.
+- `/api/health`: service health and active development persistence mode.
+- `/api/auth/login`: username/password login.
+- `/api/auth/me`: current authenticated account.
+- `/api/auth/logout`: revoke the current session.
+- `/api/auth/change-password`: change the current account password.
+- `/api/admin/*`: server-side owner-only account operations.
 
-The learning endpoints are data foundations, not a finished lesson or assessment experience.
+These are account foundations, not a finished learning experience.
 
 ## Change reporting
 For each implementation batch, report changed files, tests run, remaining work, and whether changes are committed and pushed. Never describe planned work as completed.
