@@ -7,6 +7,8 @@ The code is printed only in this local terminal and expires after 15 minutes.
 from datetime import datetime, timedelta, timezone
 import secrets
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import func, select, update
 
 from app.core.security import hash_session_token
@@ -15,6 +17,8 @@ from app.models import LeonActivation, User
 
 
 def main() -> None:
+    # Apply the new activation-table migration before issuing a code.
+    command.upgrade(Config("alembic.ini"), "head")
     code = secrets.token_urlsafe(24)
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(minutes=15)
