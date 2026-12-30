@@ -317,8 +317,10 @@ def test_first_run_owner_setup_accepts_ipv6_loopback(tmp_path, monkeypatch):
 
 
 def test_change_password_revokes_all_existing_sessions():
+    if storage.find_user("passwordchange") is None:
+        storage.save_user({"username": "passwordchange", "password_hash": hash_password("InitialPass123!"), "role": "learner", "is_active": True})
     with TestClient(app) as client:
-        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        login = client.post("/api/auth/login", json={"username": "passwordchange", "password": "InitialPass123!"})
         token = login.json()["access_token"]
         headers = {"Authorization": "Bearer " + token}
         changed = client.post(
@@ -328,14 +330,16 @@ def test_change_password_revokes_all_existing_sessions():
         )
         assert changed.status_code == 200
         assert client.get("/api/auth/me", headers=headers).status_code == 401
-        assert client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"}).status_code == 401
-        replacement = client.post("/api/auth/login", json={"username": "Leon", "password": "ChangedPass123!"})
+        assert client.post("/api/auth/login", json={"username": "passwordchange", "password": "InitialPass123!"}).status_code == 401
+        replacement = client.post("/api/auth/login", json={"username": "passwordchange", "password": "ChangedPass123!"})
         assert replacement.status_code == 200
 
 
 def test_change_password_rejects_wrong_current_password_without_revoking_session():
+    if storage.find_user("wrongpasswordchange") is None:
+        storage.save_user({"username": "wrongpasswordchange", "password_hash": hash_password("InitialPass123!"), "role": "learner", "is_active": True})
     with TestClient(app) as client:
-        login = client.post("/api/auth/login", json={"username": "Leon", "password": "ChangedPass123!"})
+        login = client.post("/api/auth/login", json={"username": "wrongpasswordchange", "password": "InitialPass123!"})
         token = login.json()["access_token"]
         headers = {"Authorization": "Bearer " + token}
         changed = client.post(
