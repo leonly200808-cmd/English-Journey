@@ -1,38 +1,244 @@
+import { FormEvent, useEffect, useState } from "react";
+
+type Account = {
+  username: string;
+  is_admin: boolean;
+  must_change_password: boolean;
+};
+
+type ResetResult = {
+  username: string;
+  temporary_password: string;
+  must_change_password: boolean;
+  revoked_sessions: number;
+};
+
 const destinations = ["首页", "学习", "成长", "我的"];
 
 export default function App() {
+  const [account, setAccount] = useState<Account | null>(null);
+  const [activeTab, setActiveTab] = useState("首页");
+  const [loading, setLoading] = useState(true);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [targetUsername, setTargetUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function loadAccount() {
+    try {
+      const response = await fetch("/api/auth/me", { credentials: "include" });
+      if (response.ok) setAccount((await response.json()) as Account);
+      else setAccount(null);
+    } catch {
+      setAccount(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadAccount();
+  }, []);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ username, password }),
+      });
+      const data = (await response.json()) as Account & { detail?: string };
+      if (!response.ok) throw new Error(data.detail ?? "登录失败，请检查账号和密码。");
+      setAccount(data);
+      setPassword("");
+      setActiveTab("首页");
+      setNotice("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "暂时无法登录，请稍后重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    setAccount(null);
+    setActiveTab("首页");
+    setNotice("");
+    setTemporaryPassword("");
+  }
+
+  async function handleChangePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ new_password: newPassword }),
+      });
+      const data = (await response.json()) as Account & { detail?: string };
+      if (!response.ok) throw new Error(data.detail ?? "密码修改失败。");
+      setAccount(null);
+      setNewPassword("");
+      setNotice("密码已修改，请使用新密码重新登录。");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "密码修改失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setTemporaryPassword("");
+    try {
+      const response = await fetch("/api/admin/users/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ username: targetUsername.trim() }),
+      });
+      const data = (await response.json()) as ResetResult & { detail?: string };
+      if (!response.ok) throw new Error(data.detail ?? "重置密码失败。");
+      setTemporaryPassword(data.temporary_password);
+      setNotice(`已重置 ${data.username} 的密码，并使其 ${data.revoked_sessions} 个旧登录会话失效。`);
+      setTargetUsername("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "重置密码失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyTemporaryPassword() {
+    await navigator.clipboard.writeText(temporaryPassword);
+    setNotice("临时密码已复制。请通过安全方式交给好友。");
+  }
+
+  if (loading) {
+    return <div className="app-shell"><main className="welcome"><p>正在检查登录状态…</p></main></div>;
+  }
+
+  if (!account) {
+    return (
+      <div className="app-shell">
+        <header className="topbar">
+          <span className="brand-mark" aria-hidden="true">EJ</span>
+          <span className="brand-name">English Journey</span>
+        </header>
+        <main className="welcome auth-panel">
+          <p className="eyebrow">WELCOME BACK</p>
+          <h1>继续你的英语旅程。</h1>
+          <p className="intro">请使用你的 English Journey 账号登录。</p>
+          {notice && <p className="notice" role="status">{notice}</p>}
+          <form className="account-form" onSubmit={handleLogin}>
+            <label>用户名<input autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
+            <label>密码<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在登录…" : "登录"}</button>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
+  if (account.must_change_password) {
+    return (
+      <div className="app-shell">
+        <header className="topbar"><span className="brand-mark">EJ</span><span className="brand-name">English Journey</span></header>
+        <main className="welcome auth-panel">
+          <p className="eyebrow">SECURITY FIRST</p>
+          <h1>请先修改初始密码。</h1>
+          <p className="intro">为了保护账号安全，继续使用前需要设置一个至少 10 位的新密码。</p>
+          <form className="account-form" onSubmit={handleChangePassword}>
+            <label>新密码<input type="password" minLength={10} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在保存…" : "保存新密码"}</button>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <span className="brand-mark" aria-hidden="true">EJ</span>
         <span className="brand-name">English Journey</span>
+        <span className="account-chip">{account.username}{account.is_admin ? " · 管理员" : ""}</span>
+        <button className="text-button" onClick={() => void handleLogout()}>退出</button>
       </header>
 
       <main className="welcome">
-        <p className="eyebrow">YOUR ENGLISH JOURNEY</p>
-        <h1>让英语，慢慢成为生活的一部分。</h1>
-        <p className="intro">
-          这里是全新的学习旅程。我们会先建立安全可靠的学习者账户，
-          再逐步加入诊断、情境学习与成长记录。
-        </p>
-        <section className="foundation-card" aria-labelledby="foundation-title">
-          <span className="status-dot" aria-hidden="true" />
-          <div>
-            <h2 id="foundation-title">学习空间正在搭建</h2>
-            <p>当前版本是开发基础框架，尚未开放注册或学习功能。</p>
-          </div>
-        </section>
+        {activeTab === "我的" ? (
+          <>
+            <p className="eyebrow">MY ACCOUNT</p>
+            <h1>我的</h1>
+            <section className="foundation-card profile-card">
+              <div>
+                <h2>{account.username}</h2>
+                <p>{account.is_admin ? "最高权限管理员" : "学习者账号"}</p>
+              </div>
+            </section>
+            {account.is_admin && (
+              <section className="admin-panel">
+                <p className="eyebrow">ADMIN TOOLS</p>
+                <h2>重置普通用户密码</h2>
+                <p className="intro">输入好友的用户名即可重置密码。系统会生成一次性临时密码，并让对方下次登录时必须修改。</p>
+                <form className="account-form" onSubmit={handleResetPassword}>
+                  <label>好友的用户名<input value={targetUsername} onChange={(event) => setTargetUsername(event.target.value)} placeholder="输入对方的账号" required /></label>
+                  {error && <p className="error-message" role="alert">{error}</p>}
+                  <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在重置…" : "重置密码"}</button>
+                </form>
+                {temporaryPassword && (
+                  <div className="temporary-password" role="status">
+                    <strong>一次性临时密码</strong>
+                    <code>{temporaryPassword}</code>
+                    <button className="secondary-button" type="button" onClick={() => void copyTemporaryPassword()}>复制临时密码</button>
+                    <p>请通过安全方式把临时密码交给好友。此密码只显示这一次。</p>
+                  </div>
+                )}
+                {notice && <p className="notice" role="status">{notice}</p>}
+              </section>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="eyebrow">YOUR ENGLISH JOURNEY</p>
+            <h1>让英语，慢慢成为生活的一部分。</h1>
+            <p className="intro">欢迎回来，{account.username}。你的学习空间正在逐步完善。</p>
+            <section className="foundation-card" aria-labelledby="foundation-title">
+              <span className="status-dot" aria-hidden="true" />
+              <div><h2 id="foundation-title">学习空间正在搭建</h2><p>后续将逐步开放诊断、情境学习与成长记录。</p></div>
+            </section>
+          </>
+        )}
       </main>
 
       <nav className="bottom-nav" aria-label="主导航">
-        {destinations.map((destination, index) => (
-          <span
-            className={index === 0 ? "nav-item nav-item-active" : "nav-item"}
-            aria-current={index === 0 ? "page" : undefined}
+        {destinations.map((destination) => (
+          <button
+            className={activeTab === destination ? "nav-item nav-item-active" : "nav-item"}
+            aria-current={activeTab === destination ? "page" : undefined}
+            onClick={() => { setActiveTab(destination); setError(""); setNotice(""); setTemporaryPassword(""); }}
             key={destination}
           >
             {destination}
-          </span>
+          </button>
         ))}
       </nav>
     </div>
