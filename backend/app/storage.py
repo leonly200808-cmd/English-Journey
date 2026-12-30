@@ -20,7 +20,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": []}
 
 
 def _read() -> dict[str, Any]:
@@ -33,6 +33,7 @@ def _read() -> dict[str, Any]:
     if not isinstance(data, dict) or not isinstance(data.get("users"), list) or not isinstance(data.get("sessions"), list):
         raise RuntimeError("用户数据文件格式不正确，已停止写入以避免覆盖数据。")
     data.setdefault("next_user_id", 1)
+    data.setdefault("learning_evidence", [])
     return data
 
 
@@ -160,3 +161,19 @@ def provision_owner(password_hash: str) -> dict[str, Any]:
 
 def store_path() -> str:
     return str(_STORE_PATH)
+
+
+def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        data = _read()
+        entry = dict(record)
+        entry["id"] = len(data["learning_evidence"]) + 1
+        data["learning_evidence"].append(entry)
+        _write(data)
+        return dict(entry)
+
+
+def list_learning_evidence(user_id: int) -> list[dict[str, Any]]:
+    with _LOCK:
+        data = _read()
+        return [dict(item) for item in data["learning_evidence"] if item["user_id"] == user_id]
