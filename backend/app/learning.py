@@ -56,7 +56,7 @@ SCENARIOS: list[dict[str, Any]] = [
                 ],
                 "answer": "a",
                 "feedback_zh": "“a glass of water” 意思是“一杯水”。"
-            }
+            },
             {
                 "id": "cafe-04-extra",
                 "kind": "single_choice",
