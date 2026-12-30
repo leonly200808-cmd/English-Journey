@@ -1,6 +1,6 @@
-from fastapi import Depends, FastAPI, Header, HTTPException
+from datetime import datetime, timezone\n\nfrom fastapi import Depends, FastAPI, Header, HTTPException\nfrom pydantic import BaseModel, Field
 
-from . import storage
+from . import storage\nfrom . import learning
 from .dependencies import current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
 from .security import hash_password, verify_password
@@ -83,3 +83,43 @@ def set_user_status(user_id: int, active: bool, _admin=Depends(require_super_adm
     if not active:
         storage.revoke_user_sessions(user_id)
     return result
+
+
+class TaskSubmission(BaseModel):
+    answer: str = Field(min_length=1, max_length=200)
+
+
+@app.get("/api/learning/scenarios/today")
+def today_scenario(user=Depends(current_user)):
+    return learning.public_scenario(learning.SCENARIOS[0])
+
+
+@app.post("/api/learning/scenarios/{scenario_id}/tasks/{task_id}/submit")
+def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission, user=Depends(current_user)):
+    try:
+        result = learning.evaluate(scenario_id, task_id, payload.answer)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc).strip("'"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    record = storage.append_learning_evidence({
+        "user_id": user["id"],
+        "scenario_id": scenario_id,
+        "task_id": task_id,
+        "answer": payload.answer,
+        "correct": result["correct"],
+        "skill": next(task["skill"] for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {**result, "evidence_id": record["id"]}
+
+
+@app.get("/api/learning/overview")
+def learning_overview(user=Depends(current_user)):
+    evidence = storage.list_learning_evidence(user["id"])
+    return {
+        "completed_tasks": len(evidence),
+        "correct_tasks": sum(1 for item in evidence if item["correct"]),
+        "total_attempts": len(evidence),
+        "evidence": evidence,
+    }
