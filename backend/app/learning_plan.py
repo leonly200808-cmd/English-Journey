@@ -61,7 +61,23 @@ def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str
         explanation = f"结合初始诊断和最近 {len(recent)} 次练习，当前优先巩固{focus_name}。系统会随着新表现调整重点。"
         next_step = f"进行一组{focus_name}强化练习"
 
+    priority_skills = [
+        {"skill": skill, "label_zh": SKILL_NAMES.get(skill, skill),
+         "estimated_accuracy": round(accuracy * 100), "evidence_count": observed,
+         "basis": "初始诊断 + 实际练习表现" if observed else "初始诊断"}
+        for skill, accuracy, observed in combined
+    ]
+    daily_blocks = [
+        {"minutes": 20, "focus": "真实情境表达", "skills": ["speaking", "listening"]},
+        {"minutes": 15, "focus": "薄弱点强化", "skills": [item["skill"] for item in priority_skills[:2]]},
+        {"minutes": 15, "focus": "听辨与跟读", "skills": ["listening", "pronunciation"]},
+        {"minutes": 10, "focus": "阅读与简短表达", "skills": ["reading", "writing"]},
+    ]
     return {
+        "priority_skills": priority_skills,
+        "daily_blocks": daily_blocks,
+        "adaptive": True,
+        "note_zh": "优先级会随着你在真实情境中的答题表现持续调整；当前诊断只作为起点，不会永久固定等级。",
         "estimated_level": level,
         "has_diagnostic": has_diagnostic,
         "observed_attempts": attempts,
