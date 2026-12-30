@@ -20,7 +20,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": []}
 
 
 def _read() -> dict[str, Any]:
@@ -34,6 +34,7 @@ def _read() -> dict[str, Any]:
         raise RuntimeError("用户数据文件格式不正确，已停止写入以避免覆盖数据。")
     data.setdefault("next_user_id", 1)
     data.setdefault("learning_evidence", [])
+    data.setdefault("diagnostic_results", [])
     return data
 
 
@@ -173,3 +174,20 @@ def list_learning_evidence(user_id: int) -> list[dict[str, Any]]:
     with _LOCK:
         data = _read()
         return [dict(item) for item in data["learning_evidence"] if item["user_id"] == user_id]
+
+
+
+def save_diagnostic_result(user_id: int, result: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        data = _read()
+        entry = {"user_id": user_id, **dict(result), "created_at": datetime.now(timezone.utc).isoformat()}
+        data["diagnostic_results"].append(entry)
+        _write(data)
+        return dict(entry)
+
+
+def latest_diagnostic_result(user_id: int) -> dict[str, Any] | None:
+    with _LOCK:
+        data = _read()
+        matches = [item for item in data["diagnostic_results"] if item["user_id"] == user_id]
+        return dict(matches[-1]) if matches else None
