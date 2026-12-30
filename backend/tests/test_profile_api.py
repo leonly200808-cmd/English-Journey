@@ -67,14 +67,10 @@ def test_profile_is_private_and_character_preference_is_independent_of_gender():
 def test_profile_update_ignores_client_supplied_owner_id():
     engine = setup_database()
     with Session(engine) as db:
-        first = User(username="first_user", password_hash="not-used")
         second = User(username="second_user", password_hash="not-used")
-        db.add_all([first, second])
+        db.add(second)
         db.flush()
-        db.add_all([
-            LearnerProfile(user_id=first.id, display_name="First"),
-            LearnerProfile(user_id=second.id, display_name="Second"),
-        ])
+        db.add(LearnerProfile(user_id=second.id, display_name="Second"))
         db.commit()
         second_id = second.id
 
@@ -89,7 +85,9 @@ def test_profile_update_ignores_client_supplied_owner_id():
         assert response.status_code == 200
         assert response.json()["display_name"] == "Changed First"
         with Session(engine) as db:
-            first_profile = db.scalar(select(LearnerProfile).where(LearnerProfile.user_id == 1))
+            first_user = db.scalar(select(User).where(User.username == "first_user"))
+            assert first_user is not None
+            first_profile = db.scalar(select(LearnerProfile).where(LearnerProfile.user_id == first_user.id))
             second_profile = db.scalar(select(LearnerProfile).where(LearnerProfile.user_id == second_id))
             assert first_profile is not None and first_profile.display_name == "Changed First"
             assert second_profile is not None and second_profile.display_name == "Second"
