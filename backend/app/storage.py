@@ -239,3 +239,18 @@ def update_user_preferences(user_id: int, **changes: Any) -> dict[str, Any]:
         item.update(changes)
         _write(data)
         return dict(item)
+
+
+
+def create_owner_once(password_hash: str) -> dict[str, Any]:
+    """Create Leon only when no owner account exists; never overwrite an existing owner."""
+    with _LOCK:
+        data = _read()
+        if any(item["username"].casefold() == "leon" for item in data["users"]):
+            raise ValueError("最高管理员账号已经初始化")
+        return save_user({
+            "username": "Leon",
+            "password_hash": password_hash,
+            "role": "super_admin",
+            "is_active": True,
+        })
