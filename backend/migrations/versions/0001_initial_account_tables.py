@@ -21,7 +21,6 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.PrimaryKeyConstraint("id", name="pk_users"),
-        sa.UniqueConstraint("email", name="uq_users_email"),
     )
     op.create_index("ix_users_email", "users", ["email"], unique=True)
 
@@ -36,7 +35,6 @@ def upgrade() -> None:
         sa.CheckConstraint("gender IS NULL OR gender IN ('male', 'female')", name="ck_learner_profiles_valid_gender"),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], name="fk_learner_profiles_user_id_users", ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name="pk_learner_profiles"),
-        sa.UniqueConstraint("user_id", name="uq_learner_profiles_user_id"),
     )
     op.create_index("ix_learner_profiles_user_id", "learner_profiles", ["user_id"], unique=True)
 
@@ -50,7 +48,6 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], name="fk_user_sessions_user_id_users", ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name="pk_user_sessions"),
-        sa.UniqueConstraint("token_hash", name="uq_user_sessions_token_hash"),
     )
     op.create_index("ix_user_sessions_token_hash", "user_sessions", ["token_hash"], unique=True)
     op.create_index("ix_user_sessions_user_id", "user_sessions", ["user_id"], unique=False)
