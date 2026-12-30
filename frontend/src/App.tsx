@@ -31,18 +31,16 @@ type ResetResult = {
 
 export default function App() {
   const previewMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get("preview") === "learning";
+  const isLeonLogin = authMode === "login" && username.trim().toLowerCase() === "leon";
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<LearnerProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<NavigationTab>("首页");
   const [loading, setLoading] = useState(true);
-  const [authMode, setAuthMode] = useState<"login" | "register" | "activate">("login");
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [activationCode, setActivationCode] = useState("");
-  const [activationPassword, setActivationPassword] = useState("");
-  const [activationPasswordConfirm, setActivationPasswordConfirm] = useState("");
   const [targetUsername, setTargetUsername] = useState("");
   const [managedAccounts, setManagedAccounts] = useState<Array<{ username: string; role: string }>>([]);
   const [createUsername, setCreateUsername] = useState("");
@@ -125,37 +123,6 @@ export default function App() {
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "暂时无法登录，请稍后重试。");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleActivateLeon(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setNotice("");
-    if (activationPassword !== activationPasswordConfirm) {
-      setError("两次输入的密码不一致，请检查后重试。");
-      return;
-    }
-    setBusy(true);
-    try {
-      const response = await fetch("/api/auth/activate-leon", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ activation_code: activationCode.trim(), new_password: activationPassword }),
-      });
-      const data = (await response.json()) as Account & { detail?: string };
-      if (!response.ok) throw new Error(data.detail ?? "激活失败，请检查激活码。");
-      setAccount(data);
-      setActivationCode("");
-      setActivationPassword("");
-      setActivationPasswordConfirm("");
-      setActiveTab("首页");
-      setAuthMode("login");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "激活失败，请稍后重试。");
     } finally {
       setBusy(false);
     }
@@ -366,28 +333,6 @@ export default function App() {
     return <div className="app-shell"><main className="welcome"><p>正在检查登录状态…</p></main></div>;
   }
 
-  if (!account && authMode === "activate") {
-    return (
-      <div className="app-shell">
-        <header className="topbar"><span className="brand-mark" aria-hidden="true">EJ</span><span className="brand-name">English Journey</span></header>
-        <main className="welcome auth-panel">
-          <p className="eyebrow">ONE-TIME OWNER ACTIVATION</p>
-          <h1>首次激活 Leon 账号。</h1>
-          <p className="intro">请先在 Mac mini 的 English Journey 后端目录运行一次性激活程序，把终端显示的激活码填在这里。然后由你自己设置正式密码。激活码 15 分钟有效，只能使用一次。</p>
-          <form className="account-form" onSubmit={handleActivateLeon}>
-            <label>Mac 终端显示的一次性激活码<input autoComplete="one-time-code" value={activationCode} onChange={(event) => setActivationCode(event.target.value)} minLength={20} maxLength={128} required /></label>
-            <label>设置你自己的新密码<input type="password" autoComplete="new-password" minLength={10} maxLength={256} value={activationPassword} onChange={(event) => setActivationPassword(event.target.value)} required /></label>
-            <label>再次输入新密码<input type="password" autoComplete="new-password" minLength={10} maxLength={256} value={activationPasswordConfirm} onChange={(event) => setActivationPasswordConfirm(event.target.value)} required /></label>
-            <p className="form-hint">密码至少 10 位。此密码只有你自己知道。</p>
-            {error && <p className="error-message" role="alert">{error}</p>}
-            <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在激活…" : "激活账号并登录"}</button>
-          </form>
-          <button className="auth-switch" type="button" onClick={() => { setAuthMode("login"); setError(""); }}>返回普通登录</button>
-        </main>
-      </div>
-    );
-  }
-
   if (!account) {
     return (
       <div className="app-shell">
@@ -403,12 +348,19 @@ export default function App() {
           <form className="account-form" onSubmit={handleAuth}>
             <label>用户名<input autoComplete="username" minLength={3} maxLength={32} value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
             {authMode === "register" && <label>邮箱（选填）<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
-            <label>密码<input type="password" minLength={authMode === "register" ? 10 : 1} maxLength={256} autoComplete={authMode === "register" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
-            {authMode === "register" && <p className="form-hint">密码至少 10 位。用户名只能使用英文字母、数字、下划线或连字符。</p>}
+            {authMode === "register" ? (
+              <>
+                <label>密码<input type="password" minLength={10} maxLength={256} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+                <p className="form-hint">密码至少 10 位。用户名只能使用英文字母、数字、下划线或连字符。</p>
+              </>
+            ) : isLeonLogin ? (
+              <p className="form-hint">Leon 管理员账号无需输入密码，输入用户名后直接登录。</p>
+            ) : (
+              <label>密码<input type="password" maxLength={256} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+            )}
             {error && <p className="error-message" role="alert">{error}</p>}
             <button className="primary-button" type="submit" disabled={busy}>{busy ? "请稍候…" : authMode === "register" ? "创建账号" : "登录"}</button>
           </form>
-          {authMode === "login" && <button className="auth-switch" type="button" onClick={() => { setAuthMode("activate"); setError(""); setNotice(""); }}>首次激活 Leon 账号</button>}
           <button className="auth-switch" type="button" onClick={() => { setAuthMode(authMode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
             {authMode === "register" ? "已有账号？返回登录" : "还没有账号？创建新账号"}
           </button>
