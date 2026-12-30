@@ -22,9 +22,16 @@ BRITISH_VOICES = {
     "Leon 候选 · Lewis": ("bm_lewis", "英式男声"),
 }
 
+# Kokoro's own voice notes recommend roughly 100-200 tokens for more reliable
+# voice comparisons; very short clips can make some presets sound worse.
 SAMPLE_TEXT = (
-    "Hello! It's lovely to meet you. "
-    "Shall we explore Cambridge together today?"
+    "Good morning! I'm really glad you're here. The weather is lovely today, "
+    "so why don't we take a little walk beside the river? We can cross the old "
+    "bridge, find a quiet place near the college gardens, and talk about what "
+    "you've been learning. There's no need to hurry. If you don't know a word, "
+    "just ask me. We can practise it together, try it in a sentence, and then "
+    "use it in a real conversation. Learning a language takes time, but every "
+    "small step counts. Shall we get started?"
 )
 
 
