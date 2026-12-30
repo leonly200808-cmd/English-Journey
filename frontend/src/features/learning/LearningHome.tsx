@@ -108,7 +108,7 @@ export default function LearningHome({ learnerName, practicePartner }: LearningH
           <div><span className="learning-eyebrow">YOUR TURN</span><h2>你会怎么回答？</h2></div>
           <button type="button" className="hint-button" onClick={() => setShowHint(!showHint)}>{showHint ? "收起提示" : "给我一点提示"}</button>
         </div>
-        {showHint && <p className="hint-bubble">对方在问座位是否空着。如果座位没人，可以回答 Yes, it is. 再邀请对方坐下。</p>}
+        {showHint && <p className="hint-bubble">先看对方问句里的关键词，判断他是在询问什么；再选择一个符合当前场景、听起来自然的英文回答。</p>}
         <div className="answer-orbits">
           {choices.map((choice, index) => {
             const isSelected = selected === choice.id;
@@ -131,7 +131,6 @@ export default function LearningHome({ learnerName, practicePartner }: LearningH
               >
                 <span className="answer-orbit-letter">{String.fromCharCode(65 + index)}</span>
                 <strong>{choice.text}</strong>
-                <small>{choice.meaning}</small>
                 {evaluation && isSelected && <span className="answer-state-label">{evaluation === "correct" ? "你的选择 · 正确" : "你的选择 · 不正确"}</span>}
                 {isRevealedCorrect && <span className="answer-state-label">符合情境的回答</span>}
               </button>
