@@ -18,6 +18,10 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loginName, setLoginName] = useState("Leon");
   const [loginPassword, setLoginPassword] = useState("");
+  const [setupPassword, setSetupPassword] = useState("");
+  const [setupConfirmation, setSetupConfirmation] = useState("");
+  const [setupRequired, setSetupRequired] = useState(false);
+  const [setupChecking, setSetupChecking] = useState(true);
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(Boolean(token));
@@ -35,6 +39,17 @@ export default function App() {
   const [goalMinutes, setGoalMinutes] = useState(60);
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
+
+  useEffect(() => {
+    if (token) { setSetupChecking(false); return; }
+    let active = true;
+    fetch("/api/auth/setup-status")
+      .then(response => response.ok ? response.json() : Promise.reject(new Error("无法检查首次初始化状态")))
+      .then(value => { if (active) setSetupRequired(Boolean(value.setup_required)); })
+      .catch(() => { if (active) setAuthError("暂时无法连接 English Journey 服务，请确认 Mac 上的应用已启动。"); })
+      .finally(() => { if (active) setSetupChecking(false); });
+    return () => { active = false; };
+  }, [token]);
 
   useEffect(() => {
     if (!token) { setUser(null); setCheckingSession(false); return; }
@@ -126,6 +141,24 @@ export default function App() {
     } catch {
       setGoalMinutes(previous);
     }
+  }
+
+  async function handleBootstrap(event: FormEvent) {
+    event.preventDefault(); setAuthLoading(true); setAuthError("");
+    try {
+      const response = await fetch("/api/auth/bootstrap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: setupPassword, confirmation: setupConfirmation })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "首次初始化失败");
+      localStorage.setItem("ej_token", body.access_token);
+      setToken(body.access_token); setUser(body.user);
+      setSetupPassword(""); setSetupConfirmation(""); setSetupRequired(false);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "初始化失败，请重试");
+    } finally { setAuthLoading(false); }
   }
 
   async function handleLogin(event: FormEvent) {
@@ -237,10 +270,10 @@ export default function App() {
     }
   }
 
-  if (checkingSession) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在恢复登录状态…</p></section></main>;
+  if (checkingSession || setupChecking) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在恢复登录状态…</p></section></main>;
   if (!user) return <main className="auth-screen"><section className="auth-card">
     <div className="brand-mark">EJ</div><p className="eyebrow">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
-    <form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form>
+    {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : <form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form>}
     {authError && <p className="auth-error" role="alert">{authError}</p>}
   </section></main>;
 
