@@ -30,6 +30,12 @@ class TaskDefinition(BaseModel):
             raise ValueError("Choice tasks must provide options.")
         if self.task_type in {"fill_blank", "reorder", "short_response"} and not self.accepted_answers:
             raise ValueError("Text-entry tasks must provide accepted answers.")
+        if self.task_type in {"single_choice", "multiple_choice"}:
+            option_ids = [option.id for option in self.options]
+            if len(option_ids) != len(set(option_ids)):
+                raise ValueError("Task option IDs must be unique.")
+            if not self.accepted_answers or not set(self.accepted_answers).issubset(set(option_ids)):
+                raise ValueError("Accepted answers must reference available option IDs.")
         if self.task_type == "single_choice" and len(self.accepted_answers) != 1:
             raise ValueError("Single-choice tasks must have exactly one accepted option ID.")
         return self
