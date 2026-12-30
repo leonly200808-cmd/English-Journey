@@ -31,34 +31,3 @@ def evaluate(answers: dict[str, str]) -> dict[str, Any]:
         by_skill[skill] = {"correct":sum(answers[item["id"]] == item["answer"] for item in group),"total":len(group)}
     return {"assessment_id":"initial-placement-01","score":score,"correct":correct,"total":len(QUESTIONS),"estimated_level":level,"skill_breakdown":by_skill,"note_zh":"这是初步估测，不是最终定级。系统会根据后续情境练习、表达表现和复习情况动态调整。"}
 
-
-def build_adaptive_plan(placement: dict[str, Any], evidence: list[dict[str, Any]]) -> dict[str, Any]:
-    labels = {"vocabulary":"词汇","grammar":"语法","reading":"阅读","speaking":"口语","listening":"听力","writing":"写作","pronunciation":"发音"}
-    priorities = []
-    initial = placement.get("skill_breakdown", {})
-    for skill, score in initial.items():
-        baseline = score["correct"] / max(score["total"], 1)
-        observed = [item for item in evidence if item.get("skill") == skill]
-        observed_accuracy = sum(bool(item["correct"]) for item in observed) / len(observed) if observed else None
-        combined = baseline if observed_accuracy is None else baseline * 0.6 + observed_accuracy * 0.4
-        priorities.append({
-            "skill": skill,
-            "label_zh": labels.get(skill, skill),
-            "estimated_accuracy": round(combined * 100),
-            "evidence_count": len(observed),
-            "basis": "初始诊断" if not observed else "初始诊断 + 实际练习表现",
-        })
-    priorities.sort(key=lambda item: item["estimated_accuracy"])
-    return {
-        "daily_goal_minutes": 60,
-        "estimated_level": placement["estimated_level"],
-        "priority_skills": priorities,
-        "daily_blocks": [
-            {"minutes": 20, "focus": "真实情境表达", "skills": ["speaking", "listening"]},
-            {"minutes": 15, "focus": "薄弱点强化", "skills": [item["skill"] for item in priorities[:2]]},
-            {"minutes": 15, "focus": "听辨与跟读", "skills": ["listening", "pronunciation"]},
-            {"minutes": 10, "focus": "阅读与简短表达", "skills": ["reading", "writing"]},
-        ],
-        "adaptive": True,
-        "note_zh": "优先级会随着你在真实情境中的答题表现持续调整；当前诊断只作为起点，不会永久固定等级。",
-    }
