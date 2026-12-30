@@ -7,6 +7,8 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     strictPort: true,
+    // Allow the Mac's Bonjour hostname so an iPhone on the same LAN can open the dev preview.
+    allowedHosts: ["leon-mac-mini2.local"],
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8000",
