@@ -199,6 +199,8 @@ def test_second_level_admin_cannot_create_accounts():
 
 
 def test_only_super_admin_can_delete_secondary_admin_and_cannot_delete_learner():
+    from app.api.dependencies.auth import get_current_user
+
     engine = setup_database()
     with Session(engine) as db:
         leon = User(username="Leon", password_hash=hash_password("admin-password"), is_admin=True, role="super_admin")
