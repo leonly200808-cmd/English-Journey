@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -70,6 +70,18 @@ def update_my_profile(
     db: Session = Depends(get_db),
 ) -> ProfileResponse:
     profile = _get_or_create_profile(db, user)
+    if "gender" in payload.model_fields_set:
+        if payload.gender is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="请选择男或女；性别确认后不能清空。",
+            )
+        if profile.gender is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="每个账号只能选择一次性别，确认后不能修改。",
+            )
+
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(profile, field, value)
     db.commit()
