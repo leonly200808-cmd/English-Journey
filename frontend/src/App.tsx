@@ -1,86 +1,110 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 
-type User = { id: number; username: string; role: string; is_active: boolean };
-const roleNames: Record<string, string> = { super_admin: "最高管理员", admin: "管理员", learner: "学习者" };
+type Tab = "home" | "learn" | "growth" | "me";
+type Task = { id: number; kind: string; prompt: string; chinese: string; options: string[]; answer: string; explanation: string };
+const tasks: Task[] = [
+  { id: 1, kind: "听懂情境", prompt: "Would you like to sit by the window?", chinese: "Emma 在咖啡馆问你：你想坐在窗边吗？", options: ["Yes, that would be lovely.", "I am window.", "Yesterday I sit."], answer: "Yes, that would be lovely.", explanation: "用 “Yes, that would be lovely.” 礼貌地接受邀请，意思是“好呀，那太好了”。" },
+  { id: 2, kind: "组织表达", prompt: "把单词排成自然的句子", chinese: "表达：我想要一杯热咖啡。", options: ["I'd like a hot coffee, please.", "I like hot please coffee.", "A coffee hot I would."], answer: "I'd like a hot coffee, please.", explanation: "点单时可以说 “I'd like …, please.”，比直接说 “I want” 更自然、礼貌。" },
+  { id: 3, kind: "补全对话", prompt: "Could I have a _____ of water?", chinese: "选择合适的量词，完成 Leon 的点单。", options: ["glass", "window", "table"], answer: "glass", explanation: "“a glass of water” 是“一杯水”。glass 在这里表示玻璃杯，也可作量词。" }
+];
+const words = [
+  { word: "would", phonetic: "/wʊd/", meaning: "会；愿意（用于礼貌表达）" },
+  { word: "lovely", phonetic: "/ˈlʌvli/", meaning: "很棒的；令人愉快的" },
+  { word: "window", phonetic: "/ˈwɪndoʊ/", meaning: "窗户" },
+  { word: "please", phonetic: "/pliːz/", meaning: "请（用于礼貌表达）" }
+];
 
 export default function App() {
-  const [token, setToken] = useState(() => localStorage.getItem("ej_token") || "");
-  const [user, setUser] = useState<User | null>(null);
-  const [username, setUsername] = useState("Leon");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(Boolean(token));
+  const [tab, setTab] = useState<Tab>("home");
+  const [taskIndex, setTaskIndex] = useState(0);
+  const [selected, setSelected] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [completed, setCompleted] = useState<number[]>([]);
+  const [lookup, setLookup] = useState<(typeof words)[number] | null>(null);
+  const [showHint, setShowHint] = useState(false);
+  const [goalMinutes, setGoalMinutes] = useState(60);
+  const task = tasks[taskIndex];
+  const progress = useMemo(() => Math.round((completed.length / tasks.length) * 100), [completed.length]);
+  const isCorrect = submitted && selected === task.answer;
 
-  useEffect(() => {
-    if (!token) {
-      setUser(null);
-      setCheckingSession(false);
-      return;
-    }
-    let active = true;
-    setCheckingSession(true);
-    fetch("/api/auth/me", { headers: { Authorization: "Bearer " + token } })
-      .then(async response => {
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.detail || "登录状态已失效");
-        return body as User;
-      })
-      .then(account => { if (active) { setUser(account); setError(""); } })
-      .catch(() => {
-        if (active) {
-          localStorage.removeItem("ej_token");
-          setToken("");
-          setUser(null);
-        }
-      })
-      .finally(() => { if (active) setCheckingSession(false); });
-    return () => { active = false; };
-  }, [token]);
-
-  async function login(event: FormEvent) {
-    event.preventDefault();
-    setLoading(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "登录失败，请检查账号和密码");
-      localStorage.setItem("ej_token", body.access_token);
-      setUser(body.user);
-      setToken(body.access_token);
-      setPassword("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "暂时无法连接，请稍后重试");
-    } finally {
-      setLoading(false);
+  function choose(value: string) {
+    if (!submitted) setSelected(value);
+  }
+  function submit() {
+    if (!selected || submitted) return;
+    setSubmitted(true);
+    if (selected === task.answer) setCompleted(current => current.includes(task.id) ? current : [...current, task.id]);
+  }
+  function next() {
+    if (taskIndex < tasks.length - 1) {
+      setTaskIndex(current => current + 1);
+      setSelected("");
+      setSubmitted(false);
+      setShowHint(false);
+    } else {
+      setTab("growth");
+      setTaskIndex(0);
+      setSelected("");
+      setSubmitted(false);
     }
   }
-
-  async function logout() {
-    try {
-      await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } });
-    } finally {
-      localStorage.removeItem("ej_token");
-      setToken("");
-      setUser(null);
-      setError("");
-    }
+  function startLesson() {
+    setTab("learn");
+    setTaskIndex(0);
+    setSelected("");
+    setSubmitted(false);
+    setShowHint(false);
   }
 
-  if (checkingSession) return <main className="login-wrap"><section className="login-card" aria-live="polite"><div className="logo">EJ</div><h1>English Journey</h1><p className="sub">正在安全地恢复登录状态…</p></section></main>;
+  return <div className="journey-app">
+    <header className="topbar">
+      <div className="brand-mark">EJ</div>
+      <div className="brand-copy"><strong>English Journey</strong><span>让英语成为旅程</span></div>
+      <div className="top-spacer" />
+      <button className="avatar-button" aria-label="个人资料" onClick={() => setTab("me")}><img src="/assets/leon-avatar.jpg" alt="Leon" /></button>
+    </header>
 
-  if (!user) return <main className="login-wrap"><section className="login-card">
-    <div className="logo">EJ</div><p className="kicker">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="sub">让英语学习，成为一段真实的旅程。</p>
-    <form onSubmit={login}><label>用户名<input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" required/></label><label>密码<input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required/></label><button disabled={loading}>{loading ? "正在登录…" : "登录"}</button></form>
-    {error && <p className="error" role="alert">{error}</p>}
-  </section></main>;
+    {tab === "home" && <main className="page home-page">
+      <section className="welcome-block"><p className="eyebrow">YOUR ENGLISH JOURNEY</p><h1>今天，想从哪里开始？</h1><p>一点点开口，一步步走向自然表达。</p></section>
+      <section className="daily-card">
+        <div className="daily-copy"><span className="pill">今日情境</span><h2>在剑桥咖啡馆</h2><p>和 Emma 一起点一杯咖啡，练习真实生活中的礼貌表达。</p><div className="meta-row"><span>约 10 分钟</span><span>·</span><span>口语 · 听力 · 词汇</span></div><button className="primary-button" onClick={startLesson}>开始这段情境 <span>→</span></button></div>
+        <div className="scene-art" aria-label="剑桥咖啡馆情境"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">CAMBRIDGE · CAFÉ</span></div>
+      </section>
+      <section className="home-lower">
+        <div className="section-heading"><div><p className="eyebrow">YOUR PROGRESS</p><h2>学习进展</h2></div><button className="text-button" onClick={() => setTab("growth")}>查看成长 →</button></div>
+        <div className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as React.CSSProperties}><span>{progress}%</span></div><div><strong>今天的情境练习</strong><p>完成 {completed.length} / {tasks.length} 个互动任务</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></div>
+        <div className="encouragement"><img src="/assets/emma-avatar.jpg" alt="Emma" /><p><strong>Emma</strong><span>准备好了吗？我们一起去咖啡馆吧。</span></p><span className="sparkle">✦</span></div>
+      </section>
+    </main>}
 
-  return <main className="app-shell"><header><div className="logo compact">EJ</div><div><strong>English Journey</strong><small>英语学习旅程</small></div><span className="grow"/><span className="role">{roleNames[user.role] || user.role}</span><button className="ghost" onClick={logout}>退出</button></header>
-    <section className="hero"><p className="kicker">WELCOME BACK</p><h1>你好，{user.username}</h1><p>新的旅程，从这里开始。</p></section>
-  </main>;
+    {tab === "learn" && <main className="page lesson-page">
+      <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE CAFÉ</span><strong>在咖啡馆点单</strong></div><span className="task-count">{taskIndex + 1} / {tasks.length}</span></div>
+      <div className="lesson-progress"><i style={{ width: ((taskIndex + (submitted ? 1 : 0)) / tasks.length * 100) + "%" }} /></div>
+      <section className="dialogue-scene">
+        <div className="scene-topline"><span>CAMBRIDGE COLLEGE CAFÉ</span><span>下午 · 阳光明媚</span></div>
+        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>Would you like to sit by the <button className="word-inline" onClick={() => setLookup(words[2])}>window</button>?</p><small>你想坐在窗边吗？</small></div></div></div>
+        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>That sounds lovely!</p><small>听起来真不错！</small></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+      </section>
+      <section className="task-card">
+        <div className="task-top"><span className="task-kind">{task.kind}</span><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button></div>
+        <h2>{task.prompt}</h2><p className="task-chinese">{task.chinese}</p>
+        {showHint && <div className="hint-panel">先想一想：在真实对话中，哪一种说法最自然、最礼貌？</div>}
+        <div className="answer-list">{task.options.map((option, index) => <button key={option} className={"answer-option" + (selected === option ? " selected" : "") + (submitted && option === task.answer ? " answer-correct" : "") + (submitted && selected === option && !isCorrect ? " answer-wrong" : "")} onClick={() => choose(option)} disabled={submitted}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span>{submitted && option === task.answer && <span className="answer-mark">✓</span>}</button>)}</div>
+        {submitted && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")}><strong>{isCorrect ? "回答正确，做得好！" : "这次还差一点，我们记住正确表达。"}</strong><p>{task.explanation}</p></div>}
+        <button className="primary-button task-submit" onClick={submitted ? next : submit} disabled={!selected}>{submitted ? taskIndex === tasks.length - 1 ? "完成本次情境" : "继续下一步" : "确认答案"}</button>
+      </section>
+      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)}>×</button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p><span className="lookup-note">点击关闭，继续情境</span></section></div>}
+    </main>}
+
+    {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1><section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as React.CSSProperties}><span>{progress}%</span></div><div><strong>咖啡馆情境</strong><p>已完成 {completed.length} / {tasks.length} 个任务</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section><p className="muted-note">当前显示本次体验的练习结果。完整学习历史与跨设备同步将在后续功能阶段接入。</p><button className="primary-button" onClick={startLesson}>继续练习</button></main>}
+
+    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>Leon</strong><span>English Journey 学习者</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => setGoalMinutes(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">故事主角身份、账号设置和开屏动画入口将在对应功能开发阶段接入。</p></main>}
+
+    <nav className="bottom-nav" aria-label="主导航">
+      <button className={tab === "home" ? "active" : ""} onClick={() => setTab("home")}><span>⌂</span><small>首页</small></button>
+      <button className={tab === "learn" ? "active" : ""} onClick={() => setTab("learn")}><span>✧</span><small>学习</small></button>
+      <button className={tab === "growth" ? "active" : ""} onClick={() => setTab("growth")}><span>◷</span><small>成长</small></button>
+      <button className={tab === "me" ? "active" : ""} onClick={() => setTab("me")}><span>◎</span><small>我的</small></button>
+    </nav>
+  </div>;
 }
