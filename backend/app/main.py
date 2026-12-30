@@ -33,7 +33,6 @@ def setup_status():
     return {"setup_required": storage.find_user("Leon") is None}
 
 
-@app.post("/api/auth/bootstrap")
 def _is_loopback_host(host: str | None) -> bool:
     if not host:
         return False
@@ -46,6 +45,7 @@ def _is_loopback_host(host: str | None) -> bool:
         return False
 
 
+@app.post("/api/auth/bootstrap")
 def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
     client_host = request.client.host if request.client else None
     try:
