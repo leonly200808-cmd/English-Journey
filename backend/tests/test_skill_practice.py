@@ -95,3 +95,33 @@ def test_focused_practice_api_records_evidence_and_returns_updated_mastery():
         assert submitted.json()["next_step_zh"].startswith("回到")
         plan = client.get("/api/learning/plan", headers=headers)
         assert len(plan.json()["skill_mastery"]) == 7
+
+
+
+def test_post_practice_story_can_exclude_the_previous_scenario():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+
+    if storage.find_user("storyreturn") is None:
+        storage.save_user({
+            "username": "storyreturn",
+            "password_hash": hash_password("StoryPass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": "storyreturn",
+            "password": "StoryPass123!",
+        })
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        first = client.get("/api/learning/scenarios/today", headers=headers).json()
+        assert first["id"] == "cambridge-cafe-01"
+        next_story = client.get(
+            "/api/learning/scenarios/today?exclude_scenario_id=cambridge-cafe-01",
+            headers=headers,
+        )
+        assert next_story.status_code == 200
+        assert next_story.json()["id"] != first["id"]
