@@ -205,3 +205,17 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .answer-orbit-evaluated-incorrect .answer-orbit-letter {
   background: #bd7066;
 }
+
+
+/* Make the one-time gender/story choice visibly selected before confirmation. */
+.character-choice-card.selected-choice {
+  border: 2px solid #a9844c;
+  padding: 21px;
+  color: #654d2b;
+  background: #fbf3e5;
+  box-shadow: 0 0 0 3px rgba(169, 132, 76, .12);
+}
+.gender-confirm-button {
+  width: min(100%, 420px);
+  margin: 4px 0 8px;
+}
