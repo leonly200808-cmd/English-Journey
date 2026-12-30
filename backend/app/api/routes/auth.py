@@ -86,8 +86,8 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="账号或密码不正确。")
 
-    # Password-free sign-in is limited to the reserved Leon super-admin account.
-    if not (normalized_username == "leon" and user.role == "super_admin"):
+    # The reserved Leon owner account is passwordless, independent of legacy role migration state.
+    if normalized_username != "leon":
         if not payload.password or not verify_password(payload.password, user.password_hash):
             raise HTTPException(status_code=401, detail="账号或密码不正确。")
 
