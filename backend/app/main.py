@@ -12,6 +12,7 @@ from . import learning
 from . import diagnostic
 from . import learning_plan
 from . import vocabulary
+from . import vocabulary_review
 from . import skill_practice
 from .dependencies import current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
@@ -178,6 +179,10 @@ class VocabularyLookupInput(BaseModel):
     context: str = Field(default="", max_length=500)
 
 
+class VocabularyReviewSubmission(BaseModel):
+    correct: bool
+
+
 class DailyGoalInput(BaseModel):
     daily_goal_minutes: int = Field(ge=15, le=180)
 
@@ -208,21 +213,44 @@ def lookup_vocabulary(payload: VocabularyLookupInput, user=Depends(current_user)
 
 
 @app.get("/api/learning/review")
-def vocabulary_review(user=Depends(current_user)):
+def vocabulary_review_queue(user=Depends(current_user)):
     records = storage.list_vocabulary_lookups(user["id"])
-    grouped: dict[str, dict] = {}
-    for item in records:
-        current = grouped.setdefault(item["word"], {
-            **vocabulary.lookup(item["word"]),
-            "lookup_count": 0,
-            "contexts": [],
-            "is_mastered": False,
-        })
-        current["lookup_count"] += 1
-        if item["context"] and item["context"] not in current["contexts"]:
-            current["contexts"].append(item["context"])
-    queue = sorted(grouped.values(), key=lambda item: (-item["lookup_count"], item["word"]))
-    return {"total_words": len(queue), "total_lookups": len(records), "items": queue}
+    reviews = storage.list_vocabulary_reviews(user["id"])
+    queue = vocabulary_review.build_queue(records, reviews)
+    for item in queue["items"]:
+        definition = vocabulary.lookup(item["word"])
+        item.update({"phonetic": definition["phonetic"], "meaning": definition["meaning"]})
+    return queue
+
+
+@app.post("/api/learning/review/{word}/submit")
+def submit_vocabulary_review(word: str, payload: VocabularyReviewSubmission, user=Depends(current_user)):
+    try:
+        normalized = vocabulary.lookup(word)["word"]
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    records = storage.list_vocabulary_lookups(user["id"])
+    reviews = storage.list_vocabulary_reviews(user["id"])
+    state = next((item for item in vocabulary_review.build_queue(records, reviews)["items"] if item["word"] == normalized), None)
+    if state is None:
+        if any(item["user_id"] == user["id"] and item["word"] == normalized for item in records):
+            raise HTTPException(status_code=409, detail="这个词已经达到当前掌握标准。")
+        raise HTTPException(status_code=404, detail="这个词不在你的复习记录中。")
+    if not state["due"]:
+        raise HTTPException(status_code=409, detail="这项复习还没到时间，请按计划稍后再复习。")
+    storage.append_vocabulary_review(user["id"], normalized, payload.correct)
+    updated = vocabulary_review.build_queue(storage.list_vocabulary_lookups(user["id"]), storage.list_vocabulary_reviews(user["id"]))
+    result = next((item for item in updated["items"] if item["word"] == normalized), None)
+    mastered = result is None
+    return {
+        "word": normalized, "is_mastered": mastered,
+        "correct_streak": 4 if mastered else result["correct_streak"],
+        "next_review_at": None if mastered else result["next_review_at"],
+        "due": False if mastered else result["due"],
+        "message_zh": "连续完成四次间隔复习并答对，已达到当前掌握标准。" if mastered else (
+            "这次记得很准确，已安排下一次间隔复习。" if payload.correct else "没关系，这个词会继续留在复习队列里。"
+        ),
+    }
 
 
 @app.get("/api/learning/diagnostic")

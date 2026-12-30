@@ -20,7 +20,7 @@ const characterProfiles: Record<Character, { name: string; avatar: string }> = {
 };
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
 type WordCard = { word: string; phonetic: string; meaning: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
-type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[] };
+type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[]; due: boolean; is_mastered: boolean; correct_streak: number; review_attempts: number; next_review_at: string | null };
 type SkillProgress = { skill: string; label_zh: string; estimated_level: string; accuracy: number | null; evidence_count: number; practice_attempts: number; status_zh: string; measurement_note_zh?: string };
 type FocusedPractice = { skill: string; skill_zh: string; level: string; item: { id: string; kind: string; prompt: string; options?: string[]; audio_text?: string }; mastery: SkillProgress };
 type FocusedResult = { correct: boolean; feedback_zh: string; correct_answer: string; mastery: SkillProgress; next_step_zh: string };
@@ -55,6 +55,8 @@ export default function App() {
   const [lessonError, setLessonError] = useState("");
   const [lookup, setLookup] = useState<WordCard | null>(null);
   const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
+  const [reviewBusyWord, setReviewBusyWord] = useState("");
+  const [reviewMessage, setReviewMessage] = useState("");
   const [showHint, setShowHint] = useState(false);
   const [showChineseHelp, setShowChineseHelp] = useState(false);
   const [goalMinutes, setGoalMinutes] = useState(60);
@@ -348,6 +350,31 @@ export default function App() {
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
 
+  async function submitVocabularyReview(word: string, correct: boolean) {
+    if (reviewBusyWord) return;
+    setReviewBusyWord(word);
+    setReviewMessage("");
+    try {
+      const response = await fetch(`/api/learning/review/${encodeURIComponent(word)}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ correct })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "复习记录暂时无法保存");
+      const queueResponse = await fetch("/api/learning/review", { headers: { Authorization: "Bearer " + token } });
+      if (queueResponse.ok) {
+        const queue = await queueResponse.json();
+        setReviewWords(queue.items ?? []);
+      }
+      setReviewMessage(body.message_zh || "复习已记录。");
+    } catch (error) {
+      setReviewMessage(error instanceof Error ? error.message : "复习记录失败，请稍后再试。");
+    } finally {
+      setReviewBusyWord("");
+    }
+  }
+
   async function openWord(word: string, context: string) {
     const normalized = word.toLowerCase();
     setLookup({ word: normalized, phonetic: "", meaning: "正在查询词义…", lookup_count: 0 });
@@ -529,7 +556,7 @@ export default function App() {
         </div>}
       </section>
       <section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>故事情境学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section>
-      {reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}
+      {(reviewWords.length > 0 || reviewMessage) && <section className="task-card vocabulary-review-section"><span className="pill">间隔复习</span>{reviewWords.length > 0 && <><h2>{reviewWords.filter(item => item.due).length} 个今天可复习 · {reviewWords.length} 个待巩固</h2><p className="task-chinese">先看英文，想一想中文意思，再诚实选择是否记住。答对后复习间隔会逐步延长。</p><div className="answer-list">{reviewWords.slice(0,12).map(item => <div className="review-word-card" key={item.word}><div className="review-word-heading"><div><strong>{item.word}</strong><small>{item.phonetic} · 查询 {item.lookup_count} 次 · 已复习 {item.review_attempts} 次</small></div><span>{item.due ? "现在复习" : "稍后复习"}</span></div><p>{item.meaning}</p>{item.contexts.length > 0 && <small className="review-context">原句：{item.contexts[0]}</small>}{item.due ? <div className="review-actions"><button className="review-known" onClick={() => submitVocabularyReview(item.word, true)} disabled={Boolean(reviewBusyWord)}>{reviewBusyWord === item.word ? "保存中…" : "记住了"}</button><button className="review-unknown" onClick={() => submitVocabularyReview(item.word, false)} disabled={Boolean(reviewBusyWord)}>还不熟</button></div> : <small className="review-next">下次复习：{item.next_review_at ? new Date(item.next_review_at).toLocaleDateString("zh-CN") : "待安排"}</small>}</div>)}</div></>}{reviewMessage && <p className="selection-note" role="status">{reviewMessage}</p>}</section>}
       <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境</button></main>}
 
     {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src={identity?.protagonist === "emma" ? "/assets/emma-avatar.jpg" : "/assets/leon-avatar.jpg"} alt={identity?.protagonist === "emma" ? "Emma" : "Leon"} /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span><small>故事主角：{identity?.protagonist === "emma" ? "Emma" : "Leon"} · 已永久确认</small></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
