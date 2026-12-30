@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 
 type Option = { id: string; text: string };
 type Question = { id: string; skill: string; kind?: string; prompt: string; instruction_zh: string; audio_text?: string; options?: Option[] };
-type Assessment = { title: string; description: string; estimated_minutes: number; questions: Question[] };
-type Result = { score: number; correct: number; total: number; estimated_level: string; note_zh: string; skill_breakdown: Record<string, {correct:number;total:number}> };
+type Assessment = { id: string; title: string; description: string; estimated_minutes: number; questions: Question[] };
+type Result = { assessment_id: string; score: number; correct: number; total: number; estimated_level: string; note_zh: string; skill_breakdown: Record<string, {correct:number;total:number}> };
 
 export default function Diagnostic({ token, onBack }: { token: string; onBack: (completed?: boolean) => void }) {
   const [assessment,setAssessment] = useState<Assessment|null>(null);
@@ -17,7 +17,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
     Promise.all([
       fetch("/api/learning/diagnostic",{headers:{Authorization:"Bearer "+token}}).then(r=>r.json()),
       fetch("/api/learning/diagnostic/result",{headers:{Authorization:"Bearer "+token}}).then(r=>r.json())
-    ]).then(([a,b])=>{if(active){setAssessment(a);if(b)setResult(b);}})
+    ]).then(([a,b])=>{if(active){setAssessment(a);setResult(b?.assessment_id === a?.id ? b : null);}})
       .catch(()=>{if(active)setError("诊断内容暂时无法加载，请稍后重试。");})
       .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
