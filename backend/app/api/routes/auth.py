@@ -34,6 +34,7 @@ class PasswordChangeRequest(BaseModel):
 class UserResponse(BaseModel):
     username: str
     is_admin: bool
+    role: str
     must_change_password: bool
 
 
@@ -63,6 +64,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserRes
         email=email,
         password_hash=hash_password(payload.password),
         is_admin=False,
+        role="learner",
         must_change_password=False,
     )
     db.add(user)
@@ -72,6 +74,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserRes
     return UserResponse(
         username=user.username,
         is_admin=False,
+        role="learner",
         must_change_password=False,
     )
 
@@ -103,6 +106,7 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     return UserResponse(
         username=user.username,
         is_admin=user.is_admin,
+        role=user.role,
         must_change_password=user.must_change_password,
     )
 
