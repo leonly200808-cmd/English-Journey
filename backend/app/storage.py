@@ -20,7 +20,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": []}
 
 
 def _read() -> dict[str, Any]:
@@ -35,6 +35,7 @@ def _read() -> dict[str, Any]:
     data.setdefault("next_user_id", 1)
     data.setdefault("learning_evidence", [])
     data.setdefault("diagnostic_results", [])
+    data.setdefault("vocabulary_lookups", [])
     return data
 
 
@@ -191,3 +192,29 @@ def latest_diagnostic_result(user_id: int) -> dict[str, Any] | None:
         data = _read()
         matches = [item for item in data["diagnostic_results"] if item["user_id"] == user_id]
         return dict(matches[-1]) if matches else None
+
+
+
+def append_vocabulary_lookup(user_id: int, word: str, context: str) -> dict[str, Any]:
+    normalized = word.strip().casefold()
+    with _LOCK:
+        data = _read()
+        matches = [item for item in data["vocabulary_lookups"]
+                   if item["user_id"] == user_id and item["word"] == normalized]
+        entry = {
+            "id": len(data["vocabulary_lookups"]) + 1,
+            "user_id": user_id,
+            "word": normalized,
+            "context": context[:500],
+            "lookup_count": len(matches) + 1,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        data["vocabulary_lookups"].append(entry)
+        _write(data)
+        return dict(entry)
+
+
+def list_vocabulary_lookups(user_id: int) -> list[dict[str, Any]]:
+    with _LOCK:
+        data = _read()
+        return [dict(item) for item in data["vocabulary_lookups"] if item["user_id"] == user_id]
