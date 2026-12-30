@@ -100,6 +100,32 @@ SCENARIOS: list[dict[str, Any]] = [
                 "feedback_zh": "“Can I pay by card, please?” 是询问能否刷卡的自然表达。"
             }
         ]
+    },
+    {
+        "id": "cambridge-library-01",
+        "title": "在学院图书馆",
+        "summary": "和同学寻找书籍、询问借阅规则，并安静地讨论学习安排。",
+        "estimated_minutes": 16,
+        "skills": ["reading", "speaking", "vocabulary", "grammar"],
+        "tasks": [
+            {"id":"library-01-find","kind":"single_choice","skill":"speaking","prompt":"You cannot find the history section. What should you ask?","instruction_zh":"你找不到历史书区，怎样礼貌地向图书管理员询问？","options":[{"id":"a","text":"Could you tell me where the history section is?"},{"id":"b","text":"I history where."},{"id":"c","text":"Give history now."}],"answer":"a","feedback_zh":"“Could you tell me where … is?” 是礼貌询问地点的自然表达。"},
+            {"id":"library-02-rule","kind":"single_choice","skill":"reading","prompt":"Books can be borrowed for two weeks. What does this mean?","instruction_zh":"理解图书馆规则：书可以借多久？","options":[{"id":"a","text":"Two days"},{"id":"b","text":"Two weeks"},{"id":"c","text":"Two months"}],"answer":"b","feedback_zh":"“for two weeks” 表示借阅期限为两周。"},
+            {"id":"library-03-quiet","kind":"single_choice","skill":"vocabulary","prompt":"Please keep your voice _____ in the library.","instruction_zh":"图书馆需要保持安静，选择合适的词。","options":[{"id":"a","text":"quiet"},{"id":"b","text":"hungry"},{"id":"c","text":"expensive"}],"answer":"a","feedback_zh":"quiet 是“安静的”，常用于提醒大家保持安静。"},
+            {"id":"library-04-plan","kind":"single_choice","skill":"grammar","prompt":"Emma usually _____ in the library after class.","instruction_zh":"usually 表示通常发生的习惯，选择正确形式。","options":[{"id":"a","text":"study"},{"id":"b","text":"studies"},{"id":"c","text":"studying"}],"answer":"b","feedback_zh":"主语 Emma 是第三人称单数，一般现在时动词通常加 -s。"}
+        ]
+    },
+    {
+        "id": "cambridge-station-01",
+        "title": "在火车站出行",
+        "summary": "和 Emma 一起确认站台、发车时间，并处理简单的出行问题。",
+        "estimated_minutes": 18,
+        "skills": ["listening", "speaking", "reading", "vocabulary", "grammar"],
+        "tasks": [
+            {"id":"station-01-platform","kind":"single_choice","skill":"speaking","prompt":"You need the platform number. What should you ask?","instruction_zh":"你想知道火车在哪个站台出发，选择自然的问法。","options":[{"id":"a","text":"Which platform does the train leave from?"},{"id":"b","text":"Where train yesterday?"},{"id":"c","text":"I platform number."}],"answer":"a","feedback_zh":"“Which platform …?” 可以用来询问站台。"},
+            {"id":"station-02-time","kind":"single_choice","skill":"listening","prompt":"The announcement says: “The train leaves at quarter past nine.” What time is it?","instruction_zh":"先点击“听一听”听清句子，再选择发车时间。","audio_text":"The train leaves at quarter past nine.","options":[{"id":"a","text":"9:15"},{"id":"b","text":"9:45"},{"id":"c","text":"9:05"}],"answer":"a","feedback_zh":"quarter past nine 是九点一刻，也就是 9:15。"},
+            {"id":"station-03-ticket","kind":"single_choice","skill":"vocabulary","prompt":"A return ticket lets you travel there and _____.","instruction_zh":"return ticket 是往返票，选择与 there 相对应的词。","options":[{"id":"a","text":"back"},{"id":"b","text":"quiet"},{"id":"c","text":"early"}],"answer":"a","feedback_zh":"there and back 表示往返。"},
+            {"id":"station-04-delay","kind":"single_choice","skill":"reading","prompt":"“The train is delayed by 20 minutes.” What should passengers expect?","instruction_zh":"理解车站通知：列车会怎样？","options":[{"id":"a","text":"It will arrive or leave 20 minutes later."},{"id":"b","text":"It is cancelled."},{"id":"c","text":"It is 20 minutes early."}],"answer":"a","feedback_zh":"delayed by 20 minutes 表示延误 20 分钟。"}
+        ]
     }
 ]
 
