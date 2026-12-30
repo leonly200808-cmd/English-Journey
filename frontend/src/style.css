@@ -16,3 +16,10 @@
 .focused-practice h3{font-family:"Noto Serif SC",serif;font-size:17px;line-height:1.65;font-weight:500;color:#35485a;margin:14px 0}
 .focused-textarea{width:100%;min-height:92px;resize:vertical;border:1px solid #e2ded5;border-radius:11px;padding:12px;background:#fff;color:#35485a;font:inherit;font-size:14px;line-height:1.6;outline-color:#bd9858}
 @media(min-width:620px){.skill-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.task-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.chinese-help{padding:10px 12px;border-radius:10px;background:#f8f3e8;color:#806b4c;margin:12px 0;font-size:12px;line-height:1.65}
+.selection-note{margin:10px 2px 0;color:#8a795f;font-size:11px;line-height:1.6}
+.answer-reveal{padding:9px 11px;border-radius:9px;background:#fff9ed;color:#705b3d}
+.answer-reveal strong{font-size:12px}
+@media(max-width:620px){.task-tools{gap:8px}.task-tools .hint-button{font-size:10px}}
