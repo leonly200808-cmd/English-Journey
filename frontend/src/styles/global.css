@@ -71,3 +71,40 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .character-setting-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .selected-choice { border-color: #9a8657; color: #755b2f; background: #f7f1e4; }
 @media (max-width: 520px) { .character-choice-grid { grid-template-columns: 1fr; } .character-choice-card { min-height: 190px; } }
+
+
+/* Full-screen opening animation player: native portrait canvas, never letterboxed by page chrome. */
+.opening-animation-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: #eaf2f5;
+}
+.opening-animation-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  background: #eaf2f5;
+}
+.opening-animation-unavailable {
+  width: min(100% - 40px, 520px);
+  min-height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 32px 0;
+}
+.opening-animation-unavailable h1 { margin: 0; font-size: clamp(28px, 7vw, 42px); }
+.opening-animation-unavailable p { color: #60717c; line-height: 1.8; }
+.opening-animation-hint { font-size: 13px; }
