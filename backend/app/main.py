@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import storage
@@ -18,6 +18,31 @@ app = FastAPI(title="English Journey API", version="0.3.0")
 @app.get("/api/health")
 def health():
     return {"status": "ok", "app": "English Journey", "persistence": "json-file-development-store"}
+
+
+class BootstrapOwnerInput(BaseModel):
+    password: str = Field(min_length=10, max_length=128)
+    confirmation: str = Field(min_length=10, max_length=128)
+
+
+@app.get("/api/auth/setup-status")
+def setup_status():
+    return {"setup_required": storage.find_user("Leon") is None}
+
+
+@app.post("/api/auth/bootstrap")
+def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
+    client_host = request.client.host if request.client else ""
+    if client_host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
+    if payload.password != payload.confirmation:
+        raise HTTPException(status_code=422, detail="两次输入的密码不一致")
+    try:
+        user = storage.create_owner_once(hash_password(payload.password))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    token = storage.create_session(user["id"])
+    return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(storage.get_user(user["id"]))}
 
 
 @app.post("/api/auth/login")
