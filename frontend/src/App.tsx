@@ -20,7 +20,9 @@ export default function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [activeTab, setActiveTab] = useState("首页");
   const [loading, setLoading] = useState(true);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [targetUsername, setTargetUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -45,23 +47,31 @@ export default function App() {
     void loadAccount();
   }, []);
 
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/auth/login", {
+      const isRegistering = authMode === "register";
+      const response = await fetch(isRegistering ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(isRegistering
+          ? { username: username.trim(), password, email: email.trim() || null }
+          : { username: username.trim(), password }),
       });
       const data = (await response.json()) as Account & { detail?: string };
-      if (!response.ok) throw new Error(data.detail ?? "登录失败，请检查账号和密码。");
-      setAccount(data);
+      if (!response.ok) throw new Error(data.detail ?? (isRegistering ? "注册失败。" : "登录失败，请检查账号和密码。"));
       setPassword("");
-      setActiveTab("首页");
-      setNotice("");
+      if (isRegistering) {
+        setAuthMode("login");
+        setNotice("账号创建成功，请使用刚才设置的账号和密码登录。");
+      } else {
+        setAccount(data);
+        setActiveTab("首页");
+        setNotice("");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "暂时无法登录，请稍后重试。");
     } finally {
@@ -142,16 +152,21 @@ export default function App() {
           <span className="brand-name">English Journey</span>
         </header>
         <main className="welcome auth-panel">
-          <p className="eyebrow">WELCOME BACK</p>
-          <h1>继续你的英语旅程。</h1>
-          <p className="intro">请使用你的 English Journey 账号登录。</p>
+          <p className="eyebrow">{authMode === "register" ? "START YOUR JOURNEY" : "WELCOME BACK"}</p>
+          <h1>{authMode === "register" ? "创建你的学习账号。" : "继续你的英语旅程。"}</h1>
+          <p className="intro">{authMode === "register" ? "创建账号后即可保存自己的学习进度。" : "请使用你的 English Journey 账号登录。"}</p>
           {notice && <p className="notice" role="status">{notice}</p>}
-          <form className="account-form" onSubmit={handleLogin}>
-            <label>用户名<input autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
-            <label>密码<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+          <form className="account-form" onSubmit={handleAuth}>
+            <label>用户名<input autoComplete="username" minLength={3} maxLength={32} value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
+            {authMode === "register" && <label>邮箱（选填）<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
+            <label>密码<input type="password" minLength={authMode === "register" ? 10 : 1} maxLength={256} autoComplete={authMode === "register" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+            {authMode === "register" && <p className="form-hint">密码至少 10 位。用户名只能使用英文字母、数字、下划线或连字符。</p>}
             {error && <p className="error-message" role="alert">{error}</p>}
-            <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在登录…" : "登录"}</button>
+            <button className="primary-button" type="submit" disabled={busy}>{busy ? "请稍候…" : authMode === "register" ? "创建账号" : "登录"}</button>
           </form>
+          <button className="auth-switch" type="button" onClick={() => { setAuthMode(authMode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
+            {authMode === "register" ? "已有账号？返回登录" : "还没有账号？创建新账号"}
+          </button>
         </main>
       </div>
     );
