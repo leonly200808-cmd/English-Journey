@@ -71,6 +71,33 @@ def test_word_lookup_is_recorded_and_repeated_lookups_increment_count():
         engine.dispose()
 
 
+def test_looking_up_a_mastered_word_returns_it_to_the_review_queue():
+    engine = setup_database()
+    client = client_for(engine)
+    try:
+        register_and_login(client, "review_learner")
+        first = client.post("/api/learning/words/lookup", json={"word": "available"})
+        assert first.status_code == 200
+
+        from sqlalchemy import select
+        from app.models import WordReviewItem
+
+        with Session(engine) as db:
+            item = db.scalar(select(WordReviewItem).where(WordReviewItem.word == "available"))
+            assert item is not None
+            item.status = "mastered"
+            item.next_review_at = None
+            db.commit()
+
+        looked_up_again = client.post("/api/learning/words/lookup", json={"word": "available"})
+        assert looked_up_again.status_code == 200
+        assert looked_up_again.json()["status"] == "reviewing"
+        assert looked_up_again.json()["next_review_at"] is not None
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
 def test_learning_evidence_and_word_reviews_are_private_to_each_account():
     engine = setup_database()
     first_client = client_for(engine)
