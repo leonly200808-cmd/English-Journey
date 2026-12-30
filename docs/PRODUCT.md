@@ -20,24 +20,24 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - Login, logout, secure password hashing, and server-managed sessions.
 - Leon is the reserved highest-privilege administrator, provisioned only by a one-time local script.
 - Learner profile is created automatically with each registration. Profile read/update APIs are scoped to the authenticated user; client-supplied owner IDs are never trusted.
-- Real-world gender is selected once during first account setup after registration/login. The user must confirm the warning before saving; each account can select it only once, and it cannot be edited or reset afterward. The backend enforces this rule.
-- Story-character preference is separate from real-world gender and remains changeable in settings. Male-character choice maps Leon protagonist + Emma teacher; female-character choice maps Emma protagonist + Leon teacher.
+- During first account setup, the learner chooses male or female once. This selection represents the learner's gender and permanently determines the story protagonist and English teacher: male → Leon protagonist + Emma teacher; female → Emma protagonist + Leon teacher.
+- The learner must confirm the irreversible choice before saving. Each account can make this choice only once; it cannot be edited, reset, or switched by the learner or an administrator. The backend enforces this rule.
 - Registration, login, and logout.
 - Secure password hashing; never store plaintext passwords.
 - Server-managed sessions with secure cookie settings.
 - Learner profile, including optional gender selection (男 / 女).
 - Learning records scoped to the authenticated user.
 - Server-side authorization checks for every learner-owned resource.
-- Extension points for profile images, preferences, password recovery, and user-controlled backup.
+- Extension points for profile images, preferences, password recovery, future optional phone-number binding, and user-controlled backup. Phone-number binding is deferred: do not collect phone numbers, require them for registration, or expose phone registration/binding UI or APIs in the current version.
 - No real learner data or secrets in Git.
 
 ## First-launch character choice and opening sequence
-- On first launch, before entering the main app, present a clear choice between the male-character experience and the female-character experience.
-- This is a character/presentation preference for the learning experience; do not silently treat it as a verified statement about the learner's real-world gender.
+- After registration and login, but before the opening animation or entry into the main app, present a clear male/female choice.
+- This choice represents the learner's gender and permanently binds the story protagonist and teacher. It is not a separate character preference.
 - If the learner chooses the male-character experience: Leon is the protagonist of the opening animation, discovering the ink-wash painting hanging on the Chinese totem at Tiananmen; Emma becomes the default English teacher inside the app.
 - If the learner chooses the female-character experience: Emma is the protagonist of the opening animation, discovering the same ink-wash painting hanging on the Chinese totem at Tiananmen; Leon becomes the default English teacher inside the app.
 - The protagonist and teacher are intentionally complementary: male-character choice means Leon protagonist + Emma teacher; female-character choice means Emma protagonist + Leon teacher.
-- Persist the choice in the learner's profile/preferences so it remains consistent on later launches and can be changed in settings. Do not ask again after the initial choice unless the learner chooses to change it.
+- Persist the choice in the learner's profile. It is immutable after confirmation, is never asked again, and has no change/switch entry anywhere in the product.
 - Keep both characters' established visual identities consistent with the approved master key visual. Do not generate substitute character designs or search for replacement character imagery. Only use or derive assets from the user's approved master KV when authorized.
 - The two opening variants share the same scene, visual language, painting, and sequence structure; only the protagonist-specific performance and character presence change.
 - Until the opening animation is implemented, the onboarding choice and role mapping must still be represented in application state and tests; do not show a misleading or unrelated animation.
