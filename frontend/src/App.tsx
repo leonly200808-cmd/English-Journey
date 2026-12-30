@@ -334,25 +334,17 @@ export default function App() {
     );
   }
 
-  function speakEnglish(text: string, speaker?: "emma" | "leon") {
+  // Temporary device-voice fallback only. Dedicated Emma/Leon voice assets will replace this path.
+  function speakEnglish(text: string, _speaker?: "emma" | "leon") {
     if (!("speechSynthesis" in window)) {
       setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
       return;
     }
     window.speechSynthesis.cancel();
-    const voices = window.speechSynthesis.getVoices();
-    const britishVoices = voices.filter(voice => voice.lang.toLowerCase() === "en-gb" || voice.lang.toLowerCase().startsWith("en-gb-"));
-    const preferredNames = speaker === "emma"
-      ? ["serena", "kate", "moira", "fiona", "google uk english female"]
-      : ["daniel", "oliver", "arthur", "google uk english male"];
-    const roleVoice = speaker
-      ? britishVoices.find(voice => preferredNames.some(name => voice.name.toLowerCase().includes(name)))
-      : undefined;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-GB";
-    if (roleVoice) utterance.voice = roleVoice;
-    utterance.rate = speaker === "emma" ? 0.82 : speaker === "leon" ? 0.78 : 0.82;
-    utterance.pitch = speaker === "emma" ? 1.03 : speaker === "leon" ? 0.97 : 1;
+    utterance.rate = 0.82;
+    utterance.pitch = 1;
     utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
     window.speechSynthesis.speak(utterance);
   }
