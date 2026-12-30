@@ -277,6 +277,30 @@ def test_first_run_owner_setup_is_local_only_and_one_time(tmp_path, monkeypatch)
     assert error.value.status_code == 409
 
 
+
+def test_first_run_owner_setup_is_registered_as_http_route(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "http-bootstrap.json")
+    route = next(
+        route for route in app.routes
+        if getattr(route, "path", None) == "/api/auth/bootstrap"
+        and "POST" in getattr(route, "methods", set())
+    )
+    assert route.endpoint.__name__ == "bootstrap_owner"
+
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post(
+            "/api/auth/bootstrap",
+            headers={"Host": "localhost:8000", "Origin": "http://localhost:8000"},
+            json={"password": "1234567890", "confirmation": "1234567890"},
+        )
+        assert response.status_code == 200
+        assert response.json()["user"]["username"] == "Leon"
+        assert response.json()["user"]["role"] == "super_admin"
+        assert client.get(
+            "/api/auth/me",
+            headers={"Authorization": "Bearer " + response.json()["access_token"]},
+        ).status_code == 200
+
 def test_first_run_owner_setup_requires_a_local_browser_origin(tmp_path, monkeypatch):
     from starlette.requests import Request
     from fastapi import HTTPException
