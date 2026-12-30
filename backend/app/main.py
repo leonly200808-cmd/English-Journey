@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from . import storage
 from . import learning
 from . import diagnostic
+from . import learning_plan
 from .dependencies import current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
 from .security import hash_password, verify_password
@@ -150,9 +151,18 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
 @app.get("/api/learning/overview")
 def learning_overview(user=Depends(current_user)):
     evidence = storage.list_learning_evidence(user["id"])
+    completed = {(item["scenario_id"], item["task_id"]) for item in evidence}
     return {
-        "completed_tasks": len(evidence),
+        "completed_tasks": len(completed),
         "correct_tasks": sum(1 for item in evidence if item["correct"]),
         "total_attempts": len(evidence),
         "evidence": evidence,
     }
+
+
+@app.get("/api/learning/plan")
+def get_learning_plan(user=Depends(current_user)):
+    return learning_plan.build_plan(
+        storage.latest_diagnostic_result(user["id"]),
+        storage.list_learning_evidence(user["id"]),
+    )
