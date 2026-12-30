@@ -17,3 +17,15 @@ def test_chinese_support_remains_available_as_an_optional_help_field():
     public = public_scenario(next(item for item in SCENARIOS if item["id"] == "cambridge-cafe-01"))
     task = next(item for item in public["tasks"] if item["id"] == "cafe-01-choice")
     assert task["instruction_zh"]
+
+
+def test_every_scenario_task_has_a_character_dialogue_pair():
+    for scenario in SCENARIOS:
+        dialogues = scenario.get("dialogues", [])
+        assert len(dialogues) == len(scenario["tasks"]), scenario["id"]
+        for dialogue in dialogues:
+            assert len(dialogue) >= 2
+            assert {line["speaker"] for line in dialogue} >= {"emma", "leon"}
+            for line in dialogue:
+                assert line["text"].strip()
+                assert line["translation_zh"].strip()
