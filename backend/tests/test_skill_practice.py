@@ -97,6 +97,9 @@ def test_focused_practice_api_records_evidence_and_returns_updated_mastery():
         assert submitted.json()["correct"] is True
         assert submitted.json()["mastery"]["practice_attempts"] == 1
         assert submitted.json()["next_step_zh"].startswith("回到")
+        next_item = client.get("/api/learning/practice/vocabulary", headers=headers)
+        assert next_item.status_code == 200
+        assert next_item.json()["item"]["id"] != item["id"]
         plan = client.get("/api/learning/plan", headers=headers)
         assert len(plan.json()["skill_mastery"]) == 7
 
