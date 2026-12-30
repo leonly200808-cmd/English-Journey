@@ -6,7 +6,7 @@ The initial schema contains:
 - `learner_profiles`: one profile per user, display name, optional gender limited to `male` or `female`.
 - `user_sessions`: user-owned sessions with a unique token hash, expiry, and revocation timestamp.
 
-The reserved first administrator is username `Leon`. Its account must be provisioned as an administrator (`is_admin=true`) and marked `must_change_password=true`. New learner accounts default to `is_admin=false` and `must_change_password=false`. The admin account must never be created through public registration.
+The reserved first administrator is username `Leon`, with role `super_admin`. It is provisioned only by the one-time local script and must change its initial password. The three roles are `super_admin`, `admin`, and `learner`. The legacy `is_admin` flag remains a compatibility field; backend authorization uses the explicit `role` field.
 
 SQLAlchemy 2.x models live in `backend/app/models`. The database engine and request-scoped session dependency live in `backend/app/db`. Alembic migrations live in `backend/migrations`.
 
@@ -18,7 +18,10 @@ SQLAlchemy 2.x models live in `backend/app/models`. The database engine and requ
 - Version and test schema changes.
 
 ## Isolation and authorization
-- Leon is the highest-privilege administrator; administrator status is stored server-side and never accepted from public registration input.
+- Leon is the only `super_admin`; administrator roles are stored server-side and never accepted from public registration input.
+- Only Leon can create learner or second-level administrator accounts and delete second-level administrator accounts.
+- Leon and second-level administrators can reset learner passwords. Second-level administrators cannot create users, delete accounts, or manage other administrators.
+- The username `Leon` is reserved case-insensitively.
 - A user may access only their own profile, sessions, learning records, and uploads.
 - Scope every private-data query to the authenticated user.
 - Never accept a client-provided owner ID or role as proof of ownership.
