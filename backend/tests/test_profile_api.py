@@ -34,7 +34,7 @@ def register_and_login(client, username):
     assert logged_in.status_code == 200
 
 
-def test_gender_choice_permanently_determines_story_protagonist_and_teacher():
+def test_gender_choice_permanently_determines_story_protagonist_and_practice_partner():
     engine = setup_database()
     client = client_for(engine)
     try:
@@ -43,14 +43,14 @@ def test_gender_choice_permanently_determines_story_protagonist_and_teacher():
         assert initial.status_code == 200
         assert initial.json()["gender"] is None
         assert initial.json()["protagonist"] is None
-        assert initial.json()["teacher"] is None
+        assert initial.json()["practice_partner"] is None
         assert "experience_character" not in initial.json()
 
         selected = client.patch("/api/profile/me", json={"gender": "male"})
         assert selected.status_code == 200
         assert selected.json()["gender"] == "male"
         assert selected.json()["protagonist"] == "Leon"
-        assert selected.json()["teacher"] == "Emma"
+        assert selected.json()["practice_partner"] == "Emma"
 
         changed = client.patch("/api/profile/me", json={"gender": "female"})
         assert changed.status_code == 409
@@ -64,18 +64,18 @@ def test_gender_choice_permanently_determines_story_protagonist_and_teacher():
         assert legacy_switch.status_code == 200
         assert legacy_switch.json()["gender"] == "male"
         assert legacy_switch.json()["protagonist"] == "Leon"
-        assert legacy_switch.json()["teacher"] == "Emma"
+        assert legacy_switch.json()["practice_partner"] == "Emma"
 
         saved = client.get("/api/profile/me")
         assert saved.json()["gender"] == "male"
         assert saved.json()["protagonist"] == "Leon"
-        assert saved.json()["teacher"] == "Emma"
+        assert saved.json()["practice_partner"] == "Emma"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
 
 
-def test_female_selection_maps_to_emma_protagonist_and_leon_teacher():
+def test_female_selection_maps_to_emma_protagonist_and_leon_practice_partner():
     engine = setup_database()
     client = client_for(engine)
     try:
@@ -83,7 +83,7 @@ def test_female_selection_maps_to_emma_protagonist_and_leon_teacher():
         selected = client.patch("/api/profile/me", json={"gender": "female"})
         assert selected.status_code == 200
         assert selected.json()["protagonist"] == "Emma"
-        assert selected.json()["teacher"] == "Leon"
+        assert selected.json()["practice_partner"] == "Leon"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
