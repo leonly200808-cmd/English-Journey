@@ -38,6 +38,20 @@ CHARACTER_PROMPTS = {
         "Medium pitch, clear articulation, natural conversational rhythm and expressive intonation. "
         "Mature and authentic, not overly deep, not theatrical, and not a newsreader."
     ),
+    "Venus · 英国开朗女同学": (
+        "A young adult British woman in her early twenties. "
+        "She speaks with a natural contemporary southern British English accent, "
+        "bright, cheerful, open-hearted and friendly, with a light, lively conversational energy. "
+        "Medium-to-medium-high pitch, clear articulation, warm smiles in the voice, and natural intonation. "
+        "She sounds like a real university classmate, not a child, not exaggerated, and not theatrical."
+    ),
+    "Clara · 英国成熟型高年级女学长": (
+        "A British woman in her mid-twenties, a confident final-year university student who is already doing an internship. "
+        "She speaks with a natural contemporary southern British English accent, "
+        "warm, composed, articulate and quietly self-assured. "
+        "Medium to slightly lower pitch, measured but friendly pacing, clear consonants and refined natural intonation. "
+        "Mature and approachable, never stern, never seductive, and not a formal newsreader."
+    ),
 }
 
 # Kokoro's own voice notes recommend roughly 100-200 tokens for more reliable
@@ -154,7 +168,7 @@ st.set_page_config(
 )
 
 st.title("🎧 English Journey")
-st.subheader("Emma & Leon · 角色声音试音室")
+st.subheader("Emma · Leon · Venus · Clara 角色声音试音室")
 st.caption("独立试验工具｜在这台 Mac 本机生成｜不调用付费语音 API")
 
 st.info(
@@ -236,13 +250,13 @@ if st.session_state.get("last_error"):
 st.markdown("---")
 st.markdown("### 听的时候留意")
 st.write(
-    "- 听起来像年轻的英国人，还是像成熟播音员？\n"
+    "- 听起来像真实的英国校园人物，还是像成熟播音员？\n"
     "- 声音是否自然、亲切，有真实交流的感觉？\n"
-    "- Emma 和 Leon 是否明显不同？\n"
+    "- 不同角色的声音是否明显区分？\n"
     "- 这个声音适不适合长期陪伴学习？"
 )
 
 st.caption(
-    "试听结果只是候选。尤其是 Qwen3 的文字音色设计，需要多次生成检查声音身份是否稳定。"
+    "试听结果只是候选。Qwen3 的文字音色设计需要多次生成检查身份稳定性；四位角色的声音都必须试听确认后才可作为正式声音。"
     "听感合适后，还要进一步核实模型、音色资源和音频分发许可。"
 )
