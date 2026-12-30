@@ -1,0 +1,162 @@
+"""Small JSON-file store used during development before the final database is introduced.
+
+The store is intentionally isolated behind functions so it can later be replaced by a
+SQLite repository without changing API routes or domain rules.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import threading
+from typing import Any
+
+_STORE_PATH = Path(os.getenv("USER_STORE_PATH", "data/users.json"))
+_SESSION_HOURS = int(os.getenv("SESSION_HOURS", "168"))
+_LOCK = threading.RLock()
+
+
+def _empty() -> dict[str, Any]:
+    return {"next_user_id": 1, "users": [], "sessions": []}
+
+
+def _read() -> dict[str, Any]:
+    if not _STORE_PATH.exists():
+        return _empty()
+    try:
+        data = json.loads(_STORE_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"用户数据文件无法读取：{_STORE_PATH}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("users"), list) or not isinstance(data.get("sessions"), list):
+        raise RuntimeError("用户数据文件格式不正确，已停止写入以避免覆盖数据。")
+    data.setdefault("next_user_id", 1)
+    return data
+
+
+def _write(data: dict[str, Any]) -> None:
+    _STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = _STORE_PATH.with_suffix(_STORE_PATH.suffix + ".tmp")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, _STORE_PATH)
+
+
+def _public(user: dict[str, Any]) -> dict[str, Any]:
+    return {key: user[key] for key in ("id", "username", "role", "is_active")}
+
+
+def list_users() -> list[dict[str, Any]]:
+    with _LOCK:
+        data = _read()
+        return [_public(user) for user in sorted(data["users"], key=lambda item: item["id"])]
+
+
+def find_user(username: str) -> dict[str, Any] | None:
+    with _LOCK:
+        data = _read()
+        user = next((item for item in data["users"] if item["username"].casefold() == username.casefold()), None)
+        return dict(user) if user else None
+
+
+def get_user(user_id: int) -> dict[str, Any] | None:
+    with _LOCK:
+        data = _read()
+        user = next((item for item in data["users"] if item["id"] == user_id), None)
+        return dict(user) if user else None
+
+
+def save_user(user: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        data = _read()
+        existing = next((item for item in data["users"] if item["id"] == user.get("id")), None)
+        if existing is None:
+            user = dict(user)
+            user["id"] = data["next_user_id"]
+            data["next_user_id"] += 1
+            data["created_at"] = datetime.now(timezone.utc).isoformat()
+            data["password_hash"] = user["password_hash"]
+            data["is_active"] = user.get("is_active", True)
+            data["role"] = user.get("role", "learner")
+            data["username"] = user["username"]
+            data["password_hash"] = user["password_hash"]
+            data["created_at"] = user.get("created_at", datetime.now(timezone.utc).isoformat())
+            data["users"].append(user)
+        else:
+            existing.update(user)
+            user = existing
+        _write(data)
+        return _public(user)
+
+
+def update_user(user_id: int, **changes: Any) -> dict[str, Any] | None:
+    with _LOCK:
+        data = _read()
+        user = next((item for item in data["users"] if item["id"] == user_id), None)
+        if user is None:
+            return None
+        user.update(changes)
+        _write(data)
+        return _public(user)
+
+
+def create_session(user_id: int) -> str:
+    token = secrets.token_urlsafe(48)
+    with _LOCK:
+        data = _read()
+        data["sessions"] = [item for item in data["sessions"] if item["expires_at"] > datetime.now(timezone.utc).isoformat()]
+        data["sessions"].append({
+            "user_id": user_id,
+            "token_hash": hashlib.sha256(token.encode("utf-8")).hexdigest(),
+            "expires_at": (datetime.now(timezone.utc) + timedelta(hours=_SESSION_HOURS)).isoformat(),
+        })
+        _write(data)
+    return token
+
+
+def resolve_session(token: str) -> dict[str, Any] | None:
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    with _LOCK:
+        data = _read()
+        session = next((item for item in data["sessions"] if item["token_hash"] == digest), None)
+        if session is None:
+            return None
+        if session["expires_at"] <= datetime.now(timezone.utc).isoformat():
+            data["sessions"].remove(session)
+            _write(data)
+            return None
+        user = next((item for item in data["users"] if item["id"] == session["user_id"]), None)
+        return dict(user) if user and user["is_active"] else None
+
+
+def revoke_token(token: str) -> None:
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    with _LOCK:
+        data = _read()
+        data["sessions"] = [item for item in data["sessions"] if item["token_hash"] != digest]
+        _write(data)
+
+
+def revoke_user_sessions(user_id: int) -> None:
+    with _LOCK:
+        data = _read()
+        data["sessions"] = [item for item in data["sessions"] if item["user_id"] != user_id]
+        _write(data)
+
+
+def provision_owner(password_hash: str) -> dict[str, Any]:
+    existing = find_user("Leon")
+    if existing:
+        with _LOCK:
+            data = _read()
+            owner = next(item for item in data["users"] if item["id"] == existing["id"])
+            owner.update({"username": "Leon", "password_hash": password_hash, "role": "super_admin", "is_active": True})
+            data["sessions"] = [item for item in data["sessions"] if item["user_id"] != owner["id"]]
+            _write(data)
+            return _public(owner)
+    return save_user({"username": "Leon", "password_hash": password_hash, "role": "super_admin", "is_active": True})
+
+
+def store_path() -> str:
+    return str(_STORE_PATH)
