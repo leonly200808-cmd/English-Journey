@@ -18,7 +18,7 @@
 | 故事情境学习 | main 有咖啡馆、图书馆、车站三个情境；Draft PR #5 增加社团招新与实习咨询两个校园情境，并扩充离线词汇 | 部分完成（PR 待验证） | PR #5 尚未合并；五个情境合计 88 分钟是内容估算而非实测时长；还需更丰富的口语/听力交互、背景图与真实设备验收 |
 | 七项能力闭环 | 后端有技能字段、专项练习与进度证据结构 | 部分完成 | 七项能力需分别诊断和积累证据，并真正串联“发现—强化—新场景迁移—更新掌握度—复习” |
 | 查词与复习 | 查词接口记录词汇、上下文、查询次数，并进入复习列表 | 已有基础实现，待验收 | 需核验音标/中文释义来源、前端任意单词点击、即时发音、复习间隔和掌握状态更新 |
-| 对话角色 | 当前前端类型与渲染只支持 Emma、Leon；对话头像已有两个静态资源。Venus 与 Clara 的确认素材已整理在资料库，但未进入应用仓库 | 部分完成 | Venus（偶尔登场的同学）与 Clara（即将毕业、正在实习的成熟型女学长）均未接入仓库；需扩展角色注册、头像和多角色对话结构，不能只改类型而不提供真实批准素材 |
+| 对话角色 | Draft PR #5 将 DialogueLine 扩展为 Emma、Leon、Venus、Clara 四种角色，加入 Venus/Clara 批准头像并在社团招新、实习咨询场景中安排自然 cameo | 部分完成（PR 待验证） | PR #5 尚未合并；头像虽进入功能分支，但全套角色设定图仍在资料库；需完成自动化与设备验收，并继续保持角色声音独立试听流程 |
 | TTS/语音 | 正式应用已有语音选择/播放相关代码；另有独立 TTS Lab 草稿 PR #1 | 未完成 | TTS Lab 的 CI 失败且缺少诊断日志；没有 M4 实际生成试听；Emma/Leon 固定音色和跨设备一致性未验收 |
 | 视觉与导航 | 有 React 页面、顶部栏、底部导航、对话卡片和响应式 CSS | 部分完成 | 当前视觉中仍有 CSS 几何场景占位，与唯一批准主 KV 的插画语言不一致；需逐页核验安全区、滚动、返回、触控和真实设备 |
 | 成长与数据 | 有成长页/进度数据接口和证据聚合基础 | 部分完成 | 需验证趋势、历史、目标、下一步建议是否可信；不得把证据不足的水平显示成确定掌握 |
@@ -32,7 +32,7 @@
 - 当前仓库包含 FastAPI 后端、React/Vite 前端、后端测试和项目文档。
 - 后端已有 `diagnostic.py`、`learning_plan.py`、`learning.py`、`skill_practice.py`、`vocabulary.py` 等模块。
 - 当前前端 `DialogueLine` 类型仅允许 `emma | leon`，对话渲染也只区分 Emma 和 Leon。
-- 当前角色头像目录只有 `emma-avatar.jpg` 与 `leon-avatar.jpg`，尚无 Venus、Clara 角色资源。
+- main 当前角色头像目录只有 `emma-avatar.jpg` 与 `leon-avatar.jpg`；Draft PR #5 分支新增 `venus-avatar.jpg` 与 `clara-avatar.jpg`，尚未合并到 main。
 - Venus 与 Clara 的角色母版/头像目前仅在 ChatGPT 文件资料库中；资料库保存不等于 Git 仓库已收录或应用已接入。
 - `experiment/tts-voice-lab` 的 PR #1 仍为 Draft，不能合并；尚未在用户的 Mac mini M4 上安装模型或生成音频。
 - 对 `main` 的 CI workflow 静态检查确认其仅运行 `backend` 的 `pytest -q` 与 `frontend` 的 `npm install`、`npm run build`；后端依赖来自 `backend/pyproject.toml` 的 `[dev]` 组，前端仓库当前未发现 `package-lock.json`，因此不应盲目改成 `npm ci`。
@@ -48,7 +48,7 @@
 
 - Draft PR #3：`feature/seven-skill-diagnostic`，把起点筛查扩展到七项能力，并为听力材料提供浏览器语音播放控件；口语题测交流表达选择；发音题只测辨音/重音意识，不冒充真实语音准确度。增加 `test_diagnostic.py`，更新认证集成测试，旧版本结果不会被当作新诊断完成，并确保发音掌握度继续显示待语音评估。
 - Draft PR #4：`test/user-data-isolation`，新增双用户 API 回归测试，验证学习证据、查词复习队列和诊断结果不会跨账号泄露。
-- Draft PR #5：`feature/campus-scenario-library`，新增社团招新与实习咨询两个剑桥校园情境，各含六段 Emma/Leon 对话与六项任务，并扩充离线英式音标词典。五个情境总估算 88 分钟，但尚未证明实际能持续学习 60 分钟。
+- Draft PR #5：`feature/campus-scenario-library`，新增社团招新与实习咨询两个剑桥校园情境，各含六段对话与六项任务，加入 Venus/Clara cameo、批准头像和四角色通用对话渲染，并扩充离线英式音标词典。五个情境总估算 88 分钟，但尚未证明实际能持续学习 60 分钟。
 - PR #3、#4 当前均未合并。GitHub Actions run `52803059825` 的 backend/frontend jobs 均未获得 runner（runner 字段空、steps 空），CI 仍是外部执行阻塞；尚不能声称代码测试通过。
 
 ## 下一阶段执行顺序
