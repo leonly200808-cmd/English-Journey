@@ -22,7 +22,7 @@ QUESTIONS: list[dict[str, Any]] = [
 ]
 
 def public_assessment() -> dict[str, Any]:
-    return {"id":"initial-placement-01","title":"英语起点诊断","description":"覆盖词汇、语法、听力、口语交流表达选择、阅读、写作和发音辨识的起点筛查。口语题评估表达选择，不等同于自由口语录音评分；发音题只评估辨音与重音意识，不等同于真实发音评分。结果会结合后续练习持续修正。","estimated_minutes":15,"questions":[{key:value for key,value in question.items() if key not in {"answer", "accepted_answers"}} for question in QUESTIONS]}
+    return {"id":"initial-placement-02-seven-skills","title":"英语起点诊断","description":"覆盖词汇、语法、听力、口语交流表达选择、阅读、写作和发音辨识的起点筛查。口语题评估表达选择，不等同于自由口语录音评分；发音题只评估辨音与重音意识，不等同于真实发音评分。结果会结合后续练习持续修正。","estimated_minutes":15,"questions":[{key:value for key,value in question.items() if key not in {"answer", "accepted_answers"}} for question in QUESTIONS]}
 
 def evaluate(answers: dict[str, str]) -> dict[str, Any]:
     if set(answers) != {question["id"] for question in QUESTIONS}:
@@ -47,5 +47,5 @@ def evaluate(answers: dict[str, str]) -> dict[str, Any]:
     for skill in {question["skill"] for question in QUESTIONS}:
         group = [question for question in QUESTIONS if question["skill"] == skill]
         by_skill[skill] = {"correct":sum(correctness[item["id"]] for item in group),"total":len(group)}
-    return {"assessment_id":"initial-placement-01","score":score,"correct":correct,"total":len(QUESTIONS),"estimated_level":level,"skill_breakdown":by_skill,"note_zh":"这是初步估测，不是最终定级。系统会根据后续情境练习、表达表现和复习情况动态调整。"}
+    return {"assessment_id":"initial-placement-02-seven-skills","score":score,"correct":correct,"total":len(QUESTIONS),"estimated_level":level,"skill_breakdown":by_skill,"note_zh":"这是初步估测，不是最终定级。系统会根据后续情境练习、表达表现和复习情况动态调整。"}
 
