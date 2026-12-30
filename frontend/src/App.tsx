@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 type Account = {
   username: string;
   is_admin: boolean;
+  role: "super_admin" | "admin" | "learner";
   must_change_password: boolean;
 };
 
@@ -25,6 +26,10 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [targetUsername, setTargetUsername] = useState("");
+  const [managedAccounts, setManagedAccounts] = useState<Array<{ username: string; role: string }>>([]);
+  const [createUsername, setCreateUsername] = useState("");
+  const [createPassword, setCreatePassword] = useState("");
+  const [createRole, setCreateRole] = useState<"learner" | "admin">("learner");
   const [newPassword, setNewPassword] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [notice, setNotice] = useState("");
@@ -74,6 +79,72 @@ export default function App() {
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "暂时无法登录，请稍后重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadManagedAccounts() {
+    if (account?.role !== "super_admin") return;
+    try {
+      const response = await fetch("/api/admin/users", { credentials: "include" });
+      if (response.ok) setManagedAccounts(await response.json());
+    } catch {
+      setManagedAccounts([]);
+    }
+  }
+
+  useEffect(() => {
+    void loadManagedAccounts();
+  }, [account?.role]);
+
+  async function handleCreateAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          username: createUsername.trim(),
+          password: createPassword,
+          role: createRole,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail ?? "创建账号失败。");
+      setNotice(`已创建${data.role === "admin" ? "二级管理员" : "普通用户"}账号：${data.username}。首次登录必须修改密码。`);
+      setCreateUsername("");
+      setCreatePassword("");
+      await loadManagedAccounts();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "创建账号失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteSecondaryAdmin(usernameToDelete: string) {
+    if (!window.confirm(`确定删除二级管理员“${usernameToDelete}”吗？该账号及其登录会话将被永久删除。`)) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/users/${encodeURIComponent(usernameToDelete)}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.detail ?? "删除失败。");
+      }
+      setNotice(`二级管理员“${usernameToDelete}”已删除。`);
+      await loadManagedAccounts();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "删除失败。");
     } finally {
       setBusy(false);
     }
@@ -195,7 +266,7 @@ export default function App() {
       <header className="topbar">
         <span className="brand-mark" aria-hidden="true">EJ</span>
         <span className="brand-name">English Journey</span>
-        <span className="account-chip">{account.username}{account.is_admin ? " · 管理员" : ""}</span>
+        <span className="account-chip">{account.username}{account.role === "super_admin" ? " · 最高管理员" : account.role === "admin" ? " · 二级管理员" : ""}</span>
         <button className="text-button" onClick={() => void handleLogout()}>退出</button>
       </header>
 
@@ -207,10 +278,10 @@ export default function App() {
             <section className="foundation-card profile-card">
               <div>
                 <h2>{account.username}</h2>
-                <p>{account.is_admin ? "最高权限管理员" : "学习者账号"}</p>
+                <p>{account.role === "super_admin" ? "Leon 最高权限管理员" : account.role === "admin" ? "二级管理员" : "学习者账号"}</p>
               </div>
             </section>
-            {account.is_admin && (
+            {account.role !== "learner" && (
               <section className="admin-panel">
                 <p className="eyebrow">ADMIN TOOLS</p>
                 <h2>重置普通用户密码</h2>
@@ -220,6 +291,27 @@ export default function App() {
                   {error && <p className="error-message" role="alert">{error}</p>}
                   <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在重置…" : "重置密码"}</button>
                 </form>
+                {account.role === "super_admin" && (
+                  <>
+                    <div className="admin-divider" />
+                    <h2>创建账号</h2>
+                    <p className="intro">只有 Leon 可以创建普通用户或二级管理员。新账号首次登录必须修改初始密码。</p>
+                    <form className="account-form" onSubmit={handleCreateAccount}>
+                      <label>新用户名<input value={createUsername} onChange={(event) => setCreateUsername(event.target.value)} minLength={3} maxLength={32} required /></label>
+                      <label>初始密码<input type="password" value={createPassword} onChange={(event) => setCreatePassword(event.target.value)} minLength={10} maxLength={256} required /></label>
+                      <label>账号权限<select value={createRole} onChange={(event) => setCreateRole(event.target.value as "learner" | "admin")}><option value="learner">普通用户</option><option value="admin">二级管理员</option></select></label>
+                      <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在创建…" : "创建账号"}</button>
+                    </form>
+                    <div className="admin-divider" />
+                    <h2>管理二级管理员</h2>
+                    {managedAccounts.length === 0 ? <p className="intro">目前还没有二级管理员。</p> : managedAccounts.map((managed) => (
+                      <div className="managed-account" key={managed.username}>
+                        <span>{managed.username}</span>
+                        <button className="secondary-button" type="button" disabled={busy} onClick={() => void handleDeleteSecondaryAdmin(managed.username)}>删除账号</button>
+                      </div>
+                    ))}
+                  </>
+                )}
                 {temporaryPassword && (
                   <div className="temporary-password" role="status">
                     <strong>一次性临时密码</strong>
