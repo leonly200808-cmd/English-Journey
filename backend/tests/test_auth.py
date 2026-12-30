@@ -219,3 +219,16 @@ def test_daily_scenarios_rotate_after_completion():
 def test_default_json_store_path_is_independent_of_working_directory():
     from app import storage as storage_module
     assert storage_module.store_path().endswith("backend/data/users.json")
+
+
+def test_daily_goal_preference_changes_adaptive_plan_and_is_account_scoped():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        assert client.get("/api/profile/preferences", headers=headers).json()["daily_goal_minutes"] == 60
+        saved = client.put("/api/profile/preferences", json={"daily_goal_minutes": 45}, headers=headers)
+        assert saved.status_code == 200
+        plan = client.get("/api/learning/plan", headers=headers).json()
+        assert plan["daily_goal_minutes"] == 45
+        assert sum(block["minutes"] for block in plan["daily_blocks"]) == 45
+        assert client.put("/api/profile/preferences", json={"daily_goal_minutes": 5}, headers=headers).status_code == 422
