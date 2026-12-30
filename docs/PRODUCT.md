@@ -22,6 +22,7 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - Learner profile is created automatically with each registration. Profile read/update APIs are scoped to the authenticated user; client-supplied owner IDs are never trusted.
 - During first account setup, the learner chooses male or female once. This selection represents the learner's gender and permanently determines the story protagonist and English teacher: male → Leon protagonist + Emma teacher; female → Emma protagonist + Leon teacher.
 - The learner must confirm the irreversible choice before saving. Each account can make this choice only once; it cannot be edited, reset, or switched by the learner or an administrator. The backend enforces this rule.
+- Administrator APIs also require completed first-run setup: the initial password must be changed and the permanent gender/story identity must be saved. The profile endpoint remains available after password change so the learner can make that one-time choice; other protected product capabilities must use the completed-onboarding guard.
 - Registration, login, and logout.
 - Secure password hashing; never store plaintext passwords.
 - Server-managed sessions with secure cookie settings.
