@@ -86,10 +86,8 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="账号或密码不正确。")
 
-    # The reserved Leon owner account is passwordless, independent of legacy role migration state.
-    if normalized_username != "leon":
-        if not payload.password or not verify_password(payload.password, user.password_hash):
-            raise HTTPException(status_code=401, detail="账号或密码不正确。")
+    if not payload.password or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="账号或密码不正确。")
 
     token = create_session_token()
     expires_at = datetime.now(timezone.utc) + SESSION_LIFETIME
