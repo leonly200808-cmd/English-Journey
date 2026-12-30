@@ -34,7 +34,7 @@ WORDS = {
 
 def lookup(word: str) -> dict:
     normalized = word.strip().casefold()
-    if not normalized or len(normalized) > 80 or not normalized.replace("-", "").isalpha():
+    if not normalized or len(normalized) > 80 or not normalized.replace("-", "").replace("'", "").isalpha():
         raise ValueError("请输入一个有效的英文单词")
     phonetic, meaning = WORDS.get(normalized, ("", "这个词暂未收录，之后会补充词义。"))
     return {"word": normalized, "phonetic": phonetic, "meaning": meaning}
