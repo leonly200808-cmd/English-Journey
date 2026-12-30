@@ -203,7 +203,17 @@ def test_daily_scenarios_rotate_after_completion():
             assert response.status_code == 200
         second = client.get("/api/learning/scenarios/today", headers=headers).json()
         assert second["id"] == "cambridge-library-01"
-        assert any(task["skill"] == "listening" for task in client.get("/api/learning/scenarios/today", headers=headers).json()["tasks"])
+        for task in second["tasks"]:
+            response = client.post(
+                f"/api/learning/scenarios/{second['id']}/tasks/{task['id']}/submit",
+                json={"answer": "a"},
+                headers=headers,
+            )
+            assert response.status_code == 200
+        third = client.get("/api/learning/scenarios/today", headers=headers).json()
+        assert third["id"] == "cambridge-station-01"
+        listening = next(task for task in third["tasks"] if task["skill"] == "listening")
+        assert listening["audio_text"] == "The train leaves at quarter past nine."
 
 
 def test_default_json_store_path_is_independent_of_working_directory():
