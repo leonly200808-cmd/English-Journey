@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from . import storage
 from . import learning
+from . import diagnostic
 from .dependencies import current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
 from .security import hash_password, verify_password
@@ -91,6 +92,26 @@ def set_user_status(user_id: int, active: bool, _admin=Depends(require_super_adm
 
 class TaskSubmission(BaseModel):
     answer: str = Field(min_length=1, max_length=200)
+
+
+@app.get("/api/learning/diagnostic")
+def get_diagnostic(user=Depends(current_user)):
+    return diagnostic.public_assessment()
+
+
+@app.get("/api/learning/diagnostic/result")
+def get_diagnostic_result(user=Depends(current_user)):
+    return storage.latest_diagnostic_result(user["id"])
+
+
+@app.post("/api/learning/diagnostic/submit")
+def submit_diagnostic(payload: dict[str, str], user=Depends(current_user)):
+    try:
+        result = diagnostic.evaluate(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    storage.save_diagnostic_result(user["id"], result)
+    return result
 
 
 @app.get("/api/learning/scenarios/today")
