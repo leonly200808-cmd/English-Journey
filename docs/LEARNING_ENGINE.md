@@ -45,3 +45,11 @@ Lookup records and review lists are always scoped to the authenticated account.
 
 ## AI and voice boundaries
 Local AI may later help generate varied explanations, adapt practice, or support conversational feedback. It must not own account permissions, learner data ownership, deterministic task correctness, evidence integrity, or review scheduling. Voice providers remain optional adapters, with local/offline choices preferred.
+
+
+## Adaptive-plan evidence integrity
+- Only the six currently scoreable skills may influence plan ranking: vocabulary, grammar, listening, speaking, reading, and writing.
+- Pronunciation repetition completion is a participation event, not pronunciation accuracy; it must never increase an accuracy score, become the weakest/highest-priority skill solely through completion, or displace scoreable evidence.
+- Unknown skill labels and evidence without a deterministic boolean correctness value are ignored by ranking instead of being silently counted as speaking.
+- The plan uses the latest 30 valid, scoreable observations, not simply the last 30 stored events. This prevents unscored events from hiding useful evidence.
+- The pronunciation skill remains visible in the seven-skill mastery summary with an explicit pending-audio-assessment state.
