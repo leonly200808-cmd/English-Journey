@@ -10,7 +10,9 @@ def test_all_seven_skills_have_independent_progress_even_without_diagnostic():
     ]
     assert len(progress) == 7
     assert {item["skill"] for item in progress} == set(skill_practice.SKILLS)
-    assert all(item["estimated_level"] == "待评估" for item in progress)
+    assert all(item["estimated_level"] == "待评估" for item in progress if item["skill"] != "pronunciation")
+    pronunciation = next(item for item in progress if item["skill"] == "pronunciation")
+    assert pronunciation["estimated_level"] == "待语音评估"
     assert all(item["accuracy"] is None for item in progress)
 
 
