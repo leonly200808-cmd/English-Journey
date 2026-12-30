@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import LearningHome from "./features/learning/LearningHome";
+import HomePage from "./features/home/HomePage";
+import GrowthPage from "./features/growth/GrowthPage";
 
 
 type Account = {
@@ -496,11 +498,15 @@ export default function App() {
               </section>
             )}
           </>
-        ) : (
+        ) : activeTab === "学习" ? (
           <LearningHome
             learnerName={profile.display_name || account.username}
             practicePartner={profile.practice_partner ?? (profile.gender === "male" ? "Emma" : "Leon")}
           />
+        ) : activeTab === "成长" ? (
+          <GrowthPage />
+        ) : (
+          <HomePage learnerName={profile.display_name || account.username} />
         )}
       </main>
 
