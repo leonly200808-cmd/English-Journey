@@ -157,3 +157,4 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .answer-feedback button { justify-self:start; margin-top:5px; padding:8px 13px; border:0; border-radius:999px; color:#fff; background:#b18a50; font-weight:700; cursor:pointer; }
 .next-dialogue { margin-top:12px; padding:14px; border-radius:15px; color:#425f70; background:#eef4f2; font-family:Georgia,serif; line-height:1.6; }
 @media(max-width:480px) { .learning-home { margin-top:16px; } .learning-greeting { align-items:flex-start; } .answer-orbits { gap:7px; } .answer-orbit { min-height:124px; padding:10px 8px; } .answer-orbit strong { font-size:13px; } .answer-orbit small { font-size:9px; } .scene-caption { font-size:10px; } }
+\n.app-main { width:100%; flex:1; margin:0 auto; padding:0; }\n
