@@ -10,7 +10,7 @@ The storage adapter is deliberately isolated. API routes and authorization rules
 
 ## Local owner account
 
-Run the local bootstrap script when you are ready to create the owner account. It prompts for the password twice, stores only an Argon2 hash in the local JSON file, and never writes the password into source code or GitHub.
+On first launch, open the app in Safari on the Mac running the server. If no owner exists, a localhost-only first-run screen creates Leon's super-admin account and immediately signs in. The setup endpoint checks both the client address and local host/origin, and can succeed only once. The password is stored only as an Argon2 hash. The `python bootstrap_admin.py` script remains available as a manual recovery option.
 
 The owner username is fixed as `Leon`. Only Leon can hold the `super_admin` role. Ordinary administrators cannot grant or transfer that role.
 
