@@ -22,11 +22,13 @@ def upgrade() -> None:
         "WHEN is_admin = 1 THEN 'admin' "
         "ELSE 'learner' END"
     )
-    op.create_check_constraint(
-        "valid_role", "users", "role IN ('super_admin', 'admin', 'learner')"
-    )
+    with op.batch_alter_table("users") as batch_op:
+        batch_op.create_check_constraint(
+            "valid_role", "role IN ('super_admin', 'admin', 'learner')"
+        )
 
 
 def downgrade() -> None:
-    op.drop_constraint("ck_users_valid_role", "users", type_="check")
-    op.drop_column("users", "role")
+    with op.batch_alter_table("users") as batch_op:
+        batch_op.drop_constraint("ck_users_valid_role", type_="check")
+        batch_op.drop_column("role")
