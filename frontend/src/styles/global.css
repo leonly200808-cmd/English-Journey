@@ -48,3 +48,6 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .profile-card { margin-top: 20px; }
 .nav-item { border: 0; background: transparent; cursor: pointer; font: inherit; }
 @media (max-width: 520px) { .account-chip { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .admin-panel { padding: 17px; } }
+
+.auth-switch { min-height: 44px; margin-top: 16px; padding: 0; border: 0; color: #355b75; background: transparent; font-size: 14px; font-weight: 650; cursor: pointer; }
+.form-hint { margin: -8px 0 0; color: #71808a; font-size: 12px; line-height: 1.6; }
