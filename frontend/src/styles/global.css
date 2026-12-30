@@ -66,7 +66,7 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .character-choice-card:disabled { opacity: .6; cursor: wait; }
 .character-choice-card strong { color: #29465c; font-size: 30px; letter-spacing: -.03em; }
 .choice-kicker { color: #a27a3e; font-size: 12px; font-weight: 700; }
-.choice-teacher { color: #687782; font-size: 13px; }
+.choice-partner { color: #687782; font-size: 13px; }
 .choice-action { margin-top: auto; padding-top: 12px; color: #355b75; font-size: 13px; font-weight: 700; }
 .character-setting-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .selected-choice { border-color: #9a8657; color: #755b2f; background: #f7f1e4; }
@@ -157,3 +157,51 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .next-dialogue { margin-top:12px; padding:14px; border-radius:15px; color:#425f70; background:#eef4f2; font-family:Georgia,serif; line-height:1.6; }
 @media(max-width:480px) { .learning-home { margin-top:16px; } .learning-greeting { align-items:flex-start; } .answer-orbits { gap:7px; } .answer-orbit { min-height:124px; padding:10px 8px; } .answer-orbit strong { font-size:13px; } .answer-orbit small { font-size:9px; } .scene-caption { font-size:10px; } }
 \n.app-main { width:100%; flex:1; margin:0 auto; padding:0; }\n
+
+/* Answer selection and evaluation are independent, persistent states. */
+.answer-evaluate-button {
+  min-height: 46px;
+  width: 100%;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  background: #355b75;
+  font-weight: 700;
+  cursor: pointer;
+}
+.answer-evaluate-button:focus-visible {
+  outline: 3px solid rgba(181, 139, 77, .35);
+  outline-offset: 2px;
+}
+.answer-orbit-evaluated-correct {
+  border-color: #5f927c;
+  background: #edf6f0;
+}
+.answer-orbit-evaluated-incorrect {
+  border-color: #c77b70;
+  background: #fbefed;
+}
+.answer-orbit-revealed-correct {
+  border-color: #79a18c;
+  background: #f1f7f2;
+}
+.answer-state-label {
+  color: #547667;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.answer-orbit-evaluated-incorrect .answer-state-label {
+  color: #a34f46;
+}
+.answer-orbit-selected .answer-orbit-letter {
+  background: #9a7440;
+}
+.answer-orbit-evaluated-correct .answer-orbit-letter,
+.answer-orbit-revealed-correct .answer-orbit-letter {
+  background: #5f927c;
+}
+.answer-orbit-evaluated-incorrect .answer-orbit-letter {
+  background: #bd7066;
+}
