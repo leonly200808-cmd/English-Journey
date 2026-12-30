@@ -29,3 +29,26 @@ def test_every_scenario_task_has_a_character_dialogue_pair():
             for line in dialogue:
                 assert line["text"].strip()
                 assert line["translation_zh"].strip()
+
+
+def test_campus_scenario_library_supports_a_full_daily_learning_target():
+    ids = {scenario["id"] for scenario in SCENARIOS}
+    assert "cambridge-society-fair-01" in ids
+    assert "cambridge-careers-office-01" in ids
+    assert sum(scenario["estimated_minutes"] for scenario in SCENARIOS) >= 60
+
+    for scenario in SCENARIOS:
+        assert len(scenario["tasks"]) == len(scenario["dialogues"])
+        assert len(scenario["tasks"]) >= 6
+        assert len({task["id"] for task in scenario["tasks"]}) == len(scenario["tasks"])
+
+
+def test_new_scenarios_keep_answer_keys_private_and_chinese_support_available():
+    for scenario_id in ("cambridge-society-fair-01", "cambridge-careers-office-01"):
+        scenario = next(item for item in SCENARIOS if item["id"] == scenario_id)
+        public = public_scenario(scenario)
+        assert all("answer" not in task for task in public["tasks"])
+        assert all("feedback_zh" not in task for task in public["tasks"])
+        assert all(task.get("instruction_zh") for task in public["tasks"])
+        assert any(task.get("audio_text") for task in public["tasks"])
+        assert any(task["kind"] == "short_text" for task in public["tasks"])
