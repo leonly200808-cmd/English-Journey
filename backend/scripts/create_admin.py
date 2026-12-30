@@ -34,6 +34,7 @@ def main() -> None:
             username=ADMIN_USERNAME,
             password_hash=PasswordHash.recommended().hash(password),
             is_admin=True,
+            role="super_admin",
             must_change_password=True,
             is_active=True,
         )
