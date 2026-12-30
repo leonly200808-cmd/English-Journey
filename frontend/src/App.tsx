@@ -334,16 +334,25 @@ export default function App() {
     );
   }
 
-  function speakEnglish(text: string) {
+  function speakEnglish(text: string, speaker?: "emma" | "leon") {
     if (!("speechSynthesis" in window)) {
       setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
       return;
     }
     window.speechSynthesis.cancel();
+    const voices = window.speechSynthesis.getVoices();
+    const britishVoices = voices.filter(voice => voice.lang.toLowerCase() === "en-gb" || voice.lang.toLowerCase().startsWith("en-gb-"));
+    const preferredNames = speaker === "emma"
+      ? ["serena", "kate", "moira", "fiona", "google uk english female"]
+      : ["daniel", "oliver", "arthur", "google uk english male"];
+    const roleVoice = speaker
+      ? britishVoices.find(voice => preferredNames.some(name => voice.name.toLowerCase().includes(name)))
+      : undefined;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-GB";
-    utterance.rate = 0.82;
-    utterance.pitch = 1;
+    if (roleVoice) utterance.voice = roleVoice;
+    utterance.rate = speaker === "emma" ? 0.82 : speaker === "leon" ? 0.78 : 0.82;
+    utterance.pitch = speaker === "emma" ? 1.03 : speaker === "leon" ? 0.97 : 1;
     utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
     window.speechSynthesis.speak(utterance);
   }
@@ -420,9 +429,9 @@ export default function App() {
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE · {scenario?.title ?? "情境对话"}</span><span>第 {taskIndex + 1} 段对话</span></div>
         {currentDialogue.map((line, index) => line.speaker === "emma" ? (
-          <div className="dialogue-row emma-row" key={index}><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听 Emma 说</button></div></div></div>
+          <div className="dialogue-row emma-row" key={index}><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "emma")}>▶ 听 Emma 说</button></div></div></div>
         ) : (
-          <div className="dialogue-row leon-row" key={index}><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听 Leon 说</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+          <div className="dialogue-row leon-row" key={index}><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "leon")}>▶ 听 Leon 说</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
         ))}
       </section>
       <section className="task-card">
