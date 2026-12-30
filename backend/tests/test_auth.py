@@ -217,9 +217,10 @@ def test_daily_scenarios_rotate_after_completion():
         assert listening["audio_text"] == "The train leaves at quarter past nine."
 
 
-def test_default_json_store_path_is_independent_of_working_directory():
+def test_default_json_store_path_is_independent_of_working_directory(monkeypatch):
     from app import storage as storage_module
-    assert storage_module.store_path().endswith("backend/data/users.json")
+    monkeypatch.delenv("USER_STORE_PATH", raising=False)
+    assert str(storage_module._resolve_store_path()).endswith("backend/data/users.json")
 
 
 def test_daily_goal_preference_changes_adaptive_plan_and_is_account_scoped():
@@ -264,8 +265,8 @@ def test_first_run_owner_setup_is_local_only_and_one_time(tmp_path, monkeypatch)
         BootstrapOwnerInput(password="1234567890", confirmation="1234567890"),
         local_request,
     )
-    assert result["user"]["username"] == "Leon"
-    assert result["user"]["role"] == "super_admin"
+    assert result["user"].username == "Leon"
+    assert result["user"].role == "super_admin"
     assert storage.find_user("Leon") is not None
     assert setup_status()["setup_required"] is False
     with pytest.raises(HTTPException) as error:
