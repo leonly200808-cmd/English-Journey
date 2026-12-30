@@ -89,3 +89,27 @@ def test_registration_rejects_short_password_and_invalid_username():
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+
+def test_public_registration_cannot_escalate_role_or_admin_flag():
+    engine = setup_database()
+    client = client_for(engine)
+    try:
+        response = client.post("/api/auth/register", json={
+            "username": "role_hacker",
+            "password": "a-strong-password",
+            "role": "super_admin",
+            "is_admin": True,
+        })
+        assert response.status_code == 201
+        assert response.json()["role"] == "learner"
+        assert response.json()["is_admin"] is False
+        with Session(engine) as db:
+            user = db.scalar(select(User).where(User.username == "role_hacker"))
+            assert user is not None
+            assert user.role == "learner"
+            assert user.is_admin is False
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
