@@ -73,3 +73,11 @@ Local AI integration, local speech generation, richer pronunciation assessment, 
 
 ## Out of scope for the foundation
 Importing legacy EnglishQuest code/data, paid cloud AI as a default dependency, gamified XP/levels/badges, and seven separate top-level skill modules.
+
+
+## Opening animation implementation scaffold
+- A reusable full-viewport video player is available at `frontend/src/components/OpeningAnimationPlayer.tsx`. It uses a portrait-first, edge-to-edge viewport with `object-fit: cover`, inline playback, and the media `ended` event as the only completion signal. It never advances by an arbitrary timer.
+- Gender-to-character mapping is centralized in `frontend/src/features/openingAnimation.ts`: male → Leon protagonist / Emma teacher; female → Emma protagonist / Leon teacher.
+- The two video and poster asset paths are intentionally unset until the six approved vertical storyboard frames are finalized and assembled into real animation media. The player displays an honest unavailable state when no media exists; it does not fake playback or auto-complete.
+- The player scaffold is not yet wired to first-run or replay navigation. Wire both entry points only after approved media is present: save identity → play matching variant → Home; My → replay saved variant → Home. Replay must not request or mutate identity.
+- Required visual asset format: six matching full-bleed portrait 9:16 shots, consistent character designs and Cambridge watercolor visual language, with no cinematic letterbox bars or black borders.
