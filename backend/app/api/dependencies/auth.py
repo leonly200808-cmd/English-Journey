@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_session_token
 from app.db.session import get_db
-from app.models import User, UserSession
+from app.models import LearnerProfile, User, UserSession
 
 
 def get_current_user(
@@ -47,13 +47,26 @@ def require_password_changed(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-def require_admin(user: User = Depends(require_password_changed)) -> User:
+def require_onboarding_complete(
+    user: User = Depends(require_password_changed),
+    db: Session = Depends(get_db),
+) -> User:
+    profile = db.scalar(select(LearnerProfile).where(LearnerProfile.user_id == user.id))
+    if profile is None or profile.gender is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="请先完成首次设置：选择性别并确认故事主角。",
+        )
+    return user
+
+
+def require_admin(user: User = Depends(require_onboarding_complete)) -> User:
     if user.role not in {"super_admin", "admin"}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有管理员可以执行此操作。")
     return user
 
 
-def require_super_admin(user: User = Depends(require_password_changed)) -> User:
+def require_super_admin(user: User = Depends(require_onboarding_complete)) -> User:
     if user.role != "super_admin" or user.username.casefold() != "leon":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有 Leon 最高权限管理员可以执行此操作。")
     return user
