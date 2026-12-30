@@ -1,17 +1,18 @@
 # Backend
 
-Python API service for English Journey.
+Python 3.12+, FastAPI, SQLAlchemy and SQLite.
 
-## Development
+Setup:
 
-Use Python 3.12 or newer. Create a virtual environment in this directory, install the project with its development extra, then run the API with Uvicorn.
+    python3 -m venv .venv
+    .venv/bin/pip install -e ".[dev]"
 
-Setup commands:
-- python3 -m venv .venv
-- source .venv/bin/activate
-- python -m pip install -e ".[dev]"
-- uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+Initialize the first administrator locally:
 
-Health endpoint: GET /api/health.
+    .venv/bin/python bootstrap_admin.py
 
-Run tests with pytest. Do not place local databases or secrets in this directory or commit them.
+The script prompts twice for the agreed initial password and stores only its Argon2 hash.
+
+Run:
+
+    .venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
