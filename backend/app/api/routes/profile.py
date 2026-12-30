@@ -22,7 +22,7 @@ class ProfileResponse(BaseModel):
     display_name: str
     gender: str | None
     protagonist: str | None
-    teacher: str | None
+    practice_partner: str | None
 
 
 def _get_or_create_profile(db: Session, user: User) -> LearnerProfile:
@@ -36,17 +36,17 @@ def _get_or_create_profile(db: Session, user: User) -> LearnerProfile:
 
 def _response(user: User, profile: LearnerProfile) -> ProfileResponse:
     if profile.gender == "male":
-        protagonist, teacher = "Leon", "Emma"
+        protagonist, practice_partner = "Leon", "Emma"
     elif profile.gender == "female":
-        protagonist, teacher = "Emma", "Leon"
+        protagonist, practice_partner = "Emma", "Leon"
     else:
-        protagonist, teacher = None, None
+        protagonist, practice_partner = None, None
     return ProfileResponse(
         username=user.username,
         display_name=profile.display_name,
         gender=profile.gender,
         protagonist=protagonist,
-        teacher=teacher,
+        practice_partner=practice_partner,
     )
 
 
