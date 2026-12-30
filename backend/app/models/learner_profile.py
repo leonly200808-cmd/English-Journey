@@ -10,6 +10,10 @@ class LearnerProfile(Base):
     __tablename__ = "learner_profiles"
     __table_args__ = (
         CheckConstraint("gender IS NULL OR gender IN ('male', 'female')", name="valid_gender"),
+        CheckConstraint(
+            "experience_character IS NULL OR experience_character IN ('male', 'female')",
+            name="valid_experience_character",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -18,6 +22,7 @@ class LearnerProfile(Base):
     )
     display_name: Mapped[str] = mapped_column(String(80), default="", nullable=False)
     gender: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    experience_character: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
