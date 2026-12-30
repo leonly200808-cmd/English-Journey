@@ -1,0 +1,91 @@
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.dependencies.auth import get_current_user
+from app.core.config import get_settings
+from app.core.security import create_session_token, hash_password, hash_session_token, verify_password
+from app.db.session import get_db
+from app.models import User, UserSession
+
+router = APIRouter(prefix="/auth", tags=["authentication"])
+SESSION_COOKIE = "ej_session"
+SESSION_LIFETIME = timedelta(days=30)
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=32)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class PasswordChangeRequest(BaseModel):
+    new_password: str = Field(min_length=10, max_length=256)
+
+
+class UserResponse(BaseModel):
+    username: str
+    is_admin: bool
+    must_change_password: bool
+
+
+@router.post("/login", response_model=UserResponse)
+def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> UserResponse:
+    user = db.scalar(select(User).where(User.username == payload.username.strip()))
+    if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="账号或密码不正确。")
+
+    token = create_session_token()
+    expires_at = datetime.now(timezone.utc) + SESSION_LIFETIME
+    db.add(UserSession(
+        user_id=user.id,
+        token_hash=hash_session_token(token),
+        expires_at=expires_at,
+    ))
+    db.commit()
+
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        httponly=True,
+        secure=get_settings().app_env.lower() not in {"development", "test"},
+        samesite="lax",
+        max_age=int(SESSION_LIFETIME.total_seconds()),
+        path="/",
+    )
+    return UserResponse(
+        username=user.username,
+        is_admin=user.is_admin,
+        must_change_password=user.must_change_password,
+    )
+
+
+@router.post("/logout", status_code=204)
+def logout(
+    response: Response,
+    user: User = Depends(get_current_user),
+    session_token: str | None = None,
+    db: Session = Depends(get_db),
+) -> Response:
+    # Cookie deletion is authoritative in the browser; all sessions can also be revoked
+    # through the session-management endpoint in a later iteration.
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax")
+    return response
+
+
+@router.post("/change-password", response_model=UserResponse)
+def change_password(
+    payload: PasswordChangeRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    user.password_hash = hash_password(payload.new_password)
+    user.must_change_password = False
+    db.commit()
+    return UserResponse(
+        username=user.username,
+        is_admin=user.is_admin,
+        must_change_password=False,
+    )
