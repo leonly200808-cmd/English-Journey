@@ -12,6 +12,9 @@ type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
 type WordCard = { word: string; phonetic: string; meaning: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[] };
+type SkillProgress = { skill: string; label_zh: string; estimated_level: string; accuracy: number | null; evidence_count: number; practice_attempts: number; status_zh: string };
+type FocusedPractice = { skill: string; skill_zh: string; level: string; item: { id: string; kind: string; prompt: string; options?: string[]; audio_text?: string }; mastery: SkillProgress };
+type FocusedResult = { correct: boolean; feedback_zh: string; correct_answer: string; mastery: SkillProgress; next_step_zh: string };
 
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem("ej_token") || "");
@@ -39,6 +42,13 @@ export default function App() {
   const [goalMinutes, setGoalMinutes] = useState(60);
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
+  const [skillProgress, setSkillProgress] = useState<SkillProgress[]>([]);
+  const [focusedSkill, setFocusedSkill] = useState("");
+  const [focusedPractice, setFocusedPractice] = useState<FocusedPractice | null>(null);
+  const [focusedAnswer, setFocusedAnswer] = useState("");
+  const [focusedResult, setFocusedResult] = useState<FocusedResult | null>(null);
+  const [focusedLoading, setFocusedLoading] = useState(false);
+  const [focusedError, setFocusedError] = useState("");
 
   useEffect(() => {
     if (token) { setSetupChecking(false); return; }
@@ -115,6 +125,18 @@ export default function App() {
   }, [token, user]);
 
   useEffect(() => {
+    if (!token || !user || tab !== "growth") return;
+    fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } })
+      .then(async response => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || "能力进度暂时无法加载");
+        return body.skills as SkillProgress[];
+      })
+      .then(setSkillProgress)
+      .catch(() => setSkillProgress([]));
+  }, [token, user, tab]);
+
+  useEffect(() => {
     if (!token || !user || !hasDiagnostic) return;
     fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } })
       .then(async response => {
@@ -125,6 +147,51 @@ export default function App() {
       .then(setStudyPlan)
       .catch(() => setStudyPlan(null));
   }, [token, user, hasDiagnostic]);
+
+  async function loadFocusedPractice(skill: string) {
+    setFocusedSkill(skill);
+    setFocusedPractice(null);
+    setFocusedResult(null);
+    setFocusedAnswer("");
+    setFocusedError("");
+    setFocusedLoading(true);
+    try {
+      const response = await fetch(`/api/learning/practice/${skill}`, { headers: { Authorization: "Bearer " + token } });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "专项练习暂时无法加载");
+      setFocusedPractice(body as FocusedPractice);
+    } catch (error) {
+      setFocusedError(error instanceof Error ? error.message : "专项练习加载失败");
+    } finally {
+      setFocusedLoading(false);
+    }
+  }
+
+  async function submitFocusedPractice() {
+    if (!focusedPractice || !focusedAnswer || focusedLoading || focusedResult) return;
+    setFocusedLoading(true);
+    setFocusedError("");
+    try {
+      const response = await fetch(`/api/learning/practice/${focusedPractice.skill}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ item_id: focusedPractice.item.id, answer: focusedAnswer })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
+      setFocusedResult(body as FocusedResult);
+      const [skillsResponse, planResponse] = await Promise.all([
+        fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } }),
+        fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } })
+      ]);
+      if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
+      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+    } catch (error) {
+      setFocusedError(error instanceof Error ? error.message : "提交失败，请稍后再试");
+    } finally {
+      setFocusedLoading(false);
+    }
+  }
 
   async function saveDailyGoal(value: number) {
     const previous = goalMinutes;
@@ -325,7 +392,22 @@ export default function App() {
       {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)}>×</button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p>{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
     </main>}
 
-    {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>{studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>当前起点 {studyPlan.estimated_level}</h2><p className="task-chinese">优先加强：{studyPlan.priority_skills.slice(0,2).map(item => item.label_zh).join("、")}</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}<section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section>{reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}<p className="muted-note">学习结果已保存到当前账号。后续会继续扩展学习趋势、薄弱点和复习建议。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续练习</button></main>}
+    {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
+      {studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>当前整体起点 {studyPlan.estimated_level}</h2><p className="task-chinese">七项能力分别评估，强项不会掩盖薄弱项。选择一项能力，开始有针对性的强化。</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
+      <section className="task-card skill-practice-section"><div className="task-top"><span className="pill">七项能力 · 独立成长</span><span className="task-count">专项强化</span></div><h2>今天想加强哪一项？</h2><p className="task-chinese">系统会根据每项能力自己的练习证据调整难度。证据不足时先从基础开始。</p>
+        <div className="skill-grid">{["vocabulary","grammar","listening","speaking","reading","writing","pronunciation"].map(skill => { const item = skillProgress.find(entry => entry.skill === skill); return <button key={skill} className={"skill-tile" + (focusedSkill === skill ? " selected" : "")} onClick={() => loadFocusedPractice(skill)}><strong>{skillLabels[skill]}</strong><span>{item?.estimated_level ?? "待评估"}</span><small>{item?.status_zh ?? "等待练习证据"}</small></button>; })}</div>
+        {focusedLoading && <p className="task-chinese">Emma 正在准备这项专项练习…</p>}
+        {focusedError && <p className="auth-error" role="alert">{focusedError}</p>}
+        {focusedPractice && <div className="focused-practice"><div className="task-top"><span className="task-kind">{focusedPractice.skill_zh}专项</span><span className="task-count">{focusedPractice.level}</span></div><h3>{focusedPractice.item.prompt}</h3>
+          {focusedPractice.item.audio_text && <button className="text-button" onClick={() => speakEnglish(focusedPractice.item.audio_text!)}>▶ 听一听</button>}
+          {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : focusedPractice.item.kind === "repeat" ? <button className={"answer-option" + (focusedAnswer ? " selected" : "")} onClick={() => { speakEnglish(focusedPractice.item.audio_text || ""); setFocusedAnswer("completed"); }} disabled={Boolean(focusedResult)}>▶ 我已经跟读完成</button> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => !focusedResult && setFocusedAnswer(option)} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}
+          {focusedResult && <div className={"feedback " + (focusedResult.correct ? "feedback-good" : "feedback-retry")}><strong>{focusedResult.correct ? "这一步完成得不错！" : "没关系，我们再练一次。"}</strong><p>{focusedResult.feedback_zh}</p><p>{focusedResult.next_step_zh}</p></div>}
+          <button className="primary-button task-submit" onClick={focusedResult ? () => { setFocusedPractice(null); setFocusedResult(null); setFocusedAnswer(""); setFocusedSkill(""); startLesson(); } : submitFocusedPractice} disabled={!focusedAnswer || focusedLoading}>{focusedLoading ? "正在提交…" : focusedResult ? "回到故事情境" : "提交专项练习"}</button>
+        </div>}
+      </section>
+      <section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>故事情境学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section>
+      {reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}
+      <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境</button></main>}
 
     {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
