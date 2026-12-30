@@ -83,8 +83,13 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
     total = weight + recent_total
     accuracy = ((initial_correct / initial_total * weight if initial_total else 0) + recent_correct) / total if total else None
     if total < 3:
-        level = "待评估"
-        status = "证据不足"
+        provisional_level = (diagnostic or {}).get("estimated_level", "")
+        if provisional_level in {"A1", "A2", "B1", "B2", "C1"}:
+            level = provisional_level
+            status = "暂按综合诊断选择练习，等待这项能力的独立证据"
+        else:
+            level = "待评估"
+            status = "证据不足"
     elif accuracy is not None and accuracy >= 0.92 and total >= 12:
         level = "C1"
         status = "表现突出，进入高阶挑战"
