@@ -51,3 +51,8 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 
 .auth-switch { min-height: 44px; margin-top: 16px; padding: 0; border: 0; color: #355b75; background: transparent; font-size: 14px; font-weight: 650; cursor: pointer; }
 .form-hint { margin: -8px 0 0; color: #71808a; font-size: 12px; line-height: 1.6; }
+
+.admin-divider { height: 1px; margin: 24px 0; background: rgba(63, 82, 91, 0.14); }
+.managed-account { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(63, 82, 91, 0.12); }
+.managed-account span { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+.account-form select { width: 100%; min-height: 46px; border: 1px solid rgba(63, 82, 91, 0.2); border-radius: 12px; padding: 0 12px; background: white; color: inherit; font: inherit; }
