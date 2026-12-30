@@ -34,7 +34,7 @@ def test_public_registration_creates_only_regular_user_and_profile():
         })
         assert response.status_code == 201
         assert response.json() == {
-            "username": "new_learner", "is_admin": False, "must_change_password": False
+            "username": "new_learner", "is_admin": False, "role": "learner", "must_change_password": False
         }
         with Session(engine) as db:
             user = db.scalar(select(User).where(User.username == "new_learner"))
