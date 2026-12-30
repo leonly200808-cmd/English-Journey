@@ -39,6 +39,7 @@ export default function App() {
   const [lookup, setLookup] = useState<WordCard | null>(null);
   const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
   const [showHint, setShowHint] = useState(false);
+  const [showChineseHelp, setShowChineseHelp] = useState(false);
   const [goalMinutes, setGoalMinutes] = useState(60);
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
@@ -334,7 +335,7 @@ export default function App() {
   }
 
   function startLesson() {
-    setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setLessonError("");
+    setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setShowChineseHelp(false); setLessonError("");
   }
 
   async function submit() {
@@ -358,9 +359,9 @@ export default function App() {
 
   function next() {
     if (taskIndex < tasks.length - 1) {
-      setTaskIndex(value => value + 1); setSelected(""); setSubmission(null); setShowHint(false);
+      setTaskIndex(value => value + 1); setSelected(""); setSubmission(null); setShowHint(false); setShowChineseHelp(false);
     } else {
-      setTab("growth"); setTaskIndex(0); setSelected(""); setSubmission(null);
+      setTab("growth"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowChineseHelp(false);
     }
   }
 
@@ -403,15 +404,15 @@ export default function App() {
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE COLLEGE CAFÉ</span><span>下午 · 阳光明媚</span></div>
-        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText("Would you like to sit by the window?", "Emma 邀请你选择座位。")}</p><small>你想坐在窗边吗？</small><button className="text-button" onClick={() => speakEnglish("Would you like to sit by the window?")}>▶ 听 Emma 说</button></div></div></div>
-        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText("I'd like to practise English with you.", "Leon 表达自己想和 Emma 一起练习英语。")}</p><small>我想和你一起练习英语。</small><button className="text-button" onClick={() => speakEnglish("I'd like to practise English with you.")}>▶ 听句子</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText("Would you like to sit by the window?", "Emma 邀请你选择座位。")}</p><small hidden={!showChineseHelp}>你想坐在窗边吗？</small><button className="text-button" onClick={() => speakEnglish("Would you like to sit by the window?")}>▶ 听 Emma 说</button></div></div></div>
+        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText("I'd like to practise English with you.", "Leon 表达自己想和 Emma 一起练习英语。")}</p><small hidden={!showChineseHelp}>我想和你一起练习英语。</small><button className="text-button" onClick={() => speakEnglish("I'd like to practise English with you.")}>▶ 听句子</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
       </section>
       <section className="task-card">
-        {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button></div>
-          <h2>{renderWordText(task.prompt, task.instruction_zh)}</h2><p className="task-chinese">{task.instruction_zh}</p>{task.skill === "listening" && <button className="text-button" onClick={() => speakEnglish((task as Task & {audio_text?:string}).audio_text || task.prompt)}>▶ 听一听</button>}
+        {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><div className="task-tools"><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button><button className="hint-button" onClick={() => setShowChineseHelp(value => !value)}>{showChineseHelp ? "隐藏中文辅助" : "需要中文辅助？"}</button></div></div>
+          <h2>{renderWordText(task.prompt, task.instruction_zh)}</h2>{showChineseHelp && <p className="task-chinese chinese-help">{task.instruction_zh}</p>}{task.skill === "listening" && <button className="text-button" onClick={() => speakEnglish((task as Task & {audio_text?:string}).audio_text || task.prompt)}>▶ 听一听</button>}
           {showHint && <div className="hint-panel">先读懂情境，再选择你在真实交流中会说的表达。</div>}
           {task.kind === "short_text" ? <label className="writing-answer"><span>你的英文表达</span><textarea value={selected} onChange={event => setSelected(event.target.value)} placeholder="在这里输入你的英文句子…" rows={3} disabled={Boolean(submission) || submitting} /></label> : <div className="answer-list">{(task.options ?? []).map((option, index) => <button key={option.id} className={"answer-option" + (selected === option.id ? " selected" : "") + (submission && option.id === submission.correct_option_id ? " answer-correct" : "") + (submission && selected === option.id && !isCorrect ? " answer-wrong" : "")} onClick={() => !submission && setSelected(option.id)} disabled={Boolean(submission) || submitting}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>{submission && option.id === submission.correct_option_id && <span className="answer-mark">✓</span>}</button>)}</div>}
-          {submission && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")}><strong>{isCorrect ? "回答正确，做得好！" : "这次还差一点，我们一起记住正确表达。"}</strong><p>{submission.feedback_zh}</p></div>}
+          {selected && !submission && <p className="selection-note" role="status">已选择一个答案。点击「确认答案」，Emma 会告诉你结果。</p>}{submission && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")} role="status"><strong>{isCorrect ? "回答正确，做得好！" : "这次没有选对，看看正确表达，再试着记住它。"}</strong><p>{submission.feedback_zh}</p></div>}
           <button className="primary-button task-submit" onClick={submission ? next : submit} disabled={!selected || submitting}>{submitting ? "正在提交…" : submission ? taskIndex === tasks.length - 1 ? "完成本次情境" : "继续下一步" : "确认答案"}</button>
         </> : <p className="task-chinese">{lessonError || "正在加载学习内容…"}</p>}
         {lessonError && <p className="auth-error" role="alert">{lessonError}</p>}
@@ -427,8 +428,8 @@ export default function App() {
         {focusedError && <p className="auth-error" role="alert">{focusedError}</p>}
         {focusedPractice && <div className="focused-practice"><div className="task-top"><span className="task-kind">{focusedPractice.skill_zh}专项</span><span className="task-count">{focusedPractice.level}</span></div><h3>{focusedPractice.item.prompt}</h3>{focusedPractice.mastery.measurement_note_zh && <p className="muted-note">{focusedPractice.mastery.measurement_note_zh}</p>}
           {focusedPractice.item.audio_text && <button className="text-button" onClick={() => speakEnglish(focusedPractice.item.audio_text!)}>▶ 听一听</button>}
-          {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : focusedPractice.item.kind === "repeat" ? <button className={"answer-option" + (focusedAnswer ? " selected" : "")} onClick={() => { speakEnglish(focusedPractice.item.audio_text || ""); setFocusedAnswer("completed"); }} disabled={Boolean(focusedResult)}>▶ 我已经跟读完成</button> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => !focusedResult && setFocusedAnswer(option)} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}
-          {focusedResult && <div className={"feedback " + (focusedResult.correct ? "feedback-good" : "feedback-retry")}><strong>{focusedResult.correct ? "这一步完成得不错！" : "没关系，我们再练一次。"}</strong><p>{focusedResult.feedback_zh}</p><p>{focusedResult.next_step_zh}</p></div>}
+          {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : focusedPractice.item.kind === "repeat" ? <button className={"answer-option" + (focusedAnswer ? " selected" : "")} onClick={() => { speakEnglish(focusedPractice.item.audio_text || ""); setFocusedAnswer("completed"); }} disabled={Boolean(focusedResult)}>▶ 我已经跟读完成</button> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} aria-pressed={focusedAnswer === option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => !focusedResult && setFocusedAnswer(option)} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}{focusedAnswer && !focusedResult && <p className="selection-note" role="status">已记录你的选择。提交后，Emma 会给出结果和解释。</p>}
+          {focusedResult && <div className={"feedback " + (focusedResult.correct ? "feedback-good" : "feedback-retry")} role="status"><strong>{focusedResult.correct ? "这一步完成得不错！" : "这次没有选对，别着急。"}</strong><p>{focusedResult.feedback_zh}</p>{!focusedResult.correct && focusedResult.correct_answer && <p className="answer-reveal"><strong>参考表达：</strong>{focusedResult.correct_answer}</p>}<p>{focusedResult.next_step_zh}</p></div>}
           <button className="primary-button task-submit" onClick={focusedResult ? (focusedResult.correct ? returnToStoryAfterPractice : () => { setFocusedResult(null); setFocusedAnswer(""); }) : submitFocusedPractice} disabled={focusedLoading || (!focusedResult && !focusedAnswer)}>{focusedLoading ? "正在提交…" : focusedResult ? (focusedResult.correct ? "进入新故事情境" : "再试一次") : "提交专项练习"}</button>
         </div>}
       </section>
