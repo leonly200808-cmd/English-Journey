@@ -13,7 +13,7 @@ type LearnerProfile = {
   display_name: string;
   gender: "male" | "female" | null;
   protagonist: "Leon" | "Emma" | null;
-  practice_partner: "Leon" | "Emma" | null;
+  teacher: "Leon" | "Emma" | null;
 };
 
 type ResetResult = {
@@ -409,7 +409,7 @@ export default function App() {
               <div>
                 <h2>{profile.display_name || account.username}</h2>
                 <p>{account.role === "super_admin" ? "Leon 最高权限管理员" : account.role === "admin" ? "二级管理员" : "学习者账号"}</p>
-                <p>故事主角：{profile.protagonist} · 同学陪练伙伴：{profile.practice_partner}</p>
+                <p>故事主角：{profile.protagonist} · 同学陪练伙伴：{profile.teacher}</p>
               </div>
             </section>
             <section className="admin-panel">
