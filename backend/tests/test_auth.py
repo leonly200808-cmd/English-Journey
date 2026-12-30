@@ -164,3 +164,25 @@ def test_learning_overview_counts_unique_tasks_not_retries():
         overview = client.get("/api/learning/overview", headers=headers).json()
         assert overview["completed_tasks"] - before["completed_tasks"] == 1
         assert overview["total_attempts"] - before["total_attempts"] == 2
+
+
+def test_vocabulary_lookup_is_recorded_and_enters_review_queue():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        for context in ("Emma asks about the seat.", "Read the cafe dialogue again."):
+            response = client.post("/api/learning/words/lookup", json={"word": "window", "context": context}, headers=headers)
+            assert response.status_code == 200
+        assert response.json()["meaning"] == "窗户"
+        assert response.json()["lookup_count"] == 2
+        assert response.json()["added_to_review"] is True
+        queue = client.get("/api/learning/review", headers=headers)
+        assert queue.status_code == 200
+        item = next(item for item in queue.json()["items"] if item["word"] == "window")
+        assert item["lookup_count"] == 2
+        assert len(item["contexts"]) == 2
+
+
+def test_vocabulary_lookup_requires_authentication():
+    with TestClient(app) as client:
+        assert client.post("/api/learning/words/lookup", json={"word": "window"}).status_code == 401
