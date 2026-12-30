@@ -13,6 +13,10 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 
 ## Learner account foundation — first milestone
 - Public registration creates regular learner accounts only; role and administrator flags are never accepted from clients.
+- Three account roles: Leon super administrator (`super_admin`), second-level administrator (`admin`), and learner (`learner`).
+- Only Leon can create learner accounts or second-level administrators, and only Leon can delete second-level administrators.
+- Leon and second-level administrators can reset learner passwords; second-level administrators cannot create accounts, delete accounts, or change administrator permissions.
+- The reserved username `Leon` is case-insensitively unavailable to all other accounts.
 - Login, logout, secure password hashing, and server-managed sessions.
 - Leon is the reserved highest-privilege administrator, provisioned only by a one-time local script.
 - Learner profile is created automatically with each registration.
