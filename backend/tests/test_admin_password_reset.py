@@ -288,3 +288,119 @@ def test_leon_can_create_second_level_admin_but_cannot_delegate_super_admin():
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+
+def test_second_level_admin_cannot_list_or_delete_administrators():
+    from app.api.dependencies.auth import get_current_user
+
+    engine = setup_database()
+    with Session(engine) as db:
+        helper = User(username="helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
+        other_helper = User(username="other-helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
+        db.add_all([helper, other_helper])
+        db.commit()
+        helper_id = helper.id
+
+    def override_db():
+        with Session(engine) as db:
+            yield db
+
+    def override_user():
+        with Session(engine) as db:
+            return db.get(User, helper_id)
+
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = override_user
+    try:
+        client = TestClient(app)
+        assert client.get("/api/admin/users").status_code == 403
+        assert client.delete("/api/admin/users/other-helper").status_code == 403
+        with Session(engine) as db:
+            assert db.scalar(select(User).where(User.username == "other-helper")) is not None
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def test_learner_cannot_create_list_or_delete_managed_accounts():
+    from app.api.dependencies.auth import get_current_user
+
+    engine = setup_database()
+    with Session(engine) as db:
+        learner = User(username="learner", password_hash=hash_password("learner-password"))
+        helper = User(username="helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
+        db.add_all([learner, helper])
+        db.commit()
+        learner_id = learner.id
+
+    def override_db():
+        with Session(engine) as db:
+            yield db
+
+    def override_user():
+        with Session(engine) as db:
+            return db.get(User, learner_id)
+
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = override_user
+    try:
+        client = TestClient(app)
+        assert client.get("/api/admin/users").status_code == 403
+        assert client.post("/api/admin/users", json={
+            "username": "newuser", "password": "a-strong-password", "role": "learner"
+        }).status_code == 403
+        assert client.delete("/api/admin/users/helper").status_code == 403
+        with Session(engine) as db:
+            assert db.scalar(select(User).where(User.username == "helper")) is not None
+            assert db.scalar(select(User).where(User.username == "newuser")) is None
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def test_deleting_secondary_admin_invalidates_existing_sessions():
+    from app.api.dependencies.auth import get_current_user
+
+    engine = setup_database()
+    with Session(engine) as db:
+        leon = User(username="Leon", password_hash=hash_password("admin-password"), is_admin=True, role="super_admin")
+        helper = User(username="helper", password_hash=hash_password("admin-password"), is_admin=True, role="admin")
+        db.add_all([leon, helper])
+        db.flush()
+        db.add(UserSession(
+            user_id=helper.id,
+            token_hash=hash_session_token("helper-live-session"),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=2),
+        ))
+        db.commit()
+        leon_id = leon.id
+        helper_id = helper.id
+
+    def override_db():
+        with Session(engine) as db:
+            yield db
+
+    def override_user():
+        with Session(engine) as db:
+            return db.get(User, leon_id)
+
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = override_user
+    try:
+        client = TestClient(app)
+        deleted = client.delete("/api/admin/users/helper")
+        assert deleted.status_code == 204
+        with Session(engine) as db:
+            assert db.get(User, helper_id) is None
+            assert db.scalar(select(UserSession).where(
+                UserSession.token_hash == hash_session_token("helper-live-session")
+            )) is None
+
+        # The deleted administrator's old cookie can no longer authenticate.
+        app.dependency_overrides.pop(get_current_user, None)
+        client.cookies.set("ej_session", "helper-live-session")
+        assert client.get("/api/auth/me").status_code == 401
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
