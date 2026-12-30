@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 import ipaddress
+import time
+import uuid
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -14,8 +16,32 @@ from . import skill_practice
 from .dependencies import current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
 from .security import hash_password, verify_password
+from .logging_config import configure_logging
 
 app = FastAPI(title="English Journey API", version="0.3.0")
+logger = configure_logging()
+
+
+@app.middleware("http")
+async def request_logging(request: Request, call_next):
+    request_id = uuid.uuid4().hex
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        duration_ms = round((time.perf_counter() - started) * 1000)
+        logger.error(
+            "request_failed request_id=%s method=%s path=%s status=500 duration_ms=%s error_type=%s",
+            request_id, request.method, request.url.path, duration_ms, type(exc).__name__,
+        )
+        raise
+    duration_ms = round((time.perf_counter() - started) * 1000)
+    logger.info(
+        "request_completed request_id=%s method=%s path=%s status=%s duration_ms=%s",
+        request_id, request.method, request.url.path, response.status_code, duration_ms,
+    )
+    response.headers["X-Request-ID"] = request_id
+    return response
 
 
 @app.get("/api/health")
