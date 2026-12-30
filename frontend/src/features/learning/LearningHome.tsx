@@ -20,7 +20,7 @@ const choices = [
   { id: "later", text: "I like coffee.", meaning: "我喜欢咖啡。" },
 ];
 
-export default function LearningHome({ learnerName, protagonist, practicePartner }: LearningHomeProps) {
+export default function LearningHome({ learnerName, practicePartner }: LearningHomeProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [activeWord, setActiveWord] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
