@@ -100,7 +100,8 @@ def test_diagnostic_hides_answers_and_returns_initial_level():
         assessment = client.get("/api/learning/diagnostic", headers=headers)
         assert assessment.status_code == 200
         questions = assessment.json()["questions"]
-        assert len(questions) == 15\n        assert {question["skill"] for question in questions} == {"vocabulary", "grammar", "listening", "speaking", "reading", "writing", "pronunciation"}
+        assert len(questions) == 15
+        assert {question["skill"] for question in questions} == {"vocabulary", "grammar", "listening", "speaking", "reading", "writing", "pronunciation"}
         assert all("answer" not in question for question in questions)
         answers = {question["id"]: (question["options"][0]["id"] if question.get("options") else "I'd like a hot coffee, please.") for question in questions}
         answers.update({"grammar-01": "b", "grammar-02": "b", "vocab-02": "b", "grammar-03": "b"})
