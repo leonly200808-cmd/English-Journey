@@ -49,6 +49,7 @@
 - Draft PR #3：`feature/seven-skill-diagnostic`，把起点筛查扩展到七项能力，并为听力材料提供浏览器语音播放控件；口语题测交流表达选择；发音题只测辨音/重音意识，不冒充真实语音准确度。增加 `test_diagnostic.py`，更新认证集成测试，旧版本结果不会被当作新诊断完成，并确保发音掌握度继续显示待语音评估。
 - Draft PR #4：`test/user-data-isolation`，新增双用户 API 回归测试，验证学习证据、查词复习队列、诊断结果和每日目标偏好不会跨账号泄露。
 - Draft PR #5：`feature/campus-scenario-library`，新增社团招新与实习咨询两个剑桥校园情境，各含六段对话与六项任务，加入 Venus/Clara cameo、批准头像和四角色通用对话渲染，并扩充离线英式音标词典。五个情境总估算 88 分钟，但尚未证明实际能持续学习 60 分钟。\n- Draft PR #6：`feature/permanent-protagonist-onboarding`（以 PR #5 分支为基础），实现登录后的首次真实性别选择、独立二次确认、服务端永久锁定、账号隔离；男性路线由 Leon 主角/Emma 同学，女性路线由 Emma 主角/Leon 同学，并在女性路线中交换对话发言角色与相关称呼。增加 API 与女性路线场景回归测试。正式开屏动画及“我的”菜单重播仍待批准动画资产和播放器，界面明确不播放假动画。
+- Draft PR #7：`fix/adaptive-plan-evidence-integrity`（以 PR #6 为基础），修正自适应计划将发音跟读完成误当成准确率的问题；只用可评分技能证据参与优先级，忽略未知技能/非布尔评分记录，并按最近 30 条有效记录计算；增加四项回归测试。PR #7 目前静态检查和变更审阅完成，自动化执行仍受 Actions runner 阻塞。
 - TTS Lab PR #1 已扩展到四位角色的候选声音描述，但仍须用户在 M4 本机试听确认，不得将候选提示词视为正式音色。
 - PR #3、#4 当前均未合并。GitHub Actions run `52803059825` 的 backend/frontend jobs 均未获得 runner（runner 字段空、steps 空），CI 仍是外部执行阻塞；尚不能声称代码测试通过。
 
