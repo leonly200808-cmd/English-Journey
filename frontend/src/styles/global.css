@@ -56,3 +56,18 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .managed-account { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(63, 82, 91, 0.12); }
 .managed-account span { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 .account-form select { width: 100%; min-height: 46px; border: 1px solid rgba(63, 82, 91, 0.2); border-radius: 12px; padding: 0 12px; background: white; color: inherit; font: inherit; }
+
+
+/* First-launch character preference and profile settings */
+.character-onboarding { margin-top: clamp(28px, 7vh, 72px); }
+.character-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 30px 0 18px; }
+.character-choice-card { min-height: 230px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px; border: 1px solid #dcd7ca; border-radius: 20px; color: #314b5d; background: rgba(255,255,255,.82); text-align: left; cursor: pointer; transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+.character-choice-card:hover, .character-choice-card:focus-visible { border-color: #9b895f; box-shadow: 0 8px 24px rgba(49,75,93,.09); transform: translateY(-2px); outline: none; }
+.character-choice-card:disabled { opacity: .6; cursor: wait; }
+.character-choice-card strong { color: #29465c; font-size: 30px; letter-spacing: -.03em; }
+.choice-kicker { color: #a27a3e; font-size: 12px; font-weight: 700; }
+.choice-teacher { color: #687782; font-size: 13px; }
+.choice-action { margin-top: auto; padding-top: 12px; color: #355b75; font-size: 13px; font-weight: 700; }
+.character-setting-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.selected-choice { border-color: #9a8657; color: #755b2f; background: #f7f1e4; }
+@media (max-width: 520px) { .character-choice-grid { grid-template-columns: 1fr; } .character-choice-card { min-height: 190px; } }
