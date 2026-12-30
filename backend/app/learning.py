@@ -112,6 +112,7 @@ SCENARIOS: list[dict[str, Any]] = [
             {"id":"library-02-rule","kind":"single_choice","skill":"reading","prompt":"Books can be borrowed for two weeks. What does this mean?","instruction_zh":"理解图书馆规则：书可以借多久？","options":[{"id":"a","text":"Two days"},{"id":"b","text":"Two weeks"},{"id":"c","text":"Two months"}],"answer":"b","feedback_zh":"“for two weeks” 表示借阅期限为两周。"},
             {"id":"library-03-quiet","kind":"single_choice","skill":"vocabulary","prompt":"Please keep your voice _____ in the library.","instruction_zh":"图书馆需要保持安静，选择合适的词。","options":[{"id":"a","text":"quiet"},{"id":"b","text":"hungry"},{"id":"c","text":"expensive"}],"answer":"a","feedback_zh":"quiet 是“安静的”，常用于提醒大家保持安静。"},
             {"id":"library-04-plan","kind":"single_choice","skill":"grammar","prompt":"Emma usually _____ in the library after class.","instruction_zh":"usually 表示通常发生的习惯，选择正确形式。","options":[{"id":"a","text":"study"},{"id":"b","text":"studies"},{"id":"c","text":"studying"}],"answer":"b","feedback_zh":"主语 Emma 是第三人称单数，一般现在时动词通常加 -s。"}
+            {"id":"library-05-writing","kind":"short_text","skill":"writing","prompt":"Tell the librarian: 我想借这本书。","instruction_zh":"试着用英文写出这句话。可以使用 I'd like to... 这个礼貌句型。","accepted_answers":["I'd like to borrow this book, please.","I would like to borrow this book, please."],"answer":"I'd like to borrow this book, please.","feedback_zh":"“I'd like to borrow this book, please.” 意思是“我想借这本书”，是礼貌、自然的表达。"},
         ]
     },
     {
@@ -135,7 +136,7 @@ def public_scenario(scenario: dict[str, Any]) -> dict[str, Any]:
     return {
         **{key: value for key, value in scenario.items() if key != "tasks"},
         "tasks": [
-            {key: value for key, value in task.items() if key not in {"answer", "feedback_zh"}}
+            {key: value for key, value in task.items() if key not in {"answer", "feedback_zh", "accepted_answers"}}
             for task in scenario["tasks"]
         ],
     }
@@ -148,6 +149,17 @@ def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
     task = next((item for item in scenario["tasks"] if item["id"] == task_id), None)
     if task is None:
         raise KeyError("任务不存在")
+    if task["kind"] == "short_text":
+        normalized = " ".join(answer.casefold().strip().split())
+        accepted = {" ".join(value.casefold().strip().split()) for value in task.get("accepted_answers", [task["answer"]])}
+        if not normalized or len(normalized) > 300:
+            raise ValueError("请输入不超过300个字符的英文表达")
+        correct = normalized in accepted
+        return {
+            "correct": correct,
+            "correct_option_id": "written-response" if correct else "",
+            "feedback_zh": task["feedback_zh"] if correct else "先检查句型和关键词，再试一次。参考句型：I'd like to…",
+        }
     option_ids = {option["id"] for option in task["options"]}
     if answer not in option_ids:
         raise ValueError("请选择有效答案")
