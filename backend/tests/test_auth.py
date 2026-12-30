@@ -148,6 +148,9 @@ def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
         assert after.json()["adaptive"] is True
         assert after.json()["priority_skills"]
         assert after.json()["daily_blocks"]
+        personalized = client.get("/api/learning/scenarios/today", headers=headers)
+        assert personalized.status_code == 200
+        assert personalized.json()["tasks"][0]["skill"] == "grammar"
 
 
 def test_learning_overview_counts_unique_tasks_not_retries():
