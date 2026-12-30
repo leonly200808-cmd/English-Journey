@@ -28,6 +28,7 @@ class LoginRequest(BaseModel):
 
 
 class PasswordChangeRequest(BaseModel):
+    current_password: str | None = Field(default=None, max_length=256)
     new_password: str = Field(min_length=10, max_length=256)
 
 
@@ -154,6 +155,10 @@ def change_password(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> UserResponse:
+    if not user.must_change_password:
+        if not payload.current_password or not verify_password(payload.current_password, user.password_hash):
+            raise HTTPException(status_code=400, detail="当前密码不正确。")
+
     user.password_hash = hash_password(payload.new_password)
     user.must_change_password = False
     sessions = db.scalars(select(UserSession).where(
