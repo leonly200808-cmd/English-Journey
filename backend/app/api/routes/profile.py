@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.dependencies.auth import get_current_user
+from app.api.dependencies.auth import require_password_changed
 from app.db.session import get_db
 from app.models import LearnerProfile, User
 
@@ -55,7 +55,7 @@ def _response(user: User, profile: LearnerProfile) -> ProfileResponse:
 
 @router.get("/me", response_model=ProfileResponse)
 def get_my_profile(
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_password_changed),
     db: Session = Depends(get_db),
 ) -> ProfileResponse:
     profile = _get_or_create_profile(db, user)
@@ -66,7 +66,7 @@ def get_my_profile(
 @router.patch("/me", response_model=ProfileResponse)
 def update_my_profile(
     payload: ProfileUpdateRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_password_changed),
     db: Session = Depends(get_db),
 ) -> ProfileResponse:
     profile = _get_or_create_profile(db, user)
