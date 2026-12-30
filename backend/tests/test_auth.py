@@ -64,3 +64,28 @@ def test_logout_revokes_token():
         headers = {"Authorization": "Bearer " + token}
         assert client.post("/api/auth/logout", headers=headers).status_code == 200
         assert client.get("/api/auth/me", headers=headers).status_code == 401
+
+
+def test_learning_scenario_hides_answer_key_and_records_owner_evidence():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        scenario = client.get("/api/learning/scenarios/today", headers=headers)
+        assert scenario.status_code == 200
+        task = scenario.json()["tasks"][0]
+        assert "answer" not in task
+        assert "feedback_zh" not in task
+        submitted = client.post(
+            "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
+            json={"answer": "a"}, headers=headers,
+        )
+        assert submitted.status_code == 200
+        assert submitted.json()["correct"] is True
+        overview = client.get("/api/learning/overview", headers=headers)
+        assert overview.json()["completed_tasks"] >= 1
+        assert overview.json()["correct_tasks"] >= 1
+
+
+def test_learning_api_requires_authentication():
+    with TestClient(app) as client:
+        assert client.get("/api/learning/scenarios/today").status_code == 401
