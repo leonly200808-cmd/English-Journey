@@ -167,6 +167,20 @@ export default function App() {
     );
   }
 
+  function speakEnglish(text: string) {
+    if (!("speechSynthesis" in window)) {
+      setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-GB";
+    utterance.rate = 0.82;
+    utterance.pitch = 1;
+    utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
+    window.speechSynthesis.speak(utterance);
+  }
+
   function startLesson() {
     setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setLessonError("");
   }
@@ -237,12 +251,12 @@ export default function App() {
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE COLLEGE CAFÉ</span><span>下午 · 阳光明媚</span></div>
-        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText("Would you like to sit by the window?", "Emma 邀请你选择座位。")}</p><small>你想坐在窗边吗？</small></div></div></div>
-        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText("I'd like to practise English with you.", "Leon 表达自己想和 Emma 一起练习英语。")}</p><small>我想和你一起练习英语。</small></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+        <div className="dialogue-row emma-row"><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText("Would you like to sit by the window?", "Emma 邀请你选择座位。")}</p><small>你想坐在窗边吗？</small><button className="text-button" onClick={() => speakEnglish("Would you like to sit by the window?")}>▶ 听 Emma 说</button></div></div></div>
+        <div className="dialogue-row leon-row"><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText("I'd like to practise English with you.", "Leon 表达自己想和 Emma 一起练习英语。")}</p><small>我想和你一起练习英语。</small><button className="text-button" onClick={() => speakEnglish("I'd like to practise English with you.")}>▶ 听句子</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
       </section>
       <section className="task-card">
         {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button></div>
-          <h2>{renderWordText(task.prompt, task.instruction_zh)}</h2><p className="task-chinese">{task.instruction_zh}</p>
+          <h2>{renderWordText(task.prompt, task.instruction_zh)}</h2><p className="task-chinese">{task.instruction_zh}</p>{task.skill === "listening" && <button className="text-button" onClick={() => speakEnglish((task as Task & {audio_text?:string}).audio_text || task.prompt)}>▶ 听一听</button>}
           {showHint && <div className="hint-panel">先读懂情境，再选择你在真实交流中会说的表达。</div>}
           <div className="answer-list">{task.options.map((option, index) => <button key={option.id} className={"answer-option" + (selected === option.id ? " selected" : "") + (submission && option.id === submission.correct_option_id ? " answer-correct" : "") + (submission && selected === option.id && !isCorrect ? " answer-wrong" : "")} onClick={() => !submission && setSelected(option.id)} disabled={Boolean(submission) || submitting}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>{submission && option.id === submission.correct_option_id && <span className="answer-mark">✓</span>}</button>)}</div>
           {submission && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")}><strong>{isCorrect ? "回答正确，做得好！" : "这次还差一点，我们一起记住正确表达。"}</strong><p>{submission.feedback_zh}</p></div>}
