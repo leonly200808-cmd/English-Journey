@@ -274,7 +274,9 @@ def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None =
     tasks = list(scenario["tasks"])
     if focus:
         tasks.sort(key=lambda task: task["skill"] != focus)
-    return learning.public_scenario({**scenario, "tasks": tasks})
+    identity = storage.get_user_identity(user["id"])
+    protagonist = identity["protagonist"] if identity else "leon"
+    return learning.public_scenario({**scenario, "tasks": tasks}, protagonist=protagonist)
 
 
 @app.post("/api/learning/scenarios/{scenario_id}/tasks/{task_id}/submit")
@@ -294,6 +296,9 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         "skill": next(task["skill"] for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id),
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
+    identity = storage.get_user_identity(user["id"])
+    if identity and identity["protagonist"] == "emma":
+        result["feedback_zh"] = learning.swap_character_names(result["feedback_zh"])
     return {**result, "evidence_id": record["id"]}
 
 
