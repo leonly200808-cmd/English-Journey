@@ -20,7 +20,7 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - Login, logout, secure password hashing, and server-managed sessions.
 - Leon is the reserved highest-privilege administrator, provisioned only by a one-time local script.
 - Learner profile is created automatically with each registration. Profile read/update APIs are scoped to the authenticated user; client-supplied owner IDs are never trusted.
-- During first account setup, the learner chooses male or female once. This selection represents the learner's gender and permanently determines the story protagonist and English teacher: male → Leon protagonist + Emma teacher; female → Emma protagonist + Leon teacher.
+- During first account setup, the learner chooses male or female once. This selection represents the learner's gender and permanently determines the story protagonist and peer practice companion: male → Leon protagonist + Emma classmate practice partner; female → Emma protagonist + Leon classmate practice partner. Leon and Emma are fellow students at the school, never teachers or tutors.
 - The learner must confirm the irreversible choice before saving. Each account can make this choice only once; it cannot be edited, reset, or switched by the learner or an administrator. The backend enforces this rule.
 - Administrator APIs also require completed first-run setup: the initial password must be changed and the permanent gender/story identity must be saved. The profile endpoint remains available after password change so the learner can make that one-time choice; other protected product capabilities must use the completed-onboarding guard.
 - Registration, login, and logout.
@@ -35,12 +35,12 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 ## First-launch character choice and opening sequence
 - The same opening animation has two entry points: it plays automatically immediately after the learner confirms and saves the one-time gender/story identity choice during first-run setup; an already-onboarded learner can replay it at any time from the "我的" menu using the "开屏动画" entry.
 - First-run order: explain the irreversible choice and obtain confirmation → save gender/story identity → play the matching protagonist version of the opening animation → automatically transition to Home when playback ends.
-- Manual replay uses the already-saved identity, never asks for gender again, never changes the protagonist/teacher binding, and automatically transitions to Home when playback ends.
+- Manual replay uses the already-saved identity, never asks for gender again, never changes the protagonist/companion binding, and automatically transitions to Home when playback ends.
 - After registration and login, but before the opening animation or entry into the main app, present a clear male/female choice.
-- This choice represents the learner's gender and permanently binds the story protagonist and teacher. It is not a separate character preference.
-- If the learner chooses the male-character experience: Leon is the protagonist of the opening animation, discovering the ink-wash painting hanging on the Chinese totem at Tiananmen; Emma becomes the default English teacher inside the app.
-- If the learner chooses the female-character experience: Emma is the protagonist of the opening animation, discovering the same ink-wash painting hanging on the Chinese totem at Tiananmen; Leon becomes the default English teacher inside the app.
-- The protagonist and teacher are intentionally complementary: male-character choice means Leon protagonist + Emma teacher; female-character choice means Emma protagonist + Leon teacher.
+- This choice represents the learner's gender and permanently binds the story protagonist and peer practice companion. It is not a separate character preference.
+- If the learner chooses the male-character experience: Leon is the protagonist of the opening animation, discovering the ink-wash painting hanging on the Chinese totem at Tiananmen; Emma is Leon's fellow student and English practice partner inside the school story.
+- If the learner chooses the female-character experience: Emma is the protagonist of the opening animation, discovering the same ink-wash painting hanging on the Chinese totem at Tiananmen; Leon is Emma's fellow student and English practice partner inside the school story.
+- The protagonist and peer practice companion are intentionally complementary: male-character choice means Leon protagonist + Emma classmate practice partner; female-character choice means Emma protagonist + Leon classmate practice partner.
 - Persist the choice in the learner's profile. It is immutable after confirmation, is never asked again, and has no change/switch entry anywhere in the product.
 - Keep both characters' established visual identities consistent with the approved master key visual. Do not generate substitute character designs or search for replacement character imagery. Only use or derive assets from the user's approved master KV when authorized.
 - The two opening variants share the same scene, visual language, painting, and sequence structure; only the protagonist-specific performance and character presence change.
@@ -77,7 +77,14 @@ Importing legacy EnglishQuest code/data, paid cloud AI as a default dependency, 
 
 ## Opening animation implementation scaffold
 - A reusable full-viewport video player is available at `frontend/src/components/OpeningAnimationPlayer.tsx`. It uses a portrait-first, edge-to-edge viewport with `object-fit: cover`, inline playback, and the media `ended` event as the only completion signal. It never advances by an arbitrary timer.
-- Gender-to-character mapping is centralized in `frontend/src/features/openingAnimation.ts`: male → Leon protagonist / Emma teacher; female → Emma protagonist / Leon teacher.
+- Gender-to-character and peer-practice-partner mapping is centralized in `frontend/src/features/openingAnimation.ts`: male → Leon protagonist / Emma classmate practice partner; female → Emma protagonist / Leon classmate practice partner.
 - The two video and poster asset paths are intentionally unset until the six approved vertical storyboard frames are finalized and assembled into real animation media. The player displays an honest unavailable state when no media exists; it does not fake playback or auto-complete.
 - The player scaffold is not yet wired to first-run or replay navigation. Wire both entry points only after approved media is present: save identity → play matching variant → Home; My → replay saved variant → Home. Replay must not request or mutate identity.
 - Required visual asset format: six matching full-bleed portrait 9:16 shots, consistent character designs and Cambridge watercolor visual language, with no cinematic letterbox bars or black borders.
+
+
+## Story relationship clarification
+- Leon and Emma are classmates at the school in the story world. Neither character is a teacher, tutor, or instructor.
+- The character who is not the protagonist acts as a friendly peer practice partner, helping the protagonist improve English through shared school life, conversation, and practice.
+- Male account: Leon crosses into the story as protagonist; Emma is his classmate and English practice partner. Female account: Emma is protagonist; Leon is her classmate and English practice partner.
+- Their relationship is reciprocal and equal-status: classmates and companions, not teacher/student.
