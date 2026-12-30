@@ -22,7 +22,7 @@ QUESTIONS: list[dict[str, Any]] = [
 ]
 
 def public_assessment() -> dict[str, Any]:
-    return {"id":"initial-placement-01","title":"英语起点诊断","description":"覆盖词汇、语法、听力、口语交流选择、阅读、写作和发音辨识的起点筛查。发音题只评估辨音与重音意识，不等同于真实口语发音评分；结果会结合后续练习持续修正。","estimated_minutes":15,"questions":[{key:value for key,value in question.items() if key not in {"answer", "accepted_answers"}} for question in QUESTIONS]}
+    return {"id":"initial-placement-01","title":"英语起点诊断","description":"覆盖词汇、语法、听力、口语交流表达选择、阅读、写作和发音辨识的起点筛查。口语题评估表达选择，不等同于自由口语录音评分；发音题只评估辨音与重音意识，不等同于真实发音评分。结果会结合后续练习持续修正。","estimated_minutes":15,"questions":[{key:value for key,value in question.items() if key not in {"answer", "accepted_answers"}} for question in QUESTIONS]}
 
 def evaluate(answers: dict[str, str]) -> dict[str, Any]:
     if set(answers) != {question["id"] for question in QUESTIONS}:
