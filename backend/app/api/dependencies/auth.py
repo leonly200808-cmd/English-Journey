@@ -38,13 +38,22 @@ def get_current_user(
     return user
 
 
-def require_admin(user: User = Depends(get_current_user)) -> User:
+def require_password_changed(user: User = Depends(get_current_user)) -> User:
+    if user.must_change_password:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="请先修改初始密码后再使用此功能。",
+        )
+    return user
+
+
+def require_admin(user: User = Depends(require_password_changed)) -> User:
     if user.role not in {"super_admin", "admin"}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有管理员可以执行此操作。")
     return user
 
 
-def require_super_admin(user: User = Depends(get_current_user)) -> User:
+def require_super_admin(user: User = Depends(require_password_changed)) -> User:
     if user.role != "super_admin" or user.username.casefold() != "leon":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有 Leon 最高权限管理员可以执行此操作。")
     return user
