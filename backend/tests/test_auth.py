@@ -186,3 +186,26 @@ def test_vocabulary_lookup_is_recorded_and_enters_review_queue():
 def test_vocabulary_lookup_requires_authentication():
     with TestClient(app) as client:
         assert client.post("/api/learning/words/lookup", json={"word": "window"}).status_code == 401
+
+
+def test_daily_scenarios_rotate_after_completion():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        first = client.get("/api/learning/scenarios/today", headers=headers).json()
+        assert first["id"] == "cambridge-cafe-01"
+        for task in first["tasks"]:
+            response = client.post(
+                f"/api/learning/scenarios/{first['id']}/tasks/{task['id']}/submit",
+                json={"answer": "a"},
+                headers=headers,
+            )
+            assert response.status_code == 200
+        second = client.get("/api/learning/scenarios/today", headers=headers).json()
+        assert second["id"] == "cambridge-library-01"
+        assert any(task["skill"] == "listening" for task in client.get("/api/learning/scenarios/today", headers=headers).json()["tasks"])
+
+
+def test_default_json_store_path_is_independent_of_working_directory():
+    from app import storage as storage_module
+    assert storage_module.store_path().endswith("backend/data/users.json")
