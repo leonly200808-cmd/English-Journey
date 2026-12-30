@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import LearningHome from "./features/learning/LearningHome";
 import HomePage from "./features/home/HomePage";
 import GrowthPage from "./features/growth/GrowthPage";
+import { NAVIGATION_ITEMS, type NavigationTab } from "./app/navigation";
 
 
 type Account = {
@@ -27,14 +28,13 @@ type ResetResult = {
   revoked_sessions: number;
 };
 
-const destinations = ["首页", "学习", "成长", "我的"];
 
 export default function App() {
   const previewMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get("preview") === "learning";
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<LearnerProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("首页");
+  const [activeTab, setActiveTab] = useState<NavigationTab>("首页");
   const [loading, setLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
@@ -511,14 +511,14 @@ export default function App() {
       </main>
 
       <nav className="bottom-nav" aria-label="主导航">
-        {destinations.map((destination) => (
+        {NAVIGATION_ITEMS.map((destination) => (
           <button
-            className={activeTab === destination ? "nav-item nav-item-active" : "nav-item"}
-            aria-current={activeTab === destination ? "page" : undefined}
-            onClick={() => { setActiveTab(destination); setError(""); setNotice(""); setTemporaryPassword(""); }}
-            key={destination}
+            className={activeTab === destination.id ? "nav-item nav-item-active" : "nav-item"}
+            aria-current={activeTab === destination.id ? "page" : undefined}
+            onClick={() => { setActiveTab(destination.id); setError(""); setNotice(""); setTemporaryPassword(""); }}
+            key={destination.id}
           >
-            {destination}
+            {destination.label}
           </button>
         ))}
       </nav>
