@@ -325,7 +325,7 @@ def test_change_password_revokes_all_existing_sessions():
         headers = {"Authorization": "Bearer " + token}
         changed = client.post(
             "/api/auth/change-password",
-            json={"current_password": "TestPass123!", "new_password": "ChangedPass123!"},
+            json={"current_password": "InitialPass123!", "new_password": "ChangedPass123!"},
             headers=headers,
         )
         assert changed.status_code == 200
