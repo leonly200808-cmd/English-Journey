@@ -12,7 +12,7 @@ SCENARIOS: list[dict[str, Any]] = [
         "id": "cambridge-cafe-01",
         "title": "在剑桥咖啡馆",
         "summary": "和同学一起点单、选择座位并进行礼貌交流。",
-        "estimated_minutes": 10,
+        "estimated_minutes": 18,
         "skills": ["listening", "speaking", "vocabulary", "grammar"],
         "tasks": [
             {
@@ -56,6 +56,48 @@ SCENARIOS: list[dict[str, Any]] = [
                 ],
                 "answer": "a",
                 "feedback_zh": "“a glass of water” 意思是“一杯水”。"
+            }
+            {
+                "id": "cafe-04-extra",
+                "kind": "single_choice",
+                "skill": "speaking",
+                "prompt": "Emma asks: “Would you like anything else?”",
+                "instruction_zh": "你已经点好咖啡，不需要其他东西。选择自然的回答。",
+                "options": [
+                    {"id": "a", "text": "No, that's all, thank you."},
+                    {"id": "b", "text": "No, I am all."},
+                    {"id": "c", "text": "Yesterday, please."}
+                ],
+                "answer": "a",
+                "feedback_zh": "“No, that's all, thank you.” 意思是“不用了，就这些，谢谢”。"
+            },
+            {
+                "id": "cafe-05-grammar",
+                "kind": "single_choice",
+                "skill": "grammar",
+                "prompt": "There _____ two people waiting outside.",
+                "instruction_zh": "two people 是复数，选择正确的 be 动词。",
+                "options": [
+                    {"id": "a", "text": "is"},
+                    {"id": "b", "text": "are"},
+                    {"id": "c", "text": "am"}
+                ],
+                "answer": "b",
+                "feedback_zh": "There are 用于引出复数的人或物；There is 用于单数。"
+            },
+            {
+                "id": "cafe-06-payment",
+                "kind": "single_choice",
+                "skill": "speaking",
+                "prompt": "You want to pay by card. What can you say?",
+                "instruction_zh": "你想用银行卡付款，选择礼貌、自然的问法。",
+                "options": [
+                    {"id": "a", "text": "Can I pay by card, please?"},
+                    {"id": "b", "text": "I card money."},
+                    {"id": "c", "text": "Where is my coffee yesterday?"}
+                ],
+                "answer": "a",
+                "feedback_zh": "“Can I pay by card, please?” 是询问能否刷卡的自然表达。"
             }
         ]
     }
