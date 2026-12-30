@@ -429,4 +429,10 @@ def test_story_identity_requires_authentication_and_is_permanent_and_account_sco
         other_saved = client.put("/api/profile/identity", json={"gender": "female", "confirmed": True}, headers=other_headers)
         assert other_saved.status_code == 200
         assert other_saved.json()["protagonist"] == "emma"
+        female_scenario = client.get("/api/learning/scenarios/today", headers=other_headers)
+        assert female_scenario.status_code == 200
+        assert female_scenario.json()["dialogues"][0][0]["speaker"] == "leon"
+        assert female_scenario.json()["dialogues"][0][1]["speaker"] == "emma"
+        payment_prompt = next(task["prompt"] for task in female_scenario.json()["tasks"] if task["id"] == "cafe-04-extra")
+        assert "Leon asks" in payment_prompt
         assert client.get("/api/profile/identity", headers=leon_headers).json()["protagonist"] == "leon"
