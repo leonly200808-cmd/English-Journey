@@ -32,9 +32,23 @@ if [[ ! -d ".venv" ]]; then
   python3 -m venv .venv
 fi
 
-echo "正在检查试音室组件……"
+echo "正在安装/检查试音室组件……"
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
+
+if command -v brew >/dev/null 2>&1; then
+  if ! command -v espeak-ng >/dev/null 2>&1; then
+    echo "正在安装 Kokoro 发音组件 espeak-ng……"
+    brew install espeak-ng
+  fi
+else
+  echo "提示：没有检测到 Homebrew。若 Kokoro 报告缺少 espeak-ng，需要先安装该系统组件。"
+fi
+
+if ! .venv/bin/python -c "import spacy; spacy.util.get_package_path('en_core_web_sm')" >/dev/null 2>&1; then
+  echo "正在准备英语发音辅助数据……"
+  .venv/bin/python -m spacy download en_core_web_sm
+fi
 
 echo ""
 echo "正在启动试音室。首次生成时会下载声音模型，请耐心等待。"
