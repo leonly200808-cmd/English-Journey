@@ -1,2 +1,3 @@
-mlx-audio
+mlx-audio[tts]
+spacy>=3.8,<4
 streamlit
