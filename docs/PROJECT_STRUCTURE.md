@@ -3,7 +3,7 @@
 The repository is divided by responsibility. Runtime data is separate from source code.
 
 ## Root
-- `backend/`: Python API and domain services.
+- `backend/`: Python API, domain services, persistence, and tests.
 - `frontend/`: browser client and UI.
 - `data/`: local runtime data only; private contents are ignored by Git.
 - `docs/`: product, architecture, privacy, UI, and development decisions.
@@ -12,22 +12,25 @@ The repository is divided by responsibility. Runtime data is separate from sourc
 ## Backend
 - `app/api/`: HTTP routes and API composition.
 - `app/core/`: configuration, security, and shared infrastructure policy.
-- `app/db/`: database engine, sessions, and migrations.
-- `app/models/`: persistence models.
-- `app/schemas/`: validated request and response shapes.
-- `app/repositories/`: database queries and persistence operations.
-- `app/services/`: application use cases.
-- `app/learning/`: assessment, learner evidence, and review logic.
+- `app/db/`: database engine, sessions, metadata, and migrations.
+- `app/models/`: account, profile, session, learning-plan, assessment, evidence, and word-review persistence models.
+- `app/schemas/`: validated API input/output contracts.
+- `app/repositories/`: owner-scoped database queries.
+- `app/services/`: application use cases and transaction boundaries.
+- `app/learning/`: deterministic learning taxonomy and future assessment/review rules.
 - `app/ai/`: optional model-provider interfaces and adapters.
 - `app/voice/`: speech provider interfaces and adapters.
-- `tests/`: automated backend tests.
+- `tests/`: API, authorization, ownership, model, and migration behavior tests.
 
 ## Frontend
-- `src/app/`: application entry and top-level composition.
-- `src/components/`: reusable interface components.
-- `src/features/`: feature-owned pages, components, and state.
-- `src/services/`: API client and transport concerns.
-- `src/styles/`: design tokens and global styles.
+- `src/app/`: application bootstrap, route composition, and global providers.
+- `src/components/`: reusable UI primitives.
+- `src/features/auth/`: authentication flows.
+- `src/features/learning/`: learner home, scenario learning, typed learning contracts, and feature API adapter.
+- `src/features/growth/`: learning history and progress views.
+- `src/features/profile/`: profile and settings.
+- `src/services/`: shared typed API transport.
+- `src/styles/`: design tokens, typography, responsive layout, and interaction states.
 - `public/assets/`: approved static brand assets.
 
 ## Runtime data
@@ -36,4 +39,4 @@ The repository is divided by responsibility. Runtime data is separate from sourc
 - `data/uploads/`: learner uploads.
 - `data/backups/`: local backups.
 
-Never commit real user data, audio, uploads, backups, or credentials.
+Never commit real user data, audio, uploads, backups, or credentials. Empty feature folders are intentional extension points, not claims that those user-facing features are finished.
