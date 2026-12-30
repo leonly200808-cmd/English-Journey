@@ -34,7 +34,7 @@ def register_and_login(client, username):
     assert logged_in.status_code == 200
 
 
-def test_profile_is_private_and_character_preference_is_independent_of_gender():
+def test_gender_choice_permanently_determines_story_protagonist_and_teacher():
     engine = setup_database()
     client = client_for(engine)
     try:
@@ -42,23 +42,48 @@ def test_profile_is_private_and_character_preference_is_independent_of_gender():
         initial = client.get("/api/profile/me")
         assert initial.status_code == 200
         assert initial.json()["gender"] is None
-        assert initial.json()["experience_character"] is None
         assert initial.json()["protagonist"] is None
+        assert initial.json()["teacher"] is None
+        assert "experience_character" not in initial.json()
 
-        updated = client.patch("/api/profile/me", json={
-            "display_name": "My Display Name",
-            "experience_character": "male",
-        })
-        assert updated.status_code == 200
-        assert updated.json()["display_name"] == "My Display Name"
-        assert updated.json()["gender"] is None
-        assert updated.json()["experience_character"] == "male"
-        assert updated.json()["protagonist"] == "Leon"
-        assert updated.json()["teacher"] == "Emma"
+        selected = client.patch("/api/profile/me", json={"gender": "male"})
+        assert selected.status_code == 200
+        assert selected.json()["gender"] == "male"
+        assert selected.json()["protagonist"] == "Leon"
+        assert selected.json()["teacher"] == "Emma"
 
-        switched = client.patch("/api/profile/me", json={"experience_character": "female"})
-        assert switched.json()["protagonist"] == "Emma"
-        assert switched.json()["teacher"] == "Leon"
+        changed = client.patch("/api/profile/me", json={"gender": "female"})
+        assert changed.status_code == 409
+        repeated = client.patch("/api/profile/me", json={"gender": "male"})
+        assert repeated.status_code == 409
+        cleared = client.patch("/api/profile/me", json={"gender": None})
+        assert cleared.status_code == 422
+
+        # Legacy preference payloads are ignored and cannot switch the saved story identity.
+        legacy_switch = client.patch("/api/profile/me", json={"experience_character": "female"})
+        assert legacy_switch.status_code == 200
+        assert legacy_switch.json()["gender"] == "male"
+        assert legacy_switch.json()["protagonist"] == "Leon"
+        assert legacy_switch.json()["teacher"] == "Emma"
+
+        saved = client.get("/api/profile/me")
+        assert saved.json()["gender"] == "male"
+        assert saved.json()["protagonist"] == "Leon"
+        assert saved.json()["teacher"] == "Emma"
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def test_female_selection_maps_to_emma_protagonist_and_leon_teacher():
+    engine = setup_database()
+    client = client_for(engine)
+    try:
+        register_and_login(client, "female_learner")
+        selected = client.patch("/api/profile/me", json={"gender": "female"})
+        assert selected.status_code == 200
+        assert selected.json()["protagonist"] == "Emma"
+        assert selected.json()["teacher"] == "Leon"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
@@ -80,7 +105,6 @@ def test_profile_update_ignores_client_supplied_owner_id():
         response = client.patch("/api/profile/me", json={
             "user_id": second_id,
             "display_name": "Changed First",
-            "experience_character": "female",
         })
         assert response.status_code == 200
         assert response.json()["display_name"] == "Changed First"
@@ -102,32 +126,6 @@ def test_profile_endpoints_require_login():
     try:
         assert client.get("/api/profile/me").status_code == 401
         assert client.patch("/api/profile/me", json={"display_name": "No"}).status_code == 401
-    finally:
-        app.dependency_overrides.clear()
-        engine.dispose()
-
-
-def test_gender_can_only_be_selected_once():
-    engine = setup_database()
-    client = client_for(engine)
-    try:
-        register_and_login(client, "gender_once")
-        first_choice = client.patch("/api/profile/me", json={"gender": "female"})
-        assert first_choice.status_code == 200
-        assert first_choice.json()["gender"] == "female"
-
-        changed_choice = client.patch("/api/profile/me", json={"gender": "male"})
-        assert changed_choice.status_code == 409
-        assert "只能选择一次" in changed_choice.json()["detail"]
-
-        repeated_choice = client.patch("/api/profile/me", json={"gender": "female"})
-        assert repeated_choice.status_code == 409
-
-        cleared_choice = client.patch("/api/profile/me", json={"gender": None})
-        assert cleared_choice.status_code == 409 or cleared_choice.status_code == 422
-
-        profile = client.get("/api/profile/me")
-        assert profile.json()["gender"] == "female"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
