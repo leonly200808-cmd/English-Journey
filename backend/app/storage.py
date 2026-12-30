@@ -20,7 +20,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": []}
 
 
 def _read() -> dict[str, Any]:
@@ -36,6 +36,7 @@ def _read() -> dict[str, Any]:
     data.setdefault("learning_evidence", [])
     data.setdefault("diagnostic_results", [])
     data.setdefault("vocabulary_lookups", [])
+    data.setdefault("user_preferences", [])
     return data
 
 
@@ -218,3 +219,23 @@ def list_vocabulary_lookups(user_id: int) -> list[dict[str, Any]]:
     with _LOCK:
         data = _read()
         return [dict(item) for item in data["vocabulary_lookups"] if item["user_id"] == user_id]
+
+
+
+def get_user_preferences(user_id: int) -> dict[str, Any]:
+    with _LOCK:
+        data = _read()
+        item = next((entry for entry in data["user_preferences"] if entry["user_id"] == user_id), None)
+        return dict(item) if item else {"user_id": user_id, "daily_goal_minutes": 60}
+
+
+def update_user_preferences(user_id: int, **changes: Any) -> dict[str, Any]:
+    with _LOCK:
+        data = _read()
+        item = next((entry for entry in data["user_preferences"] if entry["user_id"] == user_id), None)
+        if item is None:
+            item = {"user_id": user_id, "daily_goal_minutes": 60}
+            data["user_preferences"].append(item)
+        item.update(changes)
+        _write(data)
+        return dict(item)
