@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from app.api.dependencies.auth import require_password_changed
 from app.db.session import get_db
 from app.models import LearningEvidence, User, WordReviewItem
-from app.repositories.learning import get_overview
 from app.schemas.learning import (
     EvidenceCreate,
     EvidenceRead,
