@@ -403,7 +403,7 @@ export default function App() {
         <button className="text-button" onClick={() => void handleLogout()}>退出</button>
       </header>
 
-      <main className="welcome">
+      <main className={activeTab === "我的" ? "welcome" : "app-main"}>
         {activeTab === "我的" ? (
           <>
             <p className="eyebrow">MY ACCOUNT</p>
