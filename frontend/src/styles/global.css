@@ -117,15 +117,14 @@ h1 { max-width: 620px; margin: 18px 0; color: #263f52; font-size: clamp(30px, 6v
 .learning-greeting h1 { margin:8px 0 6px; font-size:clamp(24px,5vw,34px); line-height:1.2; }
 .learning-greeting p { margin:0; color:#71808a; font-size:13px; }
 .journey-day { flex:none; margin-top:8px; padding:8px 12px; border-radius:999px; background:#f2ead9; color:#80663d; font-size:11px; }
-.story-scene { overflow:hidden; border-radius:26px; background:linear-gradient(145deg,#e4f0f0 0%,#f7f0dc 55%,#d7e8e4 100%); box-shadow:0 12px 34px rgba(50,75,87,.09); }
-.story-scene-art { position:relative; min-height:clamp(190px,48vw,310px); overflow:hidden; }
-.scene-sun { position:absolute; width:100px; height:100px; top:26px; right:13%; border-radius:50%; background:rgba(255,255,255,.58); box-shadow:0 0 50px rgba(255,255,255,.4); }
-.scene-college-shape { position:absolute; left:12%; right:12%; bottom:0; height:54%; border-radius:48% 48% 0 0; background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(117,157,161,.18)); clip-path:polygon(0 35%,12% 35%,12% 20%,20% 20%,20% 35%,31% 35%,31% 0,38% 0,38% 35%,52% 35%,52% 14%,60% 14%,60% 35%,74% 35%,74% 8%,82% 8%,82% 35%,100% 35%,100% 100%,0 100%); }
-.scene-art-note { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:9px 13px; border:1px dashed rgba(70,104,116,.35); border-radius:12px; color:#627d86; background:rgba(255,255,255,.5); font-size:11px; white-space:nowrap; }
+.story-scene { overflow:hidden; border:1px solid rgba(201,211,205,.72); border-radius:26px; background:#edf1e9; box-shadow:0 8px 24px rgba(50,75,87,.055); }
+.story-scene-art { position:relative; min-height:clamp(170px,40vw,260px); overflow:hidden; background:linear-gradient(180deg,rgba(237,243,238,.34),rgba(235,240,231,.58)),radial-gradient(ellipse at 78% 22%,rgba(255,255,255,.72) 0 8%,transparent 30%),linear-gradient(164deg,#e6eee9 0%,#e9eee5 48%,#e4ebe5 100%); }
+.story-scene-art:before { content:""; position:absolute; left:8%; right:8%; bottom:0; height:48%; opacity:.42; background:linear-gradient(180deg,rgba(183,199,187,.35),rgba(183,199,187,.12)); clip-path:polygon(0 40%,12% 40%,12% 24%,20% 24%,20% 40%,32% 40%,32% 8%,40% 8%,40% 40%,55% 40%,55% 18%,63% 18%,63% 40%,77% 40%,77% 0,84% 0,84% 40%,100% 40%,100% 100%,0 100%); }
+.story-scene-art:after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(245,247,241,.18),transparent 45%,rgba(245,247,241,.2)); pointer-events:none; }
 .scene-caption { display:flex; justify-content:space-between; gap:12px; padding:13px 17px; color:#496678; background:rgba(255,255,255,.55); font-size:11px; }
 .conversation-card { position:relative; margin:18px 0 22px; padding:16px; border:1px solid #e9e1d3; border-radius:24px; background:rgba(255,255,255,.82); box-shadow:0 8px 24px rgba(51,73,82,.05); }
 .conversation-heading { display:flex; align-items:center; gap:10px; margin-bottom:13px; }
-.partner-avatar { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; color:#fff; background:#7895a0; font-family:Georgia,serif; font-size:20px; }
+.partner-presence { width:9px; height:9px; flex:none; margin:0 5px 0 2px; border-radius:50%; background:#b58b4d; box-shadow:0 0 0 5px #f5efe3; }
 .conversation-heading strong,.conversation-heading small { display:block; }
 .conversation-heading strong { font-size:13px; }
 .conversation-heading small { margin-top:3px; color:#89949a; font-size:10px; }
