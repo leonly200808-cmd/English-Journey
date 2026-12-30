@@ -105,3 +105,29 @@ def test_profile_endpoints_require_login():
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def test_gender_can_only_be_selected_once():
+    engine = setup_database()
+    client = client_for(engine)
+    try:
+        register_and_login(client, "gender_once")
+        first_choice = client.patch("/api/profile/me", json={"gender": "female"})
+        assert first_choice.status_code == 200
+        assert first_choice.json()["gender"] == "female"
+
+        changed_choice = client.patch("/api/profile/me", json={"gender": "male"})
+        assert changed_choice.status_code == 409
+        assert "只能选择一次" in changed_choice.json()["detail"]
+
+        repeated_choice = client.patch("/api/profile/me", json={"gender": "female"})
+        assert repeated_choice.status_code == 409
+
+        cleared_choice = client.patch("/api/profile/me", json={"gender": None})
+        assert cleared_choice.status_code == 409 or cleared_choice.status_code == 422
+
+        profile = client.get("/api/profile/me")
+        assert profile.json()["gender"] == "female"
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
