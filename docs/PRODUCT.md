@@ -33,6 +33,9 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - No real learner data or secrets in Git.
 
 ## First-launch character choice and opening sequence
+- The same opening animation has two entry points: it plays automatically immediately after the learner confirms and saves the one-time gender/story identity choice during first-run setup; an already-onboarded learner can replay it at any time from the "我的" menu using the "开屏动画" entry.
+- First-run order: explain the irreversible choice and obtain confirmation → save gender/story identity → play the matching protagonist version of the opening animation → automatically transition to Home when playback ends.
+- Manual replay uses the already-saved identity, never asks for gender again, never changes the protagonist/teacher binding, and automatically transitions to Home when playback ends.
 - After registration and login, but before the opening animation or entry into the main app, present a clear male/female choice.
 - This choice represents the learner's gender and permanently binds the story protagonist and teacher. It is not a separate character preference.
 - If the learner chooses the male-character experience: Leon is the protagonist of the opening animation, discovering the ink-wash painting hanging on the Chinese totem at Tiananmen; Emma becomes the default English teacher inside the app.
@@ -42,6 +45,7 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - Keep both characters' established visual identities consistent with the approved master key visual. Do not generate substitute character designs or search for replacement character imagery. Only use or derive assets from the user's approved master KV when authorized.
 - The two opening variants share the same scene, visual language, painting, and sequence structure; only the protagonist-specific performance and character presence change.
 - Until the opening animation is implemented, the onboarding choice and role mapping must still be represented in application state and tests; do not show a misleading or unrelated animation.
+- Do not claim either animation entry point is complete until real approved animation assets are integrated. Do not generate substitute character or animation artwork without explicit user authorization.
 
 ## Learning experience
 - Initial placement uses multiple task types, not only multiple-choice questions.
