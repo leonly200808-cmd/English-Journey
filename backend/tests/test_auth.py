@@ -151,9 +151,10 @@ def test_learning_overview_counts_unique_tasks_not_retries():
     with TestClient(app) as client:
         login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
-        endpoint = "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit"
-        for answer in ("b", "a"):
+        before = client.get("/api/learning/overview", headers=headers).json()
+        endpoint = "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-05-grammar/submit"
+        for answer in ("a", "b"):
             assert client.post(endpoint, json={"answer": answer}, headers=headers).status_code == 200
         overview = client.get("/api/learning/overview", headers=headers).json()
-        assert overview["completed_tasks"] == 1
-        assert overview["total_attempts"] == 2
+        assert overview["completed_tasks"] - before["completed_tasks"] == 1
+        assert overview["total_attempts"] - before["total_attempts"] == 2
