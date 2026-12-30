@@ -45,6 +45,7 @@ export default function App() {
   const [createRole, setCreateRole] = useState<"learner" | "admin">("learner");
   const [newPassword, setNewPassword] = useState("");
   const [profileName, setProfileName] = useState("");
+  const [selectedGender, setSelectedGender] = useState<"male" | "female" | null>(null);
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -251,9 +252,12 @@ export default function App() {
     }
   }
 
-  async function handleSelectGender(choice: "male" | "female") {
-    const label = choice === "male" ? "男" : "女";
-    const story = choice === "male" ? "Leon 将成为故事主角，Emma 是他的同学和英语陪练伙伴" : "Emma 将成为故事主角，Leon 是她的同学和英语陪练伙伴";
+  async function handleConfirmGender() {
+    if (!selectedGender) return;
+    const label = selectedGender === "male" ? "男" : "女";
+    const story = selectedGender === "male"
+      ? "Leon 将成为故事主角，Emma 是他的同学和英语陪练伙伴"
+      : "Emma 将成为故事主角，Leon 是她的同学和英语陪练伙伴";
     if (!window.confirm(`你选择的是“${label}”。这同时代表你的真实性别，并永久决定故事体验：${story}。每个账号只能确认一次，之后不能修改。是否继续？`)) return;
     setBusy(true);
     setError("");
@@ -262,12 +266,13 @@ export default function App() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ gender: choice }),
+        body: JSON.stringify({ gender: selectedGender }),
       });
       const data = (await response.json()) as LearnerProfile & { detail?: string };
       if (!response.ok) throw new Error(data.detail ?? "保存性别失败。");
       setProfile(data);
       setProfileName(data.display_name);
+      setSelectedGender(null);
       setNotice("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "保存性别失败。");
@@ -388,22 +393,25 @@ export default function App() {
           <h1>选择你的性别与故事体验。</h1>
           <p className="intro">这个选择同时代表你的真实性别，并永久决定开场故事的主角和同学陪练伙伴。男生：Leon 是故事主角，Emma 是同学陪练伙伴；女生：Emma 是故事主角，Leon 是同学陪练伙伴。每个账号只能确认一次，确认后不可修改。</p>
           <div className="character-choice-grid gender-choice-grid">
-            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("male")}>
+            <button className={selectedGender === "male" ? "character-choice-card selected-choice" : "character-choice-card"} type="button" disabled={busy} onClick={() => setSelectedGender("male")} aria-pressed={selectedGender === "male"}>
               <span className="choice-kicker">男生</span>
               <strong>Leon</strong>
               <span>Leon 开启故事</span>
               <span className="choice-partner">你的同学与英语陪练伙伴：Emma</span>
-              <span className="choice-action">{busy ? "正在保存…" : "确认男生体验"}</span>
+              <span className="choice-action">{selectedGender === "male" ? "已选择" : "选择此体验"}</span>
             </button>
-            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("female")}>
+            <button className={selectedGender === "female" ? "character-choice-card selected-choice" : "character-choice-card"} type="button" disabled={busy} onClick={() => setSelectedGender("female")} aria-pressed={selectedGender === "female"}>
               <span className="choice-kicker">女生</span>
               <strong>Emma</strong>
               <span>Emma 开启故事</span>
               <span className="choice-partner">你的同学与英语陪练伙伴：Leon</span>
-              <span className="choice-action">{busy ? "正在保存…" : "确认女生体验"}</span>
+              <span className="choice-action">{selectedGender === "female" ? "已选择" : "选择此体验"}</span>
             </button>
           </div>
-          <p className="form-hint">选择并确认后，系统会永久保存你的真实性别与故事身份。开屏动画接入正式素材后，将自动播放对应版本并进入首页。</p>
+          <button className="primary-button gender-confirm-button" type="button" disabled={!selectedGender || busy} onClick={() => void handleConfirmGender()}>
+            {busy ? "正在保存…" : "确认并继续"}
+          </button>
+          <p className="form-hint">先选择对应选项，再点击确认。确认后无法更改；正式开屏动画素材接入后，将自动播放对应版本并进入首页。</p>
           {error && <p className="error-message" role="alert">{error}</p>}
         </main>
       </div>
