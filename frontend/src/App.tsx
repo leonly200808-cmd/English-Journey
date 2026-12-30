@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from
 
 type Tab = "home" | "learn" | "growth" | "me";
 type User = { id: number; username: string; role: string; is_active: boolean };
-type Task = { id: number; kind: string; prompt: string; chinese: string; options: string[]; answer: string; explanation: string };
+type Task = { id: string; kind: string; prompt: string; chinese: string; options: string[]; answer: string; explanation: string };
 const tasks: Task[] = [
-  { id: 1, kind: "听懂情境", prompt: "Would you like to sit by the window?", chinese: "Emma 在咖啡馆问你：你想坐在窗边吗？", options: ["Yes, that would be lovely.", "I am window.", "Yesterday I sit."], answer: "Yes, that would be lovely.", explanation: "用 “Yes, that would be lovely.” 礼貌地接受邀请，意思是“好呀，那太好了”。" },
-  { id: 2, kind: "组织表达", prompt: "把单词排成自然的句子", chinese: "表达：我想要一杯热咖啡。", options: ["I'd like a hot coffee, please.", "I like hot please coffee.", "A coffee hot I would."], answer: "I'd like a hot coffee, please.", explanation: "点单时可以说 “I'd like …, please.”，比直接说 “I want” 更自然、礼貌。" },
-  { id: 3, kind: "补全对话", prompt: "Could I have a _____ of water?", chinese: "选择合适的量词，完成 Leon 的点单。", options: ["glass", "window", "table"], answer: "glass", explanation: "“a glass of water” 是“一杯水”。glass 在这里表示玻璃杯，也可作量词。" }
+  { id: "cafe-01-choice", kind: "听懂情境", prompt: "Would you like to sit by the window?", chinese: "Emma 在咖啡馆问你：你想坐在窗边吗？", options: ["Yes, that would be lovely.", "I am window.", "Yesterday I sit."], answer: "Yes, that would be lovely.", explanation: "用 “Yes, that would be lovely.” 礼貌地接受邀请，意思是“好呀，那太好了”。" },
+  { id: "cafe-02-order", kind: "组织表达", prompt: "把单词排成自然的句子", chinese: "表达：我想要一杯热咖啡。", options: ["I'd like a hot coffee, please.", "I like hot please coffee.", "A coffee hot I would."], answer: "I'd like a hot coffee, please.", explanation: "点单时可以说 “I'd like …, please.”，比直接说 “I want” 更自然、礼貌。" },
+  { id: "cafe-03-fill", kind: "补全对话", prompt: "Could I have a _____ of water?", chinese: "选择合适的量词，完成 Leon 的点单。", options: ["glass", "window", "table"], answer: "glass", explanation: "“a glass of water” 是“一杯水”。glass 在这里表示玻璃杯，也可作量词。" }
 ];
 const words = [
   { word: "would", phonetic: "/wʊd/", meaning: "会；愿意（用于礼貌表达）" },
@@ -27,7 +27,10 @@ export default function App() {
   const [taskIndex, setTaskIndex] = useState(0);
   const [selected, setSelected] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [completed, setCompleted] = useState<number[]>([]);
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [feedbackText, setFeedbackText] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [lookup, setLookup] = useState<(typeof words)[number] | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [goalMinutes, setGoalMinutes] = useState(60);
@@ -84,10 +87,26 @@ export default function App() {
   function choose(value: string) {
     if (!submitted) setSelected(value);
   }
-  function submit() {
-    if (!selected || submitted) return;
-    setSubmitted(true);
-    if (selected === task.answer) setCompleted(current => current.includes(task.id) ? current : [...current, task.id]);
+  async function submit() {
+    if (!selected || submitted || submitting) return;
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const optionIndex = task.options.indexOf(selected);
+      const answer = String.fromCharCode(97 + optionIndex);
+      const response = await fetch("/api/learning/scenarios/cambridge-cafe-01/tasks/" + task.id + "/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ answer })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "提交失败，请稍后重试");
+      setSubmitted(true);
+      setFeedbackText(body.feedback_zh || task.explanation);
+      if (body.correct) setCompleted(current => current.includes(task.id) ? current : [...current, task.id]);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "提交失败，请稍后重试");
+    } finally { setSubmitting(false); }
   }
   function next() {
     if (taskIndex < tasks.length - 1) {
@@ -95,6 +114,8 @@ export default function App() {
       setSelected("");
       setSubmitted(false);
       setShowHint(false);
+      setFeedbackText("");
+      setSubmitError("");
     } else {
       setTab("growth");
       setTaskIndex(0);
@@ -144,8 +165,8 @@ export default function App() {
         <h2>{task.prompt}</h2><p className="task-chinese">{task.chinese}</p>
         {showHint && <div className="hint-panel">先想一想：在真实对话中，哪一种说法最自然、最礼貌？</div>}
         <div className="answer-list">{task.options.map((option, index) => <button key={option} className={"answer-option" + (selected === option ? " selected" : "") + (submitted && option === task.answer ? " answer-correct" : "") + (submitted && selected === option && !isCorrect ? " answer-wrong" : "")} onClick={() => choose(option)} disabled={submitted}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span>{submitted && option === task.answer && <span className="answer-mark">✓</span>}</button>)}</div>
-        {submitted && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")}><strong>{isCorrect ? "回答正确，做得好！" : "这次还差一点，我们记住正确表达。"}</strong><p>{task.explanation}</p></div>}
-        <button className="primary-button task-submit" onClick={submitted ? next : submit} disabled={!selected}>{submitted ? taskIndex === tasks.length - 1 ? "完成本次情境" : "继续下一步" : "确认答案"}</button>
+        {submitted && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")}><strong>{isCorrect ? "回答正确，做得好！" : "这次还差一点，我们记住正确表达。"}</strong><p>{feedbackText || task.explanation}</p></div>}
+        {submitError && <p className="auth-error" role="alert">{submitError}</p>}<button className="primary-button task-submit" onClick={submitted ? next : submit} disabled={!selected || submitting}>{submitted ? taskIndex === tasks.length - 1 ? "完成本次情境" : "继续下一步" : submitting ? "正在提交…" : "确认答案"}</button>
       </section>
       {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)}>×</button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p><span className="lookup-note">点击关闭，继续情境</span></section></div>}
     </main>}
