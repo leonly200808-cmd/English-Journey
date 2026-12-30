@@ -43,7 +43,6 @@ export default function App() {
   const [createRole, setCreateRole] = useState<"learner" | "admin">("learner");
   const [newPassword, setNewPassword] = useState("");
   const [profileName, setProfileName] = useState("");
-  const [profileGender, setProfileGender] = useState<"male" | "female" | "">("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -69,7 +68,6 @@ export default function App() {
       const data = (await response.json()) as LearnerProfile;
       setProfile(data);
       setProfileName(data.display_name);
-      setProfileGender(data.gender ?? "");
     } catch {
       setProfile(null);
       setError("个人资料暂时无法读取，请刷新页面重试。");
@@ -246,6 +244,30 @@ export default function App() {
     }
   }
 
+  async function handleSelectGender(choice: "male" | "female") {
+    const label = choice === "male" ? "男" : "女";
+    if (!window.confirm(`你选择的是“${label}”。请确认：每个账号只能选择一次性别，确认后不能修改。是否继续？`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ gender: choice }),
+      });
+      const data = (await response.json()) as LearnerProfile & { detail?: string };
+      if (!response.ok) throw new Error(data.detail ?? "保存性别失败。");
+      setProfile(data);
+      setProfileName(data.display_name);
+      setNotice("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "保存性别失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleChooseCharacter(choice: "male" | "female") {
     setBusy(true);
     setError("");
@@ -260,7 +282,6 @@ export default function App() {
       if (!response.ok) throw new Error(data.detail ?? "保存角色偏好失败。");
       setProfile(data);
       setProfileName(data.display_name);
-      setProfileGender(data.gender ?? "");
       setNotice("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "保存角色偏好失败。");
@@ -281,7 +302,6 @@ export default function App() {
         credentials: "include",
         body: JSON.stringify({
           display_name: profileName.trim(),
-          gender: profileGender || null,
         }),
       });
       const data = (await response.json()) as LearnerProfile & { detail?: string };
@@ -354,6 +374,36 @@ export default function App() {
     return <div className="app-shell"><main className="welcome"><p>{profileLoading ? "正在读取个人资料…" : error || "个人资料加载失败，请刷新页面。"}</p></main></div>;
   }
 
+  if (!profile.gender) {
+    return (
+      <div className="app-shell">
+        <header className="topbar">
+          <span className="brand-mark" aria-hidden="true">EJ</span>
+          <span className="brand-name">English Journey</span>
+          <span className="account-chip">{account.username}</span>
+        </header>
+        <main className="welcome auth-panel character-onboarding">
+          <p className="eyebrow">ACCOUNT SETUP</p>
+          <h1>请选择你的性别。</h1>
+          <p className="intro">为了完善你的个人资料，请选择真实性别。请注意：每个账号只能选择一次，确认后无法修改，也不能由本人或管理员重置。</p>
+          <div className="character-choice-grid gender-choice-grid">
+            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("male")}>
+              <span className="choice-kicker">性别选择</span>
+              <strong>男</strong>
+              <span className="choice-action">{busy ? "正在保存…" : "选择男"}</span>
+            </button>
+            <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("female")}>
+              <span className="choice-kicker">性别选择</span>
+              <strong>女</strong>
+              <span className="choice-action">{busy ? "正在保存…" : "选择女"}</span>
+            </button>
+          </div>
+          {error && <p className="error-message" role="alert">{error}</p>}
+        </main>
+      </div>
+    );
+  }
+
   if (!profile.experience_character) {
     return (
       <div className="app-shell">
@@ -414,11 +464,11 @@ export default function App() {
               <h2>个人资料</h2>
               <form className="account-form" onSubmit={handleSaveProfile}>
                 <label>显示名称<input value={profileName} maxLength={80} onChange={(event) => setProfileName(event.target.value)} required /></label>
-                <label>真实性别（选填）
-                  <select value={profileGender} onChange={(event) => setProfileGender(event.target.value as "male" | "female" | "")}>
-                    <option value="">暂不填写</option><option value="male">男</option><option value="female">女</option>
-                  </select>
-                </label>
+                <div className="profile-readonly-field">
+                  <span>真实性别</span>
+                  <strong>{profile.gender === "male" ? "男" : "女"}</strong>
+                  <small>每个账号仅可选择一次，确认后不可更改。</small>
+                </div>
                 <button className="primary-button" type="submit" disabled={busy}>保存个人资料</button>
               </form>
               <div className="admin-divider" />
