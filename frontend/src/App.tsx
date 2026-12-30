@@ -145,7 +145,7 @@ export default function App() {
   }
 
   function renderWordText(text: string, context: string) {
-    return text.split(/(\\b[A-Za-z]+(?:'[A-Za-z]+)?\\b)/g).map((part, index) =>
+    return text.split(/(\b[A-Za-z]+(?:'[A-Za-z]+)?\b)/g).map((part, index) =>
       /^[A-Za-z]/.test(part)
         ? <button type="button" className="word-inline" key={index} onClick={() => openWord(part, context)}>{part}</button>
         : part
