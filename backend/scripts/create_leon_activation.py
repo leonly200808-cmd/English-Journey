@@ -38,9 +38,9 @@ def main() -> None:
         db.add(LeonActivation(token_hash=hash_session_token(code), expires_at=expires_at))
         db.commit()
 
-    print("\\nLeon 一次性激活码（15 分钟内有效，只能使用一次）：")
+    print("\nLeon 一次性激活码（15 分钟内有效，只能使用一次）：")
     print(code)
-    print("\\n请在 iPhone 的 English Journey 登录页选择「首次激活 Leon」，输入此代码并设置你自己的新密码。")
+    print("\n请在 iPhone 的 English Journey 登录页选择「首次激活 Leon」，输入此代码并设置你自己的新密码。")
     print("不要把激活码发给任何人。")
 
 
