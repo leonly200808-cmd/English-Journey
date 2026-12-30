@@ -16,7 +16,7 @@
 ## Local run workflow
 Backend is started from the `backend/` directory with Uvicorn. Frontend is started from `frontend/` with Vite. The Vite development server proxies `/api` requests to the backend on port 8000. See the individual backend and frontend READMEs for setup details.
 
-The owner account is the reserved username `Leon`. The initial password is entered locally during the bootstrap step and is stored only as an Argon2 hash in the local JSON file. No password is committed to GitHub.
+The owner account is the reserved username `Leon`. On first launch, open the app in Safari on the Mac running the server. The first-run screen creates the owner account only from a localhost request; the password is stored only as an Argon2 hash in the local JSON file. The default initial password agreed for Leon is `1234567890`. No plaintext password is committed to GitHub.
 
 ## Quality gates
 - Backend: pytest from `backend/`.
