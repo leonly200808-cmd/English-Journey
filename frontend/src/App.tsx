@@ -52,7 +52,6 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const isLeonLogin = authMode === "login" && username.trim().toLowerCase() === "leon";
 
   async function loadAccount() {
     try {
@@ -107,9 +106,7 @@ export default function App() {
         credentials: "include",
         body: JSON.stringify(isRegistering
           ? { username: username.trim(), password, email: email.trim() || null }
-          : username.trim().toLowerCase() === "leon"
-            ? { username: username.trim() }
-            : { username: username.trim(), password }),
+          : { username: username.trim(), password }),
       });
       const data = (await response.json()) as Account & { detail?: string };
       if (!response.ok) throw new Error(data.detail ?? (isRegistering ? "注册失败。" : "登录失败，请检查账号和密码。"));
@@ -355,8 +352,6 @@ export default function App() {
                 <label>密码<input type="password" minLength={10} maxLength={256} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
                 <p className="form-hint">密码至少 10 位。用户名只能使用英文字母、数字、下划线或连字符。</p>
               </>
-            ) : isLeonLogin ? (
-              <p className="form-hint">Leon 管理员账号无需输入密码，输入用户名后直接登录。</p>
             ) : (
               <label>密码<input type="password" maxLength={256} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
             )}
