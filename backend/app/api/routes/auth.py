@@ -9,7 +9,7 @@ from app.api.dependencies.auth import get_current_user
 from app.core.config import get_settings
 from app.core.security import create_session_token, hash_password, hash_session_token, verify_password
 from app.db.session import get_db
-from app.models import LearnerProfile, User, UserSession
+from app.models import LearnerProfile, LeonActivation, User, UserSession
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 SESSION_COOKIE = "ej_session"
@@ -28,6 +28,11 @@ class LoginRequest(BaseModel):
 
 
 class PasswordChangeRequest(BaseModel):
+    new_password: str = Field(min_length=10, max_length=256)
+
+
+class LeonActivationRequest(BaseModel):
+    activation_code: str = Field(min_length=20, max_length=128)
     new_password: str = Field(min_length=10, max_length=256)
 
 
@@ -75,6 +80,72 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserRes
         username=user.username,
         is_admin=False,
         role="learner",
+        must_change_password=False,
+    )
+
+
+@router.post("/activate-leon", response_model=UserResponse)
+def activate_leon(
+    payload: LeonActivationRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    """Set the owner's password using a short-lived code issued on the Mac itself."""
+    now = datetime.now(timezone.utc)
+    code_hash = hash_session_token(payload.activation_code.strip())
+    activation = db.scalar(
+        select(LeonActivation).where(
+            LeonActivation.token_hash == code_hash,
+            LeonActivation.used_at.is_(None),
+        )
+    )
+    if activation is None:
+        raise HTTPException(status_code=401, detail="激活码无效或已经使用，请在 Mac 上重新生成。")
+
+    expires_at = activation.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= now:
+        activation.used_at = now
+        db.commit()
+        raise HTTPException(status_code=401, detail="激活码已过期，请在 Mac 上重新生成。")
+
+    owner = db.scalar(select(User).where(func.lower(User.username) == "leon"))
+    if owner is None or owner.role != "super_admin" or not owner.is_active:
+        raise HTTPException(status_code=409, detail="Leon 最高管理员账号不存在或不可用，无法激活。")
+
+    activation.used_at = now
+    owner.password_hash = hash_password(payload.new_password)
+    owner.must_change_password = False
+    active_sessions = db.scalars(
+        select(UserSession).where(
+            UserSession.user_id == owner.id,
+            UserSession.revoked_at.is_(None),
+        )
+    ).all()
+    for old_session in active_sessions:
+        old_session.revoked_at = now
+
+    token = create_session_token()
+    db.add(UserSession(
+        user_id=owner.id,
+        token_hash=hash_session_token(token),
+        expires_at=now + SESSION_LIFETIME,
+    ))
+    db.commit()
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        httponly=True,
+        secure=get_settings().app_env.lower() not in {"development", "test"},
+        samesite="lax",
+        max_age=int(SESSION_LIFETIME.total_seconds()),
+        path="/",
+    )
+    return UserResponse(
+        username=owner.username,
+        is_admin=owner.is_admin,
+        role=owner.role,
         must_change_password=False,
     )
 
