@@ -127,3 +127,33 @@ def test_diagnostic_requires_all_answers():
 def test_diagnostic_requires_authentication():
     with TestClient(app) as client:
         assert client.get("/api/learning/diagnostic").status_code == 401
+
+
+def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        before = client.get("/api/learning/plan", headers=headers)
+        assert before.status_code == 200
+        assert before.json()["has_diagnostic"] is False
+        assessment = client.get("/api/learning/diagnostic", headers=headers).json()
+        answers = {question["id"]: question["options"][0]["id"] for question in assessment["questions"]}
+        answers.update({"grammar-01": "b", "grammar-02": "b", "vocab-02": "b", "grammar-03": "b"})
+        assert client.post("/api/learning/diagnostic/submit", json=answers, headers=headers).status_code == 200
+        after = client.get("/api/learning/plan", headers=headers)
+        assert after.json()["has_diagnostic"] is True
+        assert after.json()["estimated_level"] in {"A1", "A2", "B1", "B2"}
+        assert after.json()["daily_goal_minutes"] == 60
+        assert sum(item["minutes"] for item in after.json()["daily_structure"]) == 60
+
+
+def test_learning_overview_counts_unique_tasks_not_retries():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        endpoint = "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit"
+        for answer in ("b", "a"):
+            assert client.post(endpoint, json={"answer": answer}, headers=headers).status_code == 200
+        overview = client.get("/api/learning/overview", headers=headers).json()
+        assert overview["completed_tasks"] == 1
+        assert overview["total_attempts"] == 2
