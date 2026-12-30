@@ -14,6 +14,80 @@ SCENARIOS: list[dict[str, Any]] = [
         "summary": "和同学一起点单、选择座位并进行礼貌交流。",
         "estimated_minutes": 18,
         "skills": ["listening", "speaking", "vocabulary", "grammar"],
+        "dialogues": [
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "Would you like to sit by the window?",
+                                      "translation_zh": "你想坐在窗边吗？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "Yes, that would be lovely.",
+                                      "translation_zh": "好啊，那太好了。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "What would you like to drink?",
+                                      "translation_zh": "你想喝点什么？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "I'd like a hot coffee, please.",
+                                      "translation_zh": "我想要一杯热咖啡，谢谢。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "Would you like a glass of water as well?",
+                                      "translation_zh": "你还想要一杯水吗？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "Yes, please. Thank you.",
+                                      "translation_zh": "好的，谢谢。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "Would you like anything else?",
+                                      "translation_zh": "你还需要别的吗？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "No, that's all, thank you.",
+                                      "translation_zh": "不用了，就这些，谢谢。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "There are two people waiting outside.",
+                                      "translation_zh": "外面有两个人在等候。"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "Let's finish our coffee first.",
+                                      "translation_zh": "我们先把咖啡喝完吧。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "How would you like to pay?",
+                                      "translation_zh": "你想用什么方式付款？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "Can I pay by card, please?",
+                                      "translation_zh": "我可以刷卡付款吗？"
+                            }
+                  ]
+        ],
         "tasks": [
             {
                 "id": "cafe-01-choice",
@@ -107,6 +181,68 @@ SCENARIOS: list[dict[str, Any]] = [
         "summary": "和同学寻找书籍、询问借阅规则，并安静地讨论学习安排。",
         "estimated_minutes": 16,
         "skills": ["reading", "speaking", "vocabulary", "grammar"],
+        "dialogues": [
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "Excuse me, where can I find the history books?",
+                                      "translation_zh": "请问，历史类书籍在哪里？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "Could you tell me where the history section is?",
+                                      "translation_zh": "你能告诉我历史书区在哪里吗？"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "Books can be borrowed for two weeks.",
+                                      "translation_zh": "书籍可以借阅两周。"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "That's great. I have enough time to read this one.",
+                                      "translation_zh": "太好了，我有足够的时间读完这本书。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "We need to keep our voices quiet in here.",
+                                      "translation_zh": "我们在这里要保持安静。"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "Of course. I'll speak softly.",
+                                      "translation_zh": "当然，我会轻声说话。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "I usually study here after class.",
+                                      "translation_zh": "我通常下课后在这里学习。"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "I'd like to borrow this book, please.",
+                                      "translation_zh": "我想借这本书，谢谢。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "What would you like to do with this book?",
+                                      "translation_zh": "你想怎么处理这本书？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "I would like to borrow it, please.",
+                                      "translation_zh": "我想借阅它，谢谢。"
+                            }
+                  ]
+        ],
         "tasks": [
             {"id":"library-01-find","kind":"single_choice","skill":"speaking","prompt":"You cannot find the history section. What should you ask?","instruction_zh":"你找不到历史书区，怎样礼貌地向图书管理员询问？","options":[{"id":"a","text":"Could you tell me where the history section is?"},{"id":"b","text":"I history where."},{"id":"c","text":"Give history now."}],"answer":"a","feedback_zh":"“Could you tell me where … is?” 是礼貌询问地点的自然表达。"},
             {"id":"library-02-rule","kind":"single_choice","skill":"reading","prompt":"Books can be borrowed for two weeks. What does this mean?","instruction_zh":"理解图书馆规则：书可以借多久？","options":[{"id":"a","text":"Two days"},{"id":"b","text":"Two weeks"},{"id":"c","text":"Two months"}],"answer":"b","feedback_zh":"“for two weeks” 表示借阅期限为两周。"},
@@ -121,6 +257,56 @@ SCENARIOS: list[dict[str, Any]] = [
         "summary": "和 Emma 一起确认站台、发车时间，并处理简单的出行问题。",
         "estimated_minutes": 18,
         "skills": ["listening", "speaking", "reading", "vocabulary", "grammar"],
+        "dialogues": [
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "Our train is leaving soon. Do you know the platform?",
+                                      "translation_zh": "我们的火车快要出发了。你知道在哪个站台吗？"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "Which platform does the train leave from?",
+                                      "translation_zh": "火车从哪个站台出发？"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "Please listen to the station announcement.",
+                                      "translation_zh": "请听一下车站广播。"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "The train leaves at quarter past nine.",
+                                      "translation_zh": "火车九点一刻发车。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "This is a return ticket, so you can travel there and back.",
+                                      "translation_zh": "这是往返票，你可以去程和返程都乘坐。"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "That's exactly what I need.",
+                                      "translation_zh": "这正是我需要的。"
+                            }
+                  ],
+                  [
+                            {
+                                      "speaker": "emma",
+                                      "text": "The train is delayed by twenty minutes.",
+                                      "translation_zh": "火车晚点二十分钟。"
+                            },
+                            {
+                                      "speaker": "leon",
+                                      "text": "So we'll leave twenty minutes later?",
+                                      "translation_zh": "所以我们会晚二十分钟出发吗？"
+                            }
+                  ]
+        ],
         "tasks": [
             {"id":"station-01-platform","kind":"single_choice","skill":"speaking","prompt":"You need the platform number. What should you ask?","instruction_zh":"你想知道火车在哪个站台出发，选择自然的问法。","options":[{"id":"a","text":"Which platform does the train leave from?"},{"id":"b","text":"Where train yesterday?"},{"id":"c","text":"I platform number."}],"answer":"a","feedback_zh":"“Which platform …?” 可以用来询问站台。"},
             {"id":"station-02-time","kind":"single_choice","skill":"listening","prompt":"The announcement says: “The train leaves at quarter past nine.” What time is it?","instruction_zh":"先点击“听一听”听清句子，再选择发车时间。","audio_text":"The train leaves at quarter past nine.","options":[{"id":"a","text":"9:15"},{"id":"b","text":"9:45"},{"id":"c","text":"9:05"}],"answer":"a","feedback_zh":"quarter past nine 是九点一刻，也就是 9:15。"},
