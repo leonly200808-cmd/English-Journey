@@ -20,7 +20,8 @@ English Journey helps Chinese-speaking beginners build practical, lasting Englis
 - Login, logout, secure password hashing, and server-managed sessions.
 - Leon is the reserved highest-privilege administrator, provisioned only by a one-time local script.
 - Learner profile is created automatically with each registration. Profile read/update APIs are scoped to the authenticated user; client-supplied owner IDs are never trusted.
-- Story-character preference is stored separately from optional real-world gender. Male-character choice maps Leon protagonist + Emma teacher; female-character choice maps Emma protagonist + Leon teacher.
+- Real-world gender is selected once during first account setup after registration/login. The user must confirm the warning before saving; each account can select it only once, and it cannot be edited or reset afterward. The backend enforces this rule.
+- Story-character preference is separate from real-world gender and remains changeable in settings. Male-character choice maps Leon protagonist + Emma teacher; female-character choice maps Emma protagonist + Leon teacher.
 - Registration, login, and logout.
 - Secure password hashing; never store plaintext passwords.
 - Server-managed sessions with secure cookie settings.
