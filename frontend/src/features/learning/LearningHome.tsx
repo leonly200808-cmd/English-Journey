@@ -40,7 +40,7 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
   const words = ["Hi", "Is", "this", "seat", "free"];
 
   return (
-    <main className="learning-home">
+    <div className="learning-home">
       <header className="learning-greeting">
         <div>
           <span className="learning-eyebrow">A DAY AT CAMBRIDGE</span>
@@ -104,6 +104,6 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
         )}
         {showNext && <div className="next-dialogue"><strong>{practicePartner}:</strong> Thanks! What are you having today? <button type="button" onClick={() => speak("Thanks! What are you having today?")}>♫ 听一听</button></div>}
       </section>
-    </main>
+    </div>
   );
 }
