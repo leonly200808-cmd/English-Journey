@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -35,8 +36,8 @@ def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
     client_host = request.client.host if request.client else ""
     host_header = request.headers.get("host", "").split(":")[0].strip("[]").casefold()
     origin = request.headers.get("origin")
-    origin_host = Request({"type": "http", "headers": [(b"origin", origin.encode())]}).headers.get("origin") if origin else None
-    origin_is_local = not origin_host or origin_host.casefold() in {"http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8000", "http://127.0.0.1:8000"}
+    origin_host = urlsplit(origin).hostname.casefold() if origin else None
+    origin_is_local = not origin_host or origin_host in {"localhost", "127.0.0.1", "::1"}
     if client_host not in {"127.0.0.1", "::1"} or host_header not in {"localhost", "127.0.0.1"} or not origin_is_local:
         raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
     if payload.password != payload.confirmation:
