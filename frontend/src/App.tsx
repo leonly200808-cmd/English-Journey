@@ -1,6 +1,7 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 
 type Tab = "home" | "learn" | "growth" | "me";
+type User = { id: number; username: string; role: string; is_active: boolean };
 type Task = { id: number; kind: string; prompt: string; chinese: string; options: string[]; answer: string; explanation: string };
 const tasks: Task[] = [
   { id: 1, kind: "听懂情境", prompt: "Would you like to sit by the window?", chinese: "Emma 在咖啡馆问你：你想坐在窗边吗？", options: ["Yes, that would be lovely.", "I am window.", "Yesterday I sit."], answer: "Yes, that would be lovely.", explanation: "用 “Yes, that would be lovely.” 礼貌地接受邀请，意思是“好呀，那太好了”。" },
@@ -15,6 +16,13 @@ const words = [
 ];
 
 export default function App() {
+  const [token, setToken] = useState(() => localStorage.getItem("ej_token") || "");
+  const [user, setUser] = useState<User | null>(null);
+  const [loginName, setLoginName] = useState("Leon");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(Boolean(token));
   const [tab, setTab] = useState<Tab>("home");
   const [taskIndex, setTaskIndex] = useState(0);
   const [selected, setSelected] = useState("");
@@ -23,6 +31,52 @@ export default function App() {
   const [lookup, setLookup] = useState<(typeof words)[number] | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [goalMinutes, setGoalMinutes] = useState(60);
+  useEffect(() => {
+    if (!token) { setUser(null); setCheckingSession(false); return; }
+    let active = true;
+    setCheckingSession(true);
+    fetch("/api/auth/me", { headers: { Authorization: "Bearer " + token } })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.detail || "登录状态已失效");
+        return body as User;
+      })
+      .then(account => { if (active) setUser(account); })
+      .catch(() => {
+        if (active) { localStorage.removeItem("ej_token"); setToken(""); setUser(null); }
+      })
+      .finally(() => { if (active) setCheckingSession(false); });
+    return () => { active = false; };
+  }, [token]);
+
+  async function handleLogin(event: FormEvent) {
+    event.preventDefault(); setAuthLoading(true); setAuthError("");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: loginName.trim(), password: loginPassword })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "用户名或密码不正确");
+      localStorage.setItem("ej_token", body.access_token);
+      setToken(body.access_token); setUser(body.user); setLoginPassword("");
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "登录失败，请稍后重试");
+    } finally { setAuthLoading(false); }
+  }
+
+  async function handleLogout() {
+    try { await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }); } catch { /* local token is still cleared */ }
+    localStorage.removeItem("ej_token"); setToken(""); setUser(null); setTab("home");
+  }
+
+  if (checkingSession) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在恢复登录状态…</p></section></main>;
+  if (!user) return <main className="auth-screen"><section className="auth-card">
+    <div className="brand-mark">EJ</div><p className="eyebrow">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
+    <form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form>
+    {authError && <p className="auth-error" role="alert">{authError}</p>}
+  </section></main>;
+
   const task = tasks[taskIndex];
   const progress = useMemo(() => Math.round((completed.length / tasks.length) * 100), [completed.length]);
   const isCorrect = submitted && selected === task.answer;
@@ -98,7 +152,7 @@ export default function App() {
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1><section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>咖啡馆情境</strong><p>已完成 {completed.length} / {tasks.length} 个任务</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section><p className="muted-note">当前显示本次体验的练习结果。完整学习历史与跨设备同步将在后续功能阶段接入。</p><button className="primary-button" onClick={startLesson}>继续练习</button></main>}
 
-    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>Leon</strong><span>English Journey 学习者</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => setGoalMinutes(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">故事主角身份、账号设置和开屏动画入口将在对应功能开发阶段接入。</p></main>}
+    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => setGoalMinutes(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">故事主角身份、账号设置和开屏动画入口将在对应功能开发阶段接入。</p><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
     <nav className="bottom-nav" aria-label="主导航">
       <button className={tab === "home" ? "active" : ""} onClick={() => setTab("home")}><span>⌂</span><small>首页</small></button>
