@@ -9,6 +9,7 @@ from . import learning
 from . import diagnostic
 from . import learning_plan
 from . import vocabulary
+from . import skill_practice
 from .dependencies import current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
 from .security import hash_password, verify_password
@@ -135,6 +136,11 @@ class DailyGoalInput(BaseModel):
     daily_goal_minutes: int = Field(ge=15, le=180)
 
 
+class SkillPracticeSubmission(BaseModel):
+    item_id: str = Field(min_length=1, max_length=80)
+    answer: str = Field(min_length=1, max_length=500)
+
+
 @app.post("/api/learning/words/lookup")
 def lookup_vocabulary(payload: VocabularyLookupInput, user=Depends(current_user)):
     try:
@@ -242,6 +248,56 @@ def learning_overview(user=Depends(current_user)):
         "total_attempts": len(evidence),
         "evidence": evidence,
     }
+
+
+@app.get("/api/learning/skills")
+def get_skill_progress(user=Depends(current_user)):
+    diagnostic_result = storage.latest_diagnostic_result(user["id"])
+    evidence = storage.list_learning_evidence(user["id"])
+    skills = [
+        skill_practice.skill_snapshot(skill, diagnostic_result, evidence)
+        for skill in skill_practice.SKILLS
+    ]
+    return {
+        "skills": skills,
+        "note_zh": "七项能力分别评估；证据不足时显示待评估，不会用单一总等级代替。",
+    }
+
+
+@app.get("/api/learning/practice/{skill}")
+def get_focused_practice(skill: str, user=Depends(current_user)):
+    if skill not in skill_practice.SKILLS:
+        raise HTTPException(status_code=404, detail="不支持的专项能力")
+    diagnostic_result = storage.latest_diagnostic_result(user["id"])
+    evidence = storage.list_learning_evidence(user["id"])
+    snapshot = skill_practice.skill_snapshot(skill, diagnostic_result, evidence)
+    return skill_practice.build_practice(skill, snapshot, evidence)
+
+
+@app.post("/api/learning/practice/{skill}/submit")
+def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=Depends(current_user)):
+    try:
+        result = skill_practice.evaluate(skill, payload.item_id, payload.answer)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc).strip("'"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    record = storage.append_learning_evidence({
+        "user_id": user["id"],
+        "scenario_id": f"focused-{skill}",
+        "task_id": payload.item_id,
+        "answer": payload.answer,
+        "correct": result["correct"],
+        "skill": skill,
+        "source": "focused_practice",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    diagnostic_result = storage.latest_diagnostic_result(user["id"])
+    updated_evidence = storage.list_learning_evidence(user["id"])
+    result["evidence_id"] = record["id"]
+    result["mastery"] = skill_practice.skill_snapshot(skill, diagnostic_result, updated_evidence)
+    result["next_step_zh"] = "回到一个新的故事情境，看看能否自然使用刚练习的内容。"
+    return result
 
 
 @app.get("/api/profile/preferences")
