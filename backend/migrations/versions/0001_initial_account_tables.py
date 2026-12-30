@@ -15,13 +15,17 @@ def upgrade() -> None:
     op.create_table(
         "users",
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("email", sa.String(length=320), nullable=False),
+        sa.Column("username", sa.String(length=32), nullable=False),
+        sa.Column("email", sa.String(length=320), nullable=True),
         sa.Column("password_hash", sa.String(length=255), nullable=False),
-        sa.Column("is_active", sa.Boolean(), nullable=False),
+        sa.Column("is_admin", sa.Boolean(), server_default=sa.false(), nullable=False),
+        sa.Column("must_change_password", sa.Boolean(), server_default=sa.false(), nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.PrimaryKeyConstraint("id", name="pk_users"),
     )
+    op.create_index("ix_users_username", "users", ["username"], unique=True)
     op.create_index("ix_users_email", "users", ["email"], unique=True)
 
     op.create_table(
@@ -60,4 +64,5 @@ def downgrade() -> None:
     op.drop_index("ix_learner_profiles_user_id", table_name="learner_profiles")
     op.drop_table("learner_profiles")
     op.drop_index("ix_users_email", table_name="users")
+    op.drop_index("ix_users_username", table_name="users")
     op.drop_table("users")
