@@ -62,21 +62,29 @@ export default function LearningHome({ learnerName, practicePartner }: LearningH
         <span className="journey-day">校园日常</span>
       </header>
 
-      <section className="story-scene" aria-label="剑桥校园故事场景">
-        <div className="story-scene-art" role="img" aria-label="剑桥校园咖啡馆场景背景；等待接入已批准的主KV衍生素材" />
-        <div className="scene-caption">
+      <section className="campus-stage" aria-label="剑桥校园故事场景">
+        <div className="campus-backdrop" aria-hidden="true" />
+        <div className="campus-stage-topline">
           <span>场景 01 · 校园咖啡馆</span>
           <span>和同学自然地聊起来</span>
         </div>
-      </section>
-
-      <section className="conversation-card" aria-label="同学对话">
-        <div className="conversation-heading">
-          <span className="partner-presence" aria-hidden="true" />
-          <div><strong>{practicePartner}</strong><small>你的同学 · 英语陪练伙伴</small></div>
-          <button className="round-audio-button" type="button" aria-label="播放英文对话" onClick={() => speak(line)}>♫</button>
+        <div className="campus-character-row" aria-label="Leon 和 Emma 正在校园里交谈">
+          <div className={practicePartner === "Leon" ? "campus-character campus-character-speaking" : "campus-character"}>
+            <img src="/assets/leon-avatar.jpg" alt="Leon" />
+            <span>Leon</span>
+          </div>
+          <div className={practicePartner === "Emma" ? "campus-character campus-character-speaking" : "campus-character"}>
+            <img src="/assets/emma-avatar.jpg" alt="Emma" />
+            <span>Emma</span>
+          </div>
         </div>
-        <div className="speech-bubble">
+        <section className="conversation-card" aria-label="同学对话">
+          <div className="conversation-heading">
+            <img className="speaker-avatar" src={practicePartner === "Emma" ? "/assets/emma-avatar.jpg" : "/assets/leon-avatar.jpg"} alt={practicePartner} />
+            <div><strong>{practicePartner}</strong><small>你的同学</small></div>
+            <button className="round-audio-button" type="button" aria-label="播放英文对话" onClick={() => speak(line)}>♫</button>
+          </div>
+          <div className="speech-bubble">
           <p className="speech-english">{line}</p>
           <p className="speech-chinese">嗨！这个座位有人吗？</p>
           <div className="word-tokens" aria-label="点击单词查看意思和发音">
@@ -101,6 +109,7 @@ export default function LearningHome({ learnerName, practicePartner }: LearningH
             </div>
           )}
         </div>
+      </section>
       </section>
 
       <section className="practice-panel">
