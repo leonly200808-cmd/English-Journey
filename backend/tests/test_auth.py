@@ -100,13 +100,13 @@ def test_diagnostic_hides_answers_and_returns_initial_level():
         assessment = client.get("/api/learning/diagnostic", headers=headers)
         assert assessment.status_code == 200
         questions = assessment.json()["questions"]
-        assert len(questions) == 8
+        assert len(questions) == 9
         assert all("answer" not in question for question in questions)
-        answers = {question["id"]: question["options"][0]["id"] for question in questions}
+        answers = {question["id"]: (question["options"][0]["id"] if question.get("options") else "I'd like a hot coffee, please.") for question in questions}
         answers.update({"grammar-01": "b", "grammar-02": "b", "vocab-02": "b", "grammar-03": "b"})
         result = client.post("/api/learning/diagnostic/submit", json=answers, headers=headers)
         assert result.status_code == 200
-        assert result.json()["total"] == 8
+        assert result.json()["total"] == 9
         assert result.json()["estimated_level"] in {"A1", "A2", "B1", "B2"}
         saved = client.get("/api/learning/diagnostic/result", headers=headers)
         assert saved.json()["score"] == result.json()["score"]
@@ -139,7 +139,7 @@ def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
         before = client.get("/api/learning/plan", headers=headers)
         assert before.status_code == 200
         assessment = client.get("/api/learning/diagnostic", headers=headers).json()
-        answers = {question["id"]: question["options"][0]["id"] for question in assessment["questions"]}
+        answers = {question["id"]: (question["options"][0]["id"] if question.get("options") else "I'd like a hot coffee, please.") for question in assessment["questions"]}
         answers.update({"grammar-01": "a", "grammar-02": "a", "vocab-02": "b", "grammar-03": "a"})
         assert client.post("/api/learning/diagnostic/submit", json=answers, headers=headers).status_code == 200
         after = client.get("/api/learning/plan", headers=headers)
@@ -293,3 +293,14 @@ def test_first_run_owner_setup_rejects_network_clients(tmp_path, monkeypatch):
             remote_request,
         )
     assert error.value.status_code == 403
+
+
+def test_diagnostic_includes_private_scored_writing_task():
+    from app import diagnostic as diagnostic_module
+    public = diagnostic_module.public_assessment()
+    writing = next(item for item in public["questions"] if item["id"] == "writing-01")
+    assert writing["kind"] == "short_text"
+    assert "accepted_answers" not in writing
+    answers = {item["id"]: (item["options"][0]["id"] if item.get("options") else "I'd like a hot coffee, please.") for item in public["questions"]}
+    result = diagnostic_module.evaluate(answers)
+    assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
