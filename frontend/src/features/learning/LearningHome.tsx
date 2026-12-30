@@ -51,11 +51,7 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
       </header>
 
       <section className="story-scene" aria-label="剑桥校园故事场景">
-        <div className="story-scene-art" role="img" aria-label={`${protagonist}与${practicePartner}的主KV人物插画预留区域`}>
-          <div className="scene-sun" />
-          <div className="scene-college-shape" />
-          <div className="scene-art-note">正式人物画面接入位</div>
-        </div>
+        <div className="story-scene-art" role="img" aria-label="剑桥校园咖啡馆场景背景；等待接入已批准的主KV衍生素材" />
         <div className="scene-caption">
           <span>场景 01 · 校园咖啡馆</span>
           <span>和同学自然地聊起来</span>
@@ -64,7 +60,7 @@ export default function LearningHome({ learnerName, protagonist, practicePartner
 
       <section className="conversation-card" aria-label="同学对话">
         <div className="conversation-heading">
-          <div className="partner-avatar" aria-hidden="true">{practicePartner === "Emma" ? "E" : "L"}</div>
+          <span className="partner-presence" aria-hidden="true" />
           <div><strong>{practicePartner}</strong><small>你的同学 · 英语陪练伙伴</small></div>
           <button className="round-audio-button" type="button" aria-label="播放英文对话" onClick={() => speak(line)}>♫</button>
         </div>
