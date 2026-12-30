@@ -130,8 +130,10 @@ def test_diagnostic_requires_authentication():
 
 
 def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
+    if storage.find_user("planlearner") is None:
+        storage.save_user({"username": "planlearner", "password_hash": hash_password("PlanPass123!"), "role": "learner", "is_active": True})
     with TestClient(app) as client:
-        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        login = client.post("/api/auth/login", json={"username": "planlearner", "password": "PlanPass123!"})
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         before = client.get("/api/learning/plan", headers=headers)
         assert before.status_code == 200
