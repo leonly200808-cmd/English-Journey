@@ -76,13 +76,9 @@ def save_user(user: dict[str, Any]) -> dict[str, Any]:
             user = dict(user)
             user["id"] = data["next_user_id"]
             data["next_user_id"] += 1
-            data["created_at"] = datetime.now(timezone.utc).isoformat()
-            data["password_hash"] = user["password_hash"]
-            data["is_active"] = user.get("is_active", True)
-            data["role"] = user.get("role", "learner")
-            data["username"] = user["username"]
-            data["password_hash"] = user["password_hash"]
-            data["created_at"] = user.get("created_at", datetime.now(timezone.utc).isoformat())
+            user.setdefault("created_at", datetime.now(timezone.utc).isoformat())
+            user.setdefault("is_active", True)
+            user.setdefault("role", "learner")
             data["users"].append(user)
         else:
             existing.update(user)
