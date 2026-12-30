@@ -7,7 +7,7 @@ type Option = { id: string; text: string };
 type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options: Option[] };
 type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; tasks: Task[] };
 type Submission = { correct: boolean; correct_option_id: string; feedback_zh: string };
-type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; correct: boolean }> };
+type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 const words = [
   { word: "would", phonetic: "/wʊd/", meaning: "会；愿意（用于礼貌表达）" },
   { word: "lovely", phonetic: "/ˈlʌvli/", meaning: "很棒的；令人愉快的" },
@@ -106,7 +106,7 @@ export default function App() {
 
   const task = scenario?.tasks[taskIndex];
   const tasks = scenario?.tasks ?? [];
-  const completedCount = overview?.completed_tasks ?? 0;
+  const completedCount = scenario ? new Set((overview?.evidence ?? []).filter(item => item.scenario_id === scenario.id).map(item => item.task_id)).size : 0;
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
 
