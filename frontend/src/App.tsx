@@ -52,7 +52,7 @@ export default function App() {
   async function loadAccount() {
     try {
       const response = await fetch("/api/auth/me", { credentials: "include" });
-      if (response.ok) setAccount((await response.json()) as Account);
+      if (response.ok) { setProfileLoading(true); setAccount((await response.json()) as Account); }
       else setAccount(null);
     } catch {
       setAccount(null);
@@ -111,6 +111,7 @@ export default function App() {
         setAuthMode("login");
         setNotice("账号创建成功，请使用刚才设置的账号和密码登录。");
       } else {
+        setProfileLoading(true);
         setAccount(data);
         setActiveTab("首页");
         setNotice("");
