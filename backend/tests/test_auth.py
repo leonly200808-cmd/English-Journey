@@ -277,6 +277,76 @@ def test_first_run_owner_setup_is_local_only_and_one_time(tmp_path, monkeypatch)
     assert error.value.status_code == 409
 
 
+def test_first_run_owner_setup_requires_a_local_browser_origin(tmp_path, monkeypatch):
+    from starlette.requests import Request
+    from fastapi import HTTPException
+    from app.main import BootstrapOwnerInput, bootstrap_owner
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "origin.json")
+    payload = BootstrapOwnerInput(password="1234567890", confirmation="1234567890")
+    for headers in (
+        [(b"host", b"localhost:5173")],
+        [(b"host", b"localhost:5173"), (b"origin", b"https://attacker.example")],
+    ):
+        request = Request({
+            "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
+            "headers": headers, "query_string": b"", "scheme": "http",
+            "server": ("127.0.0.1", 8000), "client": ("127.0.0.1", 50000),
+        })
+        with pytest.raises(HTTPException) as error:
+            bootstrap_owner(payload, request)
+        assert error.value.status_code == 403
+
+
+def test_first_run_owner_setup_accepts_ipv6_loopback(tmp_path, monkeypatch):
+    from starlette.requests import Request
+    from app.main import BootstrapOwnerInput, bootstrap_owner
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "ipv6.json")
+    request = Request({
+        "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
+        "headers": [(b"host", b"[::1]:5173"), (b"origin", b"http://[::1]:5173")],
+        "query_string": b"", "scheme": "http",
+        "server": ("::1", 8000), "client": ("::1", 50000),
+    })
+    result = bootstrap_owner(
+        BootstrapOwnerInput(password="1234567890", confirmation="1234567890"),
+        request,
+    )
+    assert result["user"].username == "Leon"
+
+
+def test_change_password_revokes_all_existing_sessions():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        token = login.json()["access_token"]
+        headers = {"Authorization": "Bearer " + token}
+        changed = client.post(
+            "/api/auth/change-password",
+            json={"current_password": "TestPass123!", "new_password": "ChangedPass123!"},
+            headers=headers,
+        )
+        assert changed.status_code == 200
+        assert client.get("/api/auth/me", headers=headers).status_code == 401
+        assert client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"}).status_code == 401
+        replacement = client.post("/api/auth/login", json={"username": "Leon", "password": "ChangedPass123!"})
+        assert replacement.status_code == 200
+
+
+def test_change_password_rejects_wrong_current_password_without_revoking_session():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "ChangedPass123!"})
+        token = login.json()["access_token"]
+        headers = {"Authorization": "Bearer " + token}
+        changed = client.post(
+            "/api/auth/change-password",
+            json={"current_password": "WrongCurrentPass!", "new_password": "AnotherPass123!"},
+            headers=headers,
+        )
+        assert changed.status_code == 400
+        assert client.get("/api/auth/me", headers=headers).status_code == 200
+
+
 def test_first_run_owner_setup_rejects_network_clients(tmp_path, monkeypatch):
     from starlette.requests import Request
     from fastapi import HTTPException
