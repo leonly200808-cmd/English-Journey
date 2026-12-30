@@ -25,9 +25,11 @@ The repository is divided by responsibility. Runtime data is separate from sourc
 ## Frontend
 - `src/app/`: application bootstrap, route composition, and global providers.
 - `src/components/`: reusable UI primitives.
+- `src/app/`: typed primary navigation configuration.
 - `src/features/auth/`: authentication flows.
-- `src/features/learning/`: learner home, scenario learning, typed learning contracts, and feature API adapter.
-- `src/features/growth/`: learning history and progress views.
+- `src/features/home/`: learner dashboard and next-step summary.
+- `src/features/learning/`: scenario learning, typed learning contracts, and feature API adapter.
+- `src/features/growth/`: owner-scoped learning activity and review summaries; richer trends are planned.
 - `src/features/profile/`: profile and settings.
 - `src/services/`: shared typed API transport.
 - `src/styles/`: design tokens, typography, responsive layout, and interaction states.
