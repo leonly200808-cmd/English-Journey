@@ -67,11 +67,18 @@ def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str
          "basis": "初始诊断 + 实际练习表现" if observed else "初始诊断"}
         for skill, accuracy, observed in combined
     ]
+    daily_goal = max(15, min(int(goal_minutes), 180))
+    base_minutes = [20, 15, 15, 10]
+    raw_minutes = [daily_goal * value / 60 for value in base_minutes]
+    allocated = [int(value) for value in raw_minutes]
+    for index in sorted(range(len(raw_minutes)), key=lambda item: raw_minutes[item] - allocated[item], reverse=True)[:daily_goal - sum(allocated)]:
+        allocated[index] += 1
+    weak_skills = [item["skill"] for item in priority_skills[:2]] or [focus]
     daily_blocks = [
-        {"minutes": 20, "focus": "真实情境表达", "skills": ["speaking", "listening"]},
-        {"minutes": 15, "focus": "薄弱点强化", "skills": [item["skill"] for item in priority_skills[:2]]},
-        {"minutes": 15, "focus": "听辨与跟读", "skills": ["listening", "pronunciation"]},
-        {"minutes": 10, "focus": "阅读与简短表达", "skills": ["reading", "writing"]},
+        {"minutes": allocated[0], "focus": "真实情境表达", "skills": ["speaking", "listening"]},
+        {"minutes": allocated[1], "focus": "薄弱点强化", "skills": weak_skills},
+        {"minutes": allocated[2], "focus": "听辨与跟读", "skills": ["listening", "pronunciation"]},
+        {"minutes": allocated[3], "focus": "阅读与简短表达", "skills": ["reading", "writing"]},
     ]
     return {
         "priority_skills": priority_skills,
@@ -86,12 +93,11 @@ def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str
         "focus_accuracy": round(combined[0][1] * 100) if combined else None,
         "explanation_zh": explanation,
         "next_step_zh": next_step,
-        "daily_goal_minutes": max(15, min(int(goal_minutes), 180)),
+        "daily_goal_minutes": daily_goal,
         "daily_structure": [
-            {"minutes": 25, "label": "情境表达", "description": "在真实场景中理解并开口表达"},
-            {"minutes": 15, "label": "听说训练", "description": "听懂关键表达，再尝试自然复述"},
-            {"minutes": 10, "label": "阅读与词汇", "description": "通过短文和语境积累词汇"},
-            {"minutes": 10, "label": "复习巩固", "description": "回顾今天容易出错的表达"},
+            {"minutes": block["minutes"], "label": block["focus"],
+             "description": " · ".join(SKILL_NAMES.get(skill, skill) for skill in block["skills"])}
+            for block in daily_blocks
         ],
         "signals": [
             {"skill": skill, "skill_zh": SKILL_NAMES.get(skill, skill),
