@@ -45,6 +45,7 @@ export default function App() {
   const [createUsername, setCreateUsername] = useState("");
   const [createPassword, setCreatePassword] = useState("");
   const [createRole, setCreateRole] = useState<"learner" | "admin">("learner");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [profileName, setProfileName] = useState("");
   const [selectedGender, setSelectedGender] = useState<"male" | "female" | null>(null);
@@ -215,11 +216,12 @@ export default function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ new_password: newPassword }),
+        body: JSON.stringify({ current_password: currentPassword || null, new_password: newPassword }),
       });
       const data = (await response.json()) as Account & { detail?: string };
       if (!response.ok) throw new Error(data.detail ?? "密码修改失败。");
       setAccount(null);
+      setCurrentPassword("");
       setNewPassword("");
       setNotice("密码已修改，请使用新密码重新登录。");
     } catch (cause) {
@@ -446,6 +448,16 @@ export default function App() {
                 <p>{account.role === "super_admin" ? "Leon 最高权限管理员" : account.role === "admin" ? "二级管理员" : "学习者账号"}</p>
                 <p>故事主角：{profile.protagonist} · 同学陪练伙伴：{profile.practice_partner}</p>
               </div>
+            </section>
+            <section className="admin-panel">
+              <h2>修改登录密码</h2>
+              <p className="intro">为保护账号安全，请输入当前密码，再设置一个至少 10 位的新密码。</p>
+              <form className="account-form" onSubmit={handleChangePassword}>
+                <label>当前密码<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></label>
+                <label>新密码<input type="password" minLength={10} maxLength={256} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
+                {error && <p className="error-message" role="alert">{error}</p>}
+                <button className="primary-button" type="submit" disabled={busy}>{busy ? "正在保存…" : "修改密码"}</button>
+              </form>
             </section>
             <section className="admin-panel">
               <h2>个人资料</h2>
