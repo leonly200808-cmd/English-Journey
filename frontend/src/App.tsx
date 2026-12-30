@@ -52,6 +52,20 @@ export default function App() {
     return () => { active = false; };
   }, [token]);
 
+  useEffect(() => {
+    if (!user || !token) return;
+    let active = true;
+    fetch("/api/learning/overview", { headers: { Authorization: "Bearer " + token } })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error("学习进度暂不可用")))
+      .then(data => {
+        if (active && Array.isArray(data.evidence)) {
+          setCompleted(data.evidence.filter((item: { correct: boolean; task_id: string }) => item.correct).map((item: { task_id: string }) => item.task_id));
+        }
+      })
+      .catch(() => { /* keep this session's local progress visible if history is unavailable */ });
+    return () => { active = false; };
+  }, [user, token]);
+
   async function handleLogin(event: FormEvent) {
     event.preventDefault(); setAuthLoading(true); setAuthError("");
     try {
