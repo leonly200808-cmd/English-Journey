@@ -341,7 +341,7 @@ export default function App() {
     );
   }
 
-  // Temporary device-voice fallback only. Dedicated Emma/Leon voice assets will replace this path.
+  // Temporary browser speech fallback. Distinct character voices remain pending local audition and approval.
   function speakEnglish(text: string, _speaker?: Character) {
     if (!("speechSynthesis" in window)) {
       setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
