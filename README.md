@@ -25,6 +25,7 @@ The learner-facing placement assessment, full scenario/course engine, adaptive d
 - Product requirements: [docs/PRODUCT.md](docs/PRODUCT.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Database: [docs/DATABASE.md](docs/DATABASE.md)
+- Learning engine: [docs/LEARNING_ENGINE.md](docs/LEARNING_ENGINE.md)
 - Project structure: [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md)
 - UI guidelines: [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md)
 - Development workflow: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
