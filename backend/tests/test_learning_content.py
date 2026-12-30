@@ -68,3 +68,17 @@ def test_venus_and_clara_are_used_only_in_their_relevant_campus_scenarios():
     asset_dir = Path(__file__).resolve().parents[2] / "frontend/public/assets"
     assert (asset_dir / "venus-avatar.jpg").is_file()
     assert (asset_dir / "clara-avatar.jpg").is_file()
+
+
+def test_female_story_route_swaps_peer_and_learner_roles_without_mutating_source_content():
+    from app import learning
+
+    original = learning.find_scenario("cambridge-cafe-01")
+    female = learning.public_scenario(original, protagonist="emma")
+    assert female["dialogues"][0][0]["speaker"] == "leon"
+    assert female["dialogues"][0][1]["speaker"] == "emma"
+    assert "Leon asks" in learning.swap_character_names("Emma asks")
+    assert "Emma asks" in learning.swap_character_names("Leon asks")
+    assert original["dialogues"][0][0]["speaker"] == "emma"
+    assert "Emma asks" in original["tasks"][3]["prompt"]
+    assert "Leon asks" in female["tasks"][3]["prompt"]

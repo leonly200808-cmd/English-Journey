@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 type Tab = "home" | "learn" | "growth" | "me" | "diagnostic";
 type User = { id: number; username: string; role: string; is_active: boolean };
+type StoryIdentity = { gender: "male" | "female"; protagonist: "leon" | "emma"; companion: "emma" | "leon"; confirmed_at: string };
 type Option = { id: string; text: string };
 type Character = "emma" | "leon" | "venus" | "clara";
 type DialogueLine = { speaker: Character; text: string; translation_zh: string };
@@ -27,6 +28,12 @@ type FocusedResult = { correct: boolean; feedback_zh: string; correct_answer: st
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem("ej_token") || "");
   const [user, setUser] = useState<User | null>(null);
+  const [identity, setIdentity] = useState<StoryIdentity | null>(null);
+  const [identityLoading, setIdentityLoading] = useState(false);
+  const [identityGender, setIdentityGender] = useState<"male" | "female" | "">("");
+  const [identityConfirmStep, setIdentityConfirmStep] = useState(false);
+  const [identitySaving, setIdentitySaving] = useState(false);
+  const [identityError, setIdentityError] = useState("");
   const [loginName, setLoginName] = useState("Leon");
   const [loginPassword, setLoginPassword] = useState("");
   const [setupPassword, setSetupPassword] = useState("");
@@ -101,7 +108,23 @@ export default function App() {
   }, [token, sessionRetry]);
 
   useEffect(() => {
-    if (!token || !user) return;
+    if (!token || !user) { setIdentity(null); setIdentityLoading(false); return; }
+    let active = true;
+    setIdentityLoading(true);
+    fetch("/api/profile/identity", { headers: { Authorization: "Bearer " + token } })
+      .then(async response => {
+        const body = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(body?.detail || "无法读取故事主角设置");
+        return body as StoryIdentity | null;
+      })
+      .then(value => { if (active) { setIdentity(value); setIdentityError(""); } })
+      .catch(error => { if (active) setIdentityError(error instanceof Error ? error.message : "主角设置加载失败"); })
+      .finally(() => { if (active) setIdentityLoading(false); });
+    return () => { active = false; };
+  }, [token, user]);
+
+  useEffect(() => {
+    if (!token || !user || !identity) return;
     let active = true;
     const headers = { Authorization: "Bearer " + token };
     Promise.all([
@@ -238,6 +261,27 @@ export default function App() {
       setFocusedError(error instanceof Error ? error.message : "提交失败，请稍后再试");
     } finally {
       setFocusedLoading(false);
+    }
+  }
+
+  async function confirmStoryIdentity() {
+    if (!identityGender || identitySaving) return;
+    setIdentitySaving(true);
+    setIdentityError("");
+    try {
+      const response = await fetch("/api/profile/identity", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ gender: identityGender, confirmed: true })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "保存主角身份失败");
+      setIdentity(body as StoryIdentity);
+      setIdentityConfirmStep(false);
+    } catch (error) {
+      setIdentityError(error instanceof Error ? error.message : "保存失败，请重试");
+    } finally {
+      setIdentitySaving(false);
     }
   }
 
@@ -395,10 +439,31 @@ export default function App() {
     {authError && <p className="auth-error" role="alert">{authError}</p>}
   </section></main>;
 
+  if (user && identityLoading) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在读取你的故事身份…</p></section></main>;
+
+  if (user && !identity) return <main className="auth-screen identity-screen"><section className="auth-card identity-card">
+    <div className="brand-mark">EJ</div><p className="eyebrow">YOUR STORY, YOUR CHOICE</p><h1>选择故事主角</h1>
+    {!identityConfirmStep ? <>
+      <p className="auth-subtitle">这项选择会决定故事中谁代表你。请按真实情况选择，确认后将永久保存，之后不能更改。</p>
+      <div className="identity-options">
+        <button type="button" className={"identity-option" + (identityGender === "male" ? " selected" : "")} onClick={() => setIdentityGender("male")}><img src="/assets/leon-avatar.jpg" alt="Leon" /><strong>男性</strong><span>Leon 是故事主角，Emma 是你的同学与练习伙伴。</span></button>
+        <button type="button" className={"identity-option" + (identityGender === "female" ? " selected" : "")} onClick={() => setIdentityGender("female")}><img src="/assets/emma-avatar.jpg" alt="Emma" /><strong>女性</strong><span>Emma 是故事主角，Leon 是你的同学与练习伙伴。</span></button>
+      </div>
+      <button className="primary-button" disabled={!identityGender} onClick={() => setIdentityConfirmStep(true)}>继续确认</button>
+    </> : <>
+      <p className="auth-subtitle">请再次核对：你选择的是<strong>{identityGender === "male" ? "男性 · Leon 作为故事主角" : "女性 · Emma 作为故事主角"}</strong>。这会永久决定故事视角，管理员也不能替你修改。</p>
+      <div className="identity-confirm"><img src={identityGender === "male" ? "/assets/leon-avatar.jpg" : "/assets/emma-avatar.jpg"} alt="故事主角" /><span>故事主角</span><strong>{identityGender === "male" ? "Leon" : "Emma"}</strong><small>{identityGender === "male" ? "同学 Emma 将与你一起学习" : "同学 Leon 将与你一起学习"}</small></div>
+      <button className="primary-button" disabled={identitySaving} onClick={confirmStoryIdentity}>{identitySaving ? "正在保存…" : "确认选择并开始旅程"}</button>
+      <button className="text-button identity-back" onClick={() => setIdentityConfirmStep(false)}>返回重新选择</button>
+    </>}
+    {identityError && <p className="auth-error" role="alert">{identityError}</p>}
+    <p className="muted-note">开屏动画素材尚未接入；身份保存后会先进入应用，不播放占位动画。后续接入正式动画时，将按已保存的主角版本播放。</p>
+  </section></main>;
+
   return <div className="journey-app">
     <header className="topbar">
       <div className="brand-mark">EJ</div><div className="brand-copy"><strong>English Journey</strong><span>让英语成为旅程</span></div><div className="top-spacer" />
-      <button className="avatar-button" aria-label="个人资料" onClick={() => setTab("me")}><img src="/assets/leon-avatar.jpg" alt="Leon" /></button>
+      <button className="avatar-button" aria-label="个人资料" onClick={() => setTab("me")}><img src={identity?.protagonist === "emma" ? "/assets/emma-avatar.jpg" : "/assets/leon-avatar.jpg"} alt={identity?.protagonist === "emma" ? "Emma" : "Leon"} /></button>
     </header>
 
     {tab === "home" && <main className="page home-page">
@@ -429,7 +494,7 @@ export default function App() {
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE · {scenario?.title ?? "情境对话"}</span><span>第 {taskIndex + 1} 段对话</span></div>
         {currentDialogue.map((line, index) => {
           const character = characterProfiles[line.speaker];
-          const isLearner = line.speaker === "leon";
+          const isLearner = line.speaker === identity?.protagonist;
           return isLearner ? (
             <div className="dialogue-row leon-row" key={index}><div className="bubble-wrap"><span className="speaker">{character.name.toUpperCase()}</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, line.speaker)}>▶ 听 {character.name} 说</button></div></div><img src={character.avatar} alt={character.name} /></div>
           ) : (
@@ -467,7 +532,7 @@ export default function App() {
       {reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}
       <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境</button></main>}
 
-    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
+    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src={identity?.protagonist === "emma" ? "/assets/emma-avatar.jpg" : "/assets/leon-avatar.jpg"} alt={identity?.protagonist === "emma" ? "Emma" : "Leon"} /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span><small>故事主角：{identity?.protagonist === "emma" ? "Emma" : "Leon"} · 已永久确认</small></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
     <nav className="bottom-nav" aria-label="主导航"><button className={tab === "home" ? "active" : ""} onClick={() => setTab("home")}><span>⌂</span><small>首页</small></button><button className={tab === "learn" ? "active" : ""} onClick={() => setTab("learn")}><span>✧</span><small>学习</small></button><button className={tab === "growth" ? "active" : ""} onClick={() => setTab("growth")}><span>◷</span><small>成长</small></button><button className={tab === "me" ? "active" : ""} onClick={() => setTab("me")}><span>◎</span><small>我的</small></button></nav>
   </div>;
