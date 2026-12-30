@@ -13,7 +13,7 @@ type LearnerProfile = {
   display_name: string;
   gender: "male" | "female" | null;
   protagonist: "Leon" | "Emma" | null;
-  teacher: "Leon" | "Emma" | null;
+  practice_partner: "Leon" | "Emma" | null;
 };
 
 type ResetResult = {
@@ -249,7 +249,7 @@ export default function App() {
 
   async function handleSelectGender(choice: "male" | "female") {
     const label = choice === "male" ? "男" : "女";
-    const story = choice === "male" ? "Leon 将成为故事主角，Emma 将担任英语老师" : "Emma 将成为故事主角，Leon 将担任英语老师";
+    const story = choice === "male" ? "Leon 将成为故事主角，Emma 是他的同学和英语陪练伙伴" : "Emma 将成为故事主角，Leon 是她的同学和英语陪练伙伴";
     if (!window.confirm(`你选择的是“${label}”。这同时代表你的真实性别，并永久决定故事体验：${story}。每个账号只能确认一次，之后不能修改。是否继续？`)) return;
     setBusy(true);
     setError("");
@@ -367,20 +367,20 @@ export default function App() {
         <main className="welcome auth-panel character-onboarding">
           <p className="eyebrow">YOUR JOURNEY BEGINS</p>
           <h1>选择你的性别与故事体验。</h1>
-          <p className="intro">这个选择同时代表你的真实性别，并永久决定开场故事的主角和英语老师。男生：Leon 是故事主角，Emma 是英语老师；女生：Emma 是故事主角，Leon 是英语老师。每个账号只能确认一次，确认后不可修改。</p>
+          <p className="intro">这个选择同时代表你的真实性别，并永久决定开场故事的主角和同学陪练伙伴。男生：Leon 是故事主角，Emma 是同学陪练伙伴；女生：Emma 是故事主角，Leon 是同学陪练伙伴。每个账号只能确认一次，确认后不可修改。</p>
           <div className="character-choice-grid gender-choice-grid">
             <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("male")}>
               <span className="choice-kicker">男生</span>
               <strong>Leon</strong>
               <span>Leon 开启故事</span>
-              <span className="choice-teacher">你的英语老师：Emma</span>
+              <span className="choice-teacher">你的同学与英语陪练伙伴：Emma</span>
               <span className="choice-action">{busy ? "正在保存…" : "确认男生体验"}</span>
             </button>
             <button className="character-choice-card" type="button" disabled={busy} onClick={() => void handleSelectGender("female")}>
               <span className="choice-kicker">女生</span>
               <strong>Emma</strong>
               <span>Emma 开启故事</span>
-              <span className="choice-teacher">你的英语老师：Leon</span>
+              <span className="choice-teacher">你的同学与英语陪练伙伴：Leon</span>
               <span className="choice-action">{busy ? "正在保存…" : "确认女生体验"}</span>
             </button>
           </div>
@@ -409,7 +409,7 @@ export default function App() {
               <div>
                 <h2>{profile.display_name || account.username}</h2>
                 <p>{account.role === "super_admin" ? "Leon 最高权限管理员" : account.role === "admin" ? "二级管理员" : "学习者账号"}</p>
-                <p>故事主角：{profile.protagonist} · 英语老师：{profile.teacher}</p>
+                <p>故事主角：{profile.protagonist} · 同学陪练伙伴：{profile.practice_partner}</p>
               </div>
             </section>
             <section className="admin-panel">
@@ -419,7 +419,7 @@ export default function App() {
                 <div className="profile-readonly-field">
                   <span>真实性别</span>
                   <strong>{profile.gender === "male" ? "男" : "女"}</strong>
-                  <small>此选择同时决定故事主角和英语老师；每个账号只能确认一次，之后不可更改。</small>
+                  <small>此选择同时决定故事主角和同学陪练伙伴；每个账号只能确认一次，之后不可更改。</small>
                 </div>
                 <button className="primary-button" type="submit" disabled={busy}>保存个人资料</button>
               </form>
@@ -473,7 +473,7 @@ export default function App() {
           <>
             <p className="eyebrow">YOUR ENGLISH JOURNEY</p>
             <h1>让英语，慢慢成为生活的一部分。</h1>
-            <p className="intro">欢迎回来，{profile.display_name || account.username}。你的故事主角是 {profile.protagonist}，英语老师是 {profile.teacher}。</p>
+            <p className="intro">欢迎回来，{profile.display_name || account.username}。你的故事主角是 {profile.protagonist}，同学陪练伙伴是 {profile.teacher}。</p>
             <section className="foundation-card" aria-labelledby="foundation-title">
               <span className="status-dot" aria-hidden="true" />
               <div><h2 id="foundation-title">学习空间正在搭建</h2><p>后续将逐步开放诊断、情境学习与成长记录。</p></div>
