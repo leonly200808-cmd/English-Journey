@@ -33,6 +33,8 @@ A word lookup:
 - Retains phonetic and Chinese meaning when available.
 - Creates vocabulary evidence.
 - Keeps the item in the review queue as not yet mastered until later review evidence supports a status change.
+- Presents an explicit self-check after the learner recalls the meaning; it never silently marks a word mastered.
+- Schedules successful reviews at 1 day, 3 days, and 7 days; an unsuccessful review resets the interval to 1 day. Four spaced successful checks are required before the word leaves the active queue.
 
 Lookup records and review lists are always scoped to the authenticated account.
 

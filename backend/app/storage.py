@@ -25,7 +25,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "vocabulary_reviews": [], "user_preferences": []}
 
 
 def _read() -> dict[str, Any]:
@@ -41,6 +41,7 @@ def _read() -> dict[str, Any]:
     data.setdefault("learning_evidence", [])
     data.setdefault("diagnostic_results", [])
     data.setdefault("vocabulary_lookups", [])
+    data.setdefault("vocabulary_reviews", [])
     data.setdefault("user_preferences", [])
     return data
 
@@ -224,6 +225,25 @@ def list_vocabulary_lookups(user_id: int) -> list[dict[str, Any]]:
     with _LOCK:
         data = _read()
         return [dict(item) for item in data["vocabulary_lookups"] if item["user_id"] == user_id]
+
+
+def append_vocabulary_review(user_id: int, word: str, correct: bool) -> dict[str, Any]:
+    normalized = word.strip().casefold()
+    with _LOCK:
+        data = _read()
+        if not any(item["user_id"] == user_id and item["word"] == normalized for item in data["vocabulary_lookups"]):
+            raise KeyError("这个词不在你的复习记录中")
+        entry = {"id": len(data["vocabulary_reviews"]) + 1, "user_id": user_id, "word": normalized,
+                 "correct": bool(correct), "created_at": datetime.now(timezone.utc).isoformat()}
+        data["vocabulary_reviews"].append(entry)
+        _write(data)
+        return dict(entry)
+
+
+def list_vocabulary_reviews(user_id: int) -> list[dict[str, Any]]:
+    with _LOCK:
+        data = _read()
+        return [dict(item) for item in data["vocabulary_reviews"] if item["user_id"] == user_id]
 
 
 

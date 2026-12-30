@@ -41,3 +41,18 @@
 .identity-card .muted-note{margin:18px 0 0;font-size:10px}
 .profile-card small{font-size:11px;color:#9a7949;margin-top:3px}
 @media(max-width:420px){.identity-card{padding:25px 20px}.identity-options{gap:8px}.identity-option{padding:13px 8px;min-height:180px}.identity-option img{width:64px;height:64px}}
+
+
+/* Spaced vocabulary review */
+.review-word-card{display:grid;gap:9px;padding:14px 15px;border:1px solid #e8e4dc;border-radius:14px;background:#fff}
+.review-word-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.review-word-heading>div{display:grid;gap:3px}
+.review-word-heading strong{font-size:18px;color:#30485d}
+.review-word-heading small,.review-context,.review-next{font-size:11px;color:#87919a;line-height:1.55}
+.review-word-heading>span{font-size:11px;color:#9a7949;white-space:nowrap}
+.review-word-card>p{margin:0;color:#526574;font-size:13px}
+.review-context{display:block;overflow-wrap:anywhere}
+.review-actions{display:flex;gap:9px}
+.review-actions button{flex:1;min-height:38px;border-radius:10px;border:1px solid #e5e0d6;background:#faf9f6;color:#536574;font-weight:600}
+.review-actions .review-known{background:#f3ead8;border-color:#ddc69b;color:#765a2e}
+.review-next{display:block}
