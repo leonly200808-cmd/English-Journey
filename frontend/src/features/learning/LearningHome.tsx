@@ -2,13 +2,12 @@ import { useState } from "react";
 
 type LearningHomeProps = {
   learnerName: string;
-  protagonist: "Leon" | "Emma";
   practicePartner: "Leon" | "Emma";
 };
 
 const vocabulary: Record<string, { meaning: string; phonetic: string }> = {
   Hi: { meaning: "你好；嗨", phonetic: "/haɪ/" },
-  "Is": { meaning: "是；用于一般疑问句", phonetic: "/ɪz/" },
+  Is: { meaning: "是；用于一般疑问句", phonetic: "/ɪz/" },
   this: { meaning: "这个；这", phonetic: "/ðɪs/" },
   seat: { meaning: "座位", phonetic: "/siːt/" },
   free: { meaning: "空着的；免费的", phonetic: "/friː/" },
@@ -20,12 +19,14 @@ const choices = [
   { id: "later", text: "I like coffee.", meaning: "我喜欢咖啡。" },
 ];
 
+type Evaluation = "correct" | "incorrect" | null;
+
 export default function LearningHome({ learnerName, practicePartner }: LearningHomeProps) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [evaluation, setEvaluation] = useState<Evaluation>(null);
   const [activeWord, setActiveWord] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showNext, setShowNext] = useState(false);
-  const correct = selected === "yes";
 
   function speak(text: string) {
     if (!("speechSynthesis" in window)) return;
@@ -34,6 +35,17 @@ export default function LearningHome({ learnerName, practicePartner }: LearningH
     utterance.lang = "en-US";
     utterance.rate = 0.82;
     window.speechSynthesis.speak(utterance);
+  }
+
+  function selectAnswer(choiceId: string) {
+    setSelected(choiceId);
+    setEvaluation(null);
+    setShowNext(false);
+  }
+
+  function evaluateAnswer() {
+    if (!selected) return;
+    setEvaluation(selected === "yes" ? "correct" : "incorrect");
   }
 
   const line = "Hi! Is this seat free?";
@@ -69,10 +81,25 @@ export default function LearningHome({ learnerName, practicePartner }: LearningH
           <p className="speech-chinese">嗨！这个座位有人吗？</p>
           <div className="word-tokens" aria-label="点击单词查看意思和发音">
             {words.map((word) => (
-              <button type="button" className={activeWord === word ? "word-token word-token-active" : "word-token"} key={word} onClick={() => { setActiveWord(activeWord === word ? null : word); speak(word); }} aria-pressed={activeWord === word}>{word}</button>
+              <button
+                type="button"
+                className={activeWord === word ? "word-token word-token-active" : "word-token"}
+                key={word}
+                onClick={() => { setActiveWord(activeWord === word ? null : word); speak(word); }}
+                aria-pressed={activeWord === word}
+              >
+                {word}
+              </button>
             ))}
           </div>
-          {activeWord && <div className="word-meaning"><strong>{activeWord}</strong><span>{vocabulary[activeWord].phonetic}</span><span>{vocabulary[activeWord].meaning}</span><button type="button" onClick={() => speak(activeWord)}>听发音</button></div>}
+          {activeWord && (
+            <div className="word-meaning">
+              <strong>{activeWord}</strong>
+              <span>{vocabulary[activeWord].phonetic}</span>
+              <span>{vocabulary[activeWord].meaning}</span>
+              <button type="button" onClick={() => speak(activeWord)}>听发音</button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -83,19 +110,48 @@ export default function LearningHome({ learnerName, practicePartner }: LearningH
         </div>
         {showHint && <p className="hint-bubble">对方在问座位是否空着。如果座位没人，可以回答 Yes, it is. 再邀请对方坐下。</p>}
         <div className="answer-orbits">
-          {choices.map((choice, index) => (
-            <button type="button" key={choice.id} className={selected === choice.id ? "answer-orbit answer-orbit-selected" : "answer-orbit"} onClick={() => { setSelected(choice.id); setShowNext(false); }}>
-              <span className="answer-orbit-letter">{String.fromCharCode(65 + index)}</span>
-              <strong>{choice.text}</strong>
-              <small>{choice.meaning}</small>
-            </button>
-          ))}
+          {choices.map((choice, index) => {
+            const isSelected = selected === choice.id;
+            const isRevealedCorrect = evaluation === "incorrect" && choice.id === "yes";
+            const stateClass = evaluation && isSelected
+              ? evaluation === "correct" ? "answer-orbit-evaluated-correct" : "answer-orbit-evaluated-incorrect"
+              : "";
+            return (
+              <button
+                type="button"
+                key={choice.id}
+                className={[
+                  "answer-orbit",
+                  isSelected ? "answer-orbit-selected" : "",
+                  stateClass,
+                  isRevealedCorrect ? "answer-orbit-revealed-correct" : "",
+                ].filter(Boolean).join(" ")}
+                onClick={() => selectAnswer(choice.id)}
+                aria-pressed={isSelected}
+              >
+                <span className="answer-orbit-letter">{String.fromCharCode(65 + index)}</span>
+                <strong>{choice.text}</strong>
+                <small>{choice.meaning}</small>
+                {evaluation && isSelected && <span className="answer-state-label">{evaluation === "correct" ? "你的选择 · 正确" : "你的选择 · 不正确"}</span>}
+                {isRevealedCorrect && <span className="answer-state-label">符合情境的回答</span>}
+              </button>
+            );
+          })}
         </div>
-        {selected && (
-          <div className={correct ? "answer-feedback answer-feedback-correct" : "answer-feedback"}>
-            <strong>{correct ? "回答得很好！" : "再想一想。"}</strong>
-            <span>{correct ? "Yes, it is. Please sit down. 是自然、友好的回答。" : "注意听懂对方的问题，再选择符合情境的回答。"}</span>
-            {correct && <button type="button" onClick={() => setShowNext(true)}>继续对话 <span aria-hidden="true">→</span></button>}
+
+        {selected && !evaluation && (
+          <button type="button" className="answer-evaluate-button" onClick={evaluateAnswer}>确认答案</button>
+        )}
+
+        {evaluation && (
+          <div className={evaluation === "correct" ? "answer-feedback answer-feedback-correct" : "answer-feedback"}>
+            <strong>{evaluation === "correct" ? "回答得很好！" : "再想一想。"}</strong>
+            <span>
+              {evaluation === "correct"
+                ? "Yes, it is. Please sit down. 是自然、友好的回答。"
+                : "这个回答与对方的问题不太匹配。正确答案已经标出，你可以重新选择。"}
+            </span>
+            {evaluation === "correct" && <button type="button" onClick={() => setShowNext(true)}>继续对话 <span aria-hidden="true">→</span></button>}
           </div>
         )}
         {showNext && <div className="next-dialogue"><strong>{practicePartner}:</strong> Thanks! What are you having today? <button type="button" onClick={() => speak("Thanks! What are you having today?")}>♫ 听一听</button></div>}
