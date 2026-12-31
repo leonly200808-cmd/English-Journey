@@ -143,6 +143,12 @@ def register(payload: RegisterInput):
         return storage.register_learner(payload.username, hash_password(payload.password))
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
+    except (OSError, RuntimeError, KeyError, TypeError) as exc:
+        logger.error("auth_storage_unavailable operation=register error_type=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="账号数据暂时无法保存。现有账号数据没有被重置，请检查服务日志后再试。",
+        )
 
 
 @app.post("/api/auth/login")
@@ -150,12 +156,21 @@ def login(payload: LoginInput, request: Request):
     client_key = _login_client_key(request)
     if _login_is_limited(client_key):
         raise HTTPException(status_code=429, detail="登录尝试次数过多，请 15 分钟后再试。")
-    user = storage.find_user(payload.username)
-    if not user or not user["is_active"] or not verify_password(payload.password, user["password_hash"]):
-        _record_login_failure(client_key)
-        raise HTTPException(status_code=401, detail="用户名或密码不正确")
+    try:
+        user = storage.find_user(payload.username)
+        if not user or not user["is_active"] or not verify_password(payload.password, user["password_hash"]):
+            _record_login_failure(client_key)
+            raise HTTPException(status_code=401, detail="用户名或密码不正确")
+        token = storage.create_session(user["id"])
+    except HTTPException:
+        raise
+    except (OSError, RuntimeError, KeyError, TypeError) as exc:
+        logger.error("auth_storage_unavailable operation=login error_type=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="账号数据暂时无法读取或创建登录会话。没有重置密码，请检查服务日志后再试。",
+        )
     _clear_login_failures(client_key)
-    token = storage.create_session(user["id"])
     return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(user)}
 
 
