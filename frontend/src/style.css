@@ -32,3 +32,16 @@
 .password-card label{display:grid;gap:7px;font-size:12px;color:#5d6b75}
 .password-card input{width:100%;border:1px solid #e1e2dd;border-radius:11px;padding:12px 13px;background:#fff;color:#35485a;outline-color:#bd9858}
 .password-card .primary-button{width:100%;margin-top:3px}
+
+
+/* Approved watercolor navigation-button sprite, cropped from the supplied UI asset sheet. */
+.bottom-nav{height:82px;padding:5px max(12px,calc((100vw - 520px)/2)) calc(5px + env(safe-area-inset-bottom));align-items:center;gap:4px}
+.bottom-nav .nav-image-button{width:min(24vw,112px);min-width:0;height:60px;padding:0;border:0;background:transparent;display:block;position:relative;overflow:visible;transition:transform .15s,filter .15s}
+.bottom-nav .nav-image-button .nav-image{display:block;width:100%;height:100%;background-image:url('/assets/ui/navigation-buttons.png');background-repeat:no-repeat;background-size:100% 400%}
+.bottom-nav .nav-learn .nav-image{background-position:center 0%}
+.bottom-nav .nav-growth .nav-image{background-position:center 33.3333%}
+.bottom-nav .nav-practice .nav-image{background-position:center 66.6667%}
+.bottom-nav .nav-me .nav-image{background-position:center 100%}
+.bottom-nav .nav-image-button.active{transform:translateY(-2px);filter:drop-shadow(0 3px 4px rgba(79,105,126,.2))}
+.bottom-nav .nav-image-button:focus-visible{outline:2px solid #bd9858;outline-offset:2px;border-radius:18px}
+@media(max-width:380px){.bottom-nav .nav-image-button{width:23vw;height:54px}}
