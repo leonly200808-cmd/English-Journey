@@ -125,18 +125,22 @@ def test_health_exposes_api_fingerprint_for_stale_backend_detection(tmp_path, mo
     assert body["account_store"] == "ready"
 
 
-def test_health_discloses_active_store_path_only_to_loopback(tmp_path, monkeypatch):
+def test_local_account_store_endpoint_is_loopback_only(tmp_path, monkeypatch):
     active_store = tmp_path / "private" / "users.json"
     monkeypatch.setattr(storage, "_STORE_PATH", active_store)
 
     with TestClient(app, client=("127.0.0.1", 50000)) as local_client:
-        local = local_client.get("/api/health")
+        local = local_client.get("/_local/account-store")
     assert local.status_code == 200
     assert local.json()["account_store_path"] == str(active_store)
     assert local.json()["account_store_fingerprint"] == storage.store_path_fingerprint()
 
     with TestClient(app, client=("192.168.1.20", 50000)) as network_client:
-        network = network_client.get("/api/health")
-    assert network.status_code == 200
-    assert "account_store_path" not in network.json()
-    assert network.json()["account_store_fingerprint"] == storage.store_path_fingerprint()
+        network = network_client.get("/_local/account-store")
+    assert network.status_code == 403
+
+    # The regular health route never exposes the filesystem path, even locally.
+    with TestClient(app, client=("127.0.0.1", 50000)) as local_client:
+        health = local_client.get("/api/health")
+    assert health.status_code == 200
+    assert "account_store_path" not in health.json()
