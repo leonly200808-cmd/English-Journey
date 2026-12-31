@@ -59,6 +59,12 @@ export default function App() {
   const [focusedResult, setFocusedResult] = useState<FocusedResult | null>(null);
   const [focusedLoading, setFocusedLoading] = useState(false);
   const [focusedError, setFocusedError] = useState("");
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [emmaVoiceURI, setEmmaVoiceURI] = useState(() => localStorage.getItem("ej_emma_voice") || "");
+  const [leonVoiceURI, setLeonVoiceURI] = useState(() => localStorage.getItem("ej_leon_voice") || "");
+  const [speechRate, setSpeechRate] = useState(() => Number(localStorage.getItem("ej_speech_rate") || "0.82"));
+  const [soundNotice, setSoundNotice] = useState("");
+
 
   useEffect(() => {
     if (token) { setSetupChecking(false); return; }
@@ -70,6 +76,14 @@ export default function App() {
       .finally(() => { if (active) setSetupChecking(false); });
     return () => { active = false; };
   }, [token]);
+
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const refreshVoices = () => setAvailableVoices(window.speechSynthesis.getVoices().filter(voice => /^en(-|_)/i.test(voice.lang)));
+    refreshVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", refreshVoices);
+  }, []);
 
   useEffect(() => {
     if (!token) { setUser(null); setSessionError(""); setCheckingSession(false); return; }
@@ -378,18 +392,35 @@ export default function App() {
   }
 
   // Temporary device-voice fallback only. Dedicated Emma/Leon voice assets will replace this path.
-  function speakEnglish(text: string, _speaker?: "emma" | "leon") {
+  function speakEnglish(text: string, speaker: "emma" | "leon" = "emma") {
     if (!("speechSynthesis" in window)) {
       setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
       return;
     }
+    const voices = window.speechSynthesis.getVoices();
+    const selectedURI = speaker === "emma" ? emmaVoiceURI : leonVoiceURI;
+    const selectedVoice = voices.find(voice => voice.voiceURI === selectedURI);
+    const preferred = voices.find(voice => /^en-GB/i.test(voice.lang)) || voices.find(voice => /^en/i.test(voice.lang));
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-GB";
-    utterance.rate = 0.82;
-    utterance.pitch = 1;
-    utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
+    utterance.voice = selectedVoice || preferred || null;
+    utterance.lang = selectedVoice?.lang || preferred?.lang || "en-GB";
+    utterance.rate = speechRate;
+    utterance.pitch = speaker === "emma" ? 1.08 : 0.92;
+    utterance.onerror = () => setLessonError("朗读暂时不可用，请检查设备的语音设置后重试。");
     window.speechSynthesis.speak(utterance);
+  }
+
+  function saveVoicePreference(speaker: "emma" | "leon", value: string) {
+    if (speaker === "emma") { setEmmaVoiceURI(value); localStorage.setItem("ej_emma_voice", value); }
+    else { setLeonVoiceURI(value); localStorage.setItem("ej_leon_voice", value); }
+    setSoundNotice("声音偏好已保存在这台设备上。");
+  }
+
+  function saveSpeechRate(value: number) {
+    setSpeechRate(value);
+    localStorage.setItem("ej_speech_rate", String(value));
+    setSoundNotice("朗读速度已更新。");
   }
 
   function startLesson() {
@@ -498,7 +529,7 @@ export default function App() {
       {reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}
       <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境</button></main>}
 
-    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span></div></div><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
+    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><div className="profile-card"><img src="/assets/leon-avatar.jpg" alt="Leon" /><div><strong>{user.username}</strong><span>{user.role === "super_admin" ? "最高管理员" : user.role === "admin" ? "管理员" : "English Journey 学习者"}</span></div></div><section className="password-card sound-settings"><h2>声音与朗读</h2><p>先使用设备或浏览器提供的本地英语语音，不依赖付费云端服务。不同设备可用的声音会有所不同。</p><label>Emma 的声音<select value={emmaVoiceURI} onChange={event => saveVoicePreference("emma", event.target.value)}><option value="">自动选择英语女声候选</option>{availableVoices.map(voice => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}（{voice.lang}）</option>)}</select></label><button className="text-button" type="button" onClick={() => speakEnglish("Hello! I'm Emma. Let's explore Cambridge together.", "emma")}>▶ 试听 Emma</button><label>Leon 的声音<select value={leonVoiceURI} onChange={event => saveVoicePreference("leon", event.target.value)}><option value="">自动选择英语声音</option>{availableVoices.map(voice => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}（{voice.lang}）</option>)}</select></label><button className="text-button" type="button" onClick={() => speakEnglish("Hello! I'm Leon. It's nice to meet you.", "leon")}>▶ 试听 Leon</button><label>朗读速度<select value={speechRate} onChange={event => saveSpeechRate(Number(event.target.value))}><option value={0.68}>较慢 · 初学者</option><option value={0.82}>慢速 · 推荐</option><option value={0.95}>自然</option><option value={1.05}>稍快</option></select></label>{soundNotice && <p className="auth-notice" role="status">{soundNotice}</p>}<p className="muted-note">这是第一阶段声音配置。后续再接入本机高自然度 TTS，并加入按学习水平自动调速、缓存与离线播放。</p></section><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
     <nav className="bottom-nav" aria-label="主导航"><button className={tab === "home" ? "active" : ""} onClick={() => setTab("home")}><span>⌂</span><small>首页</small></button><button className={tab === "learn" ? "active" : ""} onClick={() => setTab("learn")}><span>✧</span><small>学习</small></button><button className={tab === "growth" ? "active" : ""} onClick={() => setTab("growth")}><span>◷</span><small>成长</small></button><button className={tab === "me" ? "active" : ""} onClick={() => setTab("me")}><span>◎</span><small>我的</small></button></nav>
   </div>;
