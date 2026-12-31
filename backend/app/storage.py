@@ -254,7 +254,7 @@ def get_user_preferences(user_id: int) -> dict[str, Any]:
     with _LOCK:
         data = _read()
         item = next((entry for entry in data["user_preferences"] if entry["user_id"] == user_id), None)
-        return dict(item) if item else {"user_id": user_id, "daily_goal_minutes": 60}
+        return dict(item) if item else {"user_id": user_id, "daily_goal_minutes": 60, "story_protagonist": None}
 
 
 def update_user_preferences(user_id: int, **changes: Any) -> dict[str, Any]:
