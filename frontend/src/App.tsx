@@ -74,6 +74,7 @@ export default function App() {
     setLessonError("");
     setLookup(null);
     setReviewWords([]);
+    setGoalMinutes(60);
     setShowHint(false);
     setShowChineseHelp(false);
     setHasDiagnostic(false);
