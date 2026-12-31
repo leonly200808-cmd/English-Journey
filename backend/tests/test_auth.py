@@ -403,3 +403,87 @@ def test_diagnostic_includes_private_scored_writing_task():
     answers = {item["id"]: (item["options"][0]["id"] if item.get("options") else "I'd like a hot coffee, please.") for item in public["questions"]}
     result = diagnostic_module.evaluate(answers)
     assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
+
+
+def test_learning_records_are_isolated_between_authenticated_users():
+    learners = (
+        ("isolation_a", "IsolationPassA123!"),
+        ("isolation_b", "IsolationPassB123!"),
+    )
+    for username, password in learners:
+        if storage.find_user(username) is None:
+            storage.save_user({
+                "username": username,
+                "password_hash": hash_password(password),
+                "role": "learner",
+                "is_active": True,
+            })
+
+    with TestClient(app) as client:
+        headers_by_user = {}
+        for username, password in learners:
+            login = client.post(
+                "/api/auth/login",
+                json={"username": username, "password": password},
+            )
+            assert login.status_code == 200
+            headers_by_user[username] = {
+                "Authorization": "Bearer " + login.json()["access_token"]
+            }
+
+        owner_headers = headers_by_user["isolation_a"]
+        other_headers = headers_by_user["isolation_b"]
+
+        # Personal preferences must remain private to each account as well.
+        saved_goal = client.put(
+            "/api/profile/preferences",
+            json={"daily_goal_minutes": 45},
+            headers=owner_headers,
+        )
+        assert saved_goal.status_code == 200
+        assert client.get("/api/profile/preferences", headers=owner_headers).json()["daily_goal_minutes"] == 45
+        assert client.get("/api/profile/preferences", headers=other_headers).json()["daily_goal_minutes"] == 60
+
+        # User A creates learning evidence and a vocabulary review record.
+        submitted = client.post(
+            "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
+            json={"answer": "a"},
+            headers=owner_headers,
+        )
+        assert submitted.status_code == 200
+        lookup = client.post(
+            "/api/learning/words/lookup",
+            json={"word": "window", "context": "A private learning context."},
+            headers=owner_headers,
+        )
+        assert lookup.status_code == 200
+
+        # User B must not see User A's evidence or vocabulary history.
+        other_overview = client.get("/api/learning/overview", headers=other_headers)
+        assert other_overview.status_code == 200
+        assert other_overview.json()["evidence"] == []
+        assert other_overview.json()["total_attempts"] == 0
+
+        other_review = client.get("/api/learning/review", headers=other_headers)
+        assert other_review.status_code == 200
+        assert other_review.json()["items"] == []
+        assert other_review.json()["total_lookups"] == 0
+
+        # Diagnostic results are also scoped to the authenticated account.
+        assessment = client.get("/api/learning/diagnostic", headers=owner_headers).json()
+        answers = {
+            question["id"]: (
+                question["options"][0]["id"]
+                if question.get("options")
+                else "I'd like a hot coffee, please."
+            )
+            for question in assessment["questions"]
+        }
+        saved = client.post(
+            "/api/learning/diagnostic/submit",
+            json=answers,
+            headers=owner_headers,
+        )
+        assert saved.status_code == 200
+        assert client.get("/api/learning/diagnostic/result", headers=owner_headers).json() is not None
+        assert client.get("/api/learning/diagnostic/result", headers=other_headers).json() is None
