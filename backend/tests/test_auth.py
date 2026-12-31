@@ -646,3 +646,50 @@ def test_bearer_authorization_header_is_parsed_strictly_and_scheme_is_case_insen
         # A syntactically valid but unknown token must still be rejected.
         invalid = client.get("/api/auth/me", headers={"Authorization": "bEaReR invalid-token"})
         assert invalid.status_code == 401
+
+
+def test_expired_session_is_rejected_and_removed_from_store():
+    username = "expiredsession"
+    password = "ExpiredSession123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        user = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        user = storage.update_user(
+            existing["id"],
+            password_hash=hash_password(password),
+            role="learner",
+            is_active=True,
+        )
+
+    token = storage.create_session(user["id"])
+    digest = __import__("hashlib").sha256(token.encode("utf-8")).hexdigest()
+    with storage._LOCK:
+        data = storage._read()
+        session = next(item for item in data["sessions"] if item["token_hash"] == digest)
+        session["expires_at"] = "2000-01-01T00:00:00+00:00"
+        storage._write(data)
+
+    assert storage.resolve_session(token) is None
+    with storage._LOCK:
+        data = storage._read()
+    assert all(item["token_hash"] != digest for item in data["sessions"])
+
+
+def test_logout_is_safe_when_token_is_already_revoked():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        assert client.post("/api/auth/logout", headers=headers).status_code == 200
+        # Repeating logout is intentionally idempotent.
+        assert client.post("/api/auth/logout", headers=headers).status_code == 200
+        assert client.get("/api/auth/me", headers=headers).status_code == 401
