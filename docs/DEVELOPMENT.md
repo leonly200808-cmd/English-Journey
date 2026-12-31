@@ -13,28 +13,31 @@
 - Development account storage: local JSON file, excluded from Git.
 - Final database: deferred; SQLite schema, migrations, and import tooling are designed only after feature completion.
 
-## Local run workflow
-Backend is started from the `backend/` directory with Uvicorn. Frontend is started from `frontend/` with Vite. The Vite development server proxies `/api` requests to the backend on port 8000. See the individual backend and frontend READMEs for setup details.
+## Mac startup
+From the repository root, double-click `Start-English-Journey.command` in Finder. The launcher:
+- Stops only existing listeners on ports 8000/5173 whose working directories belong to this repository.
+- Starts the backend explicitly as `app.main:app` from `backend/`, preventing an old or incorrectly imported module from silently serving an incomplete route table.
+- Starts Vite from `frontend/`.
+- Verifies `/api/auth/register` appears in the running FastAPI OpenAPI document before opening Safari.
+- Writes logs to `~/Library/Logs/EnglishJourney/`.
 
-The owner account is the reserved username `Leon`. On first launch, open the app in Safari on the Mac running the server. The first-run screen creates the owner account only from a localhost request; the password is stored only as an Argon2 hash in the local JSON file. No plaintext password is committed to GitHub.
+The launcher never deletes or rewrites `backend/data/users.json`. It refuses to kill a process on either port if that process does not belong to this project.
 
 ## Quality gates
-- Backend: pytest from `backend/`.
+- Backend: `pytest -q` from `backend/`.
 - Frontend: `npm run build` from `frontend/`.
 - Every protected API must enforce server-side authorization.
 - Every learner-owned resource must be scoped to the authenticated account.
 - Every feature needs input validation and clear loading, empty, success, and error states.
 - Test data must be isolated and must never be confused with real learner records.
 
-## Current API foundations
-- `/api/health`: service health and active development persistence mode.
-- `/api/auth/login`: username/password login.
-- `/api/auth/me`: current authenticated account.
-- `/api/auth/logout`: revoke the current session.
-- `/api/auth/change-password`: change the current account password.
-- `/api/admin/*`: server-side owner-only account operations.
-
-These are account foundations, not a finished learning experience.
+## Current account API
+- `POST /api/auth/register`: public learner registration; cannot grant privileged roles.
+- `POST /api/auth/login`: username/password login.
+- `GET /api/auth/me`: current authenticated account.
+- `POST /api/auth/logout`: revoke the current session.
+- `POST /api/auth/change-password`: change the current account password.
+- `/api/admin/*`: server-side super-admin account operations.
 
 ## Change reporting
 For each implementation batch, report changed files, tests run, remaining work, and whether changes are committed and pushed. Never describe planned work as completed.

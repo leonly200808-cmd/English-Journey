@@ -706,3 +706,11 @@ def test_inactive_account_cannot_create_a_session():
     with pytest.raises(ValueError):
         storage.create_session(user["id"])
     storage.update_user(user["id"], is_active=True)
+
+def test_registration_route_is_present_in_the_running_app():
+    # A browser GET must receive 405 (method not allowed), not 404.
+    # This catches a stale or incorrectly imported ASGI app that omits registration.
+    with TestClient(app) as client:
+        response = client.get("/api/auth/register")
+        assert response.status_code == 405
+        assert "/api/auth/register" in client.get("/openapi.json").json()["paths"]
