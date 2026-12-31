@@ -1,11 +1,18 @@
 #!/bin/bash
 set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
 ROOT="$(cd "$(dirname "$0")" && pwd -P)"
 BACKEND="$ROOT/backend"
 FRONTEND="$ROOT/frontend"
 LOG_DIR="$HOME/Library/Logs/EnglishJourney"
 mkdir -p "$LOG_DIR"
+
+# Create a convenient Desktop entry once, without replacing an existing item.
+DESKTOP_SHORTCUT="$HOME/Desktop/English Journey.command"
+if [ ! -e "$DESKTOP_SHORTCUT" ] && [ ! -L "$DESKTOP_SHORTCUT" ]; then
+  ln -s "$ROOT/Start-English-Journey.command" "$DESKTOP_SHORTCUT" 2>/dev/null || true
+fi
 
 echo "English Journey：正在安全重启本项目服务……"
 
