@@ -540,3 +540,63 @@ def test_learning_records_are_isolated_between_authenticated_users():
         assert saved.status_code == 200
         assert client.get("/api/learning/diagnostic/result", headers=owner_headers).json() is not None
         assert client.get("/api/learning/diagnostic/result", headers=other_headers).json() is None
+
+def test_admin_deactivation_revokes_existing_learner_session_and_blocks_login():
+    username = "deactivatecheck"
+    password = "DeactivatePass123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        learner = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        learner = storage.update_user(existing["id"], password_hash=hash_password(password), role="learner", is_active=True)
+
+    with TestClient(app) as client:
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        learner_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 200
+
+        disabled = client.patch(
+            f"/api/admin/users/{learner['id']}/status?active=false",
+            headers=owner_headers,
+        )
+        assert disabled.status_code == 200
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
+        assert client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        ).status_code == 401
+
+
+def test_session_store_keeps_only_a_hash_of_the_bearer_token():
+    username = "tokenhashcheck"
+    password = "TokenHashPass123!"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        raw_store = Path(storage.store_path()).read_text(encoding="utf-8")
+        assert token not in raw_store
+        assert "token_hash" in raw_store
