@@ -23,6 +23,7 @@ class UserOutput(BaseModel):
     username: str
     role: str
     is_active: bool
+    gender: str = "unspecified"
 
 
 class ChangeGenderInput(BaseModel):
