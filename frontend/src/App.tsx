@@ -72,6 +72,8 @@ export default function App() {
   const [protagonistConfirm, setProtagonistConfirm] = useState(false);
   const [protagonistSaving, setProtagonistSaving] = useState(false);
   const [protagonistError, setProtagonistError] = useState("");
+  const [genderSaving, setGenderSaving] = useState(false);
+  const [genderError, setGenderError] = useState("");
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
   const [skillProgress, setSkillProgress] = useState<SkillProgress[]>([]);
@@ -305,6 +307,26 @@ export default function App() {
     }
   }
 
+  async function saveGender(gender: Exclude<Gender, "unspecified">) {
+    if (!user || user.gender !== "unspecified") return;
+    setGenderSaving(true);
+    setGenderError("");
+    try {
+      const response = await fetch("/api/profile/gender", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ gender })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "性别保存失败，请重试。");
+      setUser(body as User);
+    } catch (error) {
+      setGenderError(error instanceof Error ? error.message : "性别保存失败，请重试。");
+    } finally {
+      setGenderSaving(false);
+    }
+  }
+
   async function saveStoryProtagonist() {
     if (!protagonistChoice || protagonistSaving) return;
     setProtagonistSaving(true);
@@ -511,11 +533,20 @@ export default function App() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "注册失败，请稍后重试。");
+      const loginResponse = await fetch("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: registerName.trim(), password: registerPassword })
+      });
+      const loginBody = await loginResponse.json().catch(() => ({}));
+      if (!loginResponse.ok) throw new Error(loginBody.detail || "账号已创建，请登录后完成性别选择。");
+      localStorage.setItem("ej_token", loginBody.access_token);
+      setToken(loginBody.access_token);
+      setUser(loginBody.user as User);
       setLoginName(registerName.trim());
       setLoginPassword("");
       setRegisterName(""); setRegisterPassword(""); setRegisterConfirmation("");
       setAuthMode("login");
-      setAuthNotice("注册成功！请使用刚创建的账号登录。");
+      setAuthNotice("");
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "注册失败，请稍后重试。");
     } finally { setAuthLoading(false); }
@@ -718,15 +749,7 @@ export default function App() {
 
     {tab === "me" && <main className="page simple-page">{user?.role === "super_admin" && <section className="password-card admin-users-card">
       <h2>用户管理</h2>
-      <p>创建学习者或管理员账号，查看账号状态并管理普通管理员权限。最高管理员账号不可修改。</p>
-      <form onSubmit={handleCreateManagedUser} className="admin-create-form">
-        <label>新用户名<input value={newAccountName} onChange={event => setNewAccountName(event.target.value)} minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" autoCapitalize="none" required /></label>
-        <p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p>
-        <label>初始密码<input type="password" value={newAccountPassword} onChange={event => setNewAccountPassword(event.target.value)} minLength={10} maxLength={256} autoComplete="new-password" required /></label>
-        <label>账号类型<select value={newAccountRole} onChange={event => setNewAccountRole(event.target.value as "learner" | "admin")}><option value="learner">普通学习者</option><option value="admin">二级管理员</option></select></label>
-        <button className="primary-button" disabled={newAccountLoading}>{newAccountLoading ? "正在创建…" : "创建新用户"}</button>
-      </form>
-      {newAccountNotice && <p className="auth-notice" role="status">{newAccountNotice}</p>}
+      <p>查看账号状态并管理普通用户与二级管理员权限。最高管理员账号不可修改。</p>
       {adminUsersError && <p className="auth-error" role="alert">{adminUsersError}</p>}
       <div className="admin-user-list"><h3>用户列表</h3>
         <label className="admin-user-search">搜索用户名<input type="search" value={adminUserSearch} onChange={event => setAdminUserSearch(event.target.value)} placeholder="输入用户名进行搜索…" autoCapitalize="none" /></label>
@@ -750,7 +773,8 @@ export default function App() {
       </div>
     </section>}<p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><section className="setting-card account-summary"><div><strong>账号与安全</strong><span>管理登录密码与账号设置</span></div><span className="account-status">已登录</span></section><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
-    {user && profilePreferencesLoaded && !storyProtagonist && !identityPromptDismissed && <div className="protagonist-backdrop" role="dialog" aria-modal="true" aria-labelledby="protagonist-title"><section className="protagonist-card"><p className="eyebrow">YOUR STORY</p>{!protagonistConfirm ? <><h2 id="protagonist-title">选择这段旅程的故事主角</h2><p className="protagonist-description">这项选择会保存在你的账号中，并在 Mac 和 iPhone 上保持一致。</p><div className="protagonist-options"><button type="button" className={"protagonist-option" + (protagonistChoice === "leon" ? " selected" : "")} onClick={() => { setProtagonistChoice("leon"); setProtagonistError(""); }}><img src="/assets/leon-avatar.jpg" alt="Leon" /><strong>Leon</strong><span>以 Leon 作为故事主角</span></button><button type="button" className={"protagonist-option" + (protagonistChoice === "emma" ? " selected" : "")} onClick={() => { setProtagonistChoice("emma"); setProtagonistError(""); }}><img src="/assets/emma-avatar.jpg" alt="Emma" /><strong>Emma</strong><span>以 Emma 作为故事主角</span></button></div><button className="primary-button protagonist-action" disabled={!protagonistChoice} onClick={() => setProtagonistConfirm(true)}>确认选择 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></> : <><h2 id="protagonist-title">确定选择 {protagonistChoice === "leon" ? "Leon" : "Emma"} 吗？</h2><p className="protagonist-description">确认后，这将成为你的永久故事主角。「我的」导航头像也会随之切换，并在其他设备登录时保持一致。</p><div className="protagonist-confirm-actions"><button className="text-button" onClick={() => setProtagonistConfirm(false)} disabled={protagonistSaving}>返回修改</button><button className="primary-button" onClick={saveStoryProtagonist} disabled={protagonistSaving}>{protagonistSaving ? "正在保存…" : "确定，开始旅程"}</button></div></>}{protagonistError && <p className="auth-error" role="alert">{protagonistError}</p>}<button type="button" className="text-button" onClick={() => { window.localStorage.setItem("english-journey-identity-prompt-dismissed", "1"); setIdentityPromptDismissed(true); }}>稍后再选，先进入软件</button></section></div>}
+    {user && user.gender === "unspecified" && <div className="protagonist-backdrop" role="dialog" aria-modal="true" aria-labelledby="gender-title"><section className="protagonist-card"><p className="eyebrow">YOUR PROFILE</p><h2 id="gender-title">先选择你的性别</h2><p className="protagonist-description">这是开始 English Journey 前需要完成的个人资料设置，选择后会保存在账号中。</p><div className="protagonist-options"><button type="button" className="protagonist-option" disabled={genderSaving} onClick={() => void saveGender("male")}><strong>男</strong></button><button type="button" className="protagonist-option" disabled={genderSaving} onClick={() => void saveGender("female")}><strong>女</strong></button></div>{genderSaving && <p className="muted-note">正在保存…</p>}{genderError && <p className="auth-error" role="alert">{genderError}</p>}</section></div>}
+    {user && user.gender !== "unspecified" && profilePreferencesLoaded && !storyProtagonist && <div className="protagonist-backdrop" role="dialog" aria-modal="true" aria-labelledby="protagonist-title"><section className="protagonist-card"><p className="eyebrow">YOUR STORY</p>{!protagonistConfirm ? <><h2 id="protagonist-title">选择这段旅程的故事主角</h2><p className="protagonist-description">这项选择会保存在你的账号中，并在 Mac 和 iPhone 上保持一致。</p><div className="protagonist-options"><button type="button" className={"protagonist-option" + (protagonistChoice === "leon" ? " selected" : "")} onClick={() => { setProtagonistChoice("leon"); setProtagonistError(""); }}><img src="/assets/leon-avatar.jpg" alt="Leon" /><strong>Leon</strong><span>以 Leon 作为故事主角</span></button><button type="button" className={"protagonist-option" + (protagonistChoice === "emma" ? " selected" : "")} onClick={() => { setProtagonistChoice("emma"); setProtagonistError(""); }}><img src="/assets/emma-avatar.jpg" alt="Emma" /><strong>Emma</strong><span>以 Emma 作为故事主角</span></button></div><button className="primary-button protagonist-action" disabled={!protagonistChoice} onClick={() => setProtagonistConfirm(true)}>确认选择 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></> : <><h2 id="protagonist-title">确定选择 {protagonistChoice === "leon" ? "Leon" : "Emma"} 吗？</h2><p className="protagonist-description">确认后，这将成为你的永久故事主角。「我的」导航头像也会随之切换，并在其他设备登录时保持一致。</p><div className="protagonist-confirm-actions"><button className="text-button" onClick={() => setProtagonistConfirm(false)} disabled={protagonistSaving}>返回修改</button><button className="primary-button" onClick={saveStoryProtagonist} disabled={protagonistSaving}>{protagonistSaving ? "正在保存…" : "确定，开始旅程"}</button></div></>}{protagonistError && <p className="auth-error" role="alert">{protagonistError}</p>}</section></div>}
     <nav className="bottom-nav" aria-label="主导航"><button className={"nav-image-button nav-learn" + (tab === "home" || tab === "learn" || tab === "diagnostic" ? " active" : "")} onClick={() => setTab("home")} aria-label="首页"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-practice" + (tab === "practice" ? " active" : "")} onClick={() => setTab("practice")} aria-label="练习"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-growth" + (tab === "growth" ? " active" : "")} onClick={() => setTab("growth")} aria-label="成长"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-me" + (tab === "me" ? " active" : "")} onClick={() => setTab("me")} aria-label="我的"><span className="nav-image" aria-hidden="true">{storyProtagonist && <img src={storyProtagonist === "leon" ? "/assets/leon-avatar.jpg" : "/assets/emma-avatar.jpg"} alt="" />}</span></button></nav>
   </div>;
 }

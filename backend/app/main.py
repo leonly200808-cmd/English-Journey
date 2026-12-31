@@ -392,6 +392,13 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
     return result
 
 
+@app.patch("/api/profile/gender", response_model=UserOutput)
+def save_profile_gender(payload: ChangeGenderInput, user=Depends(current_user)):
+    if payload.gender == "unspecified":
+        raise HTTPException(status_code=422, detail="请选择男或女")
+    return storage.update_user(user["id"], gender=payload.gender)
+
+
 @app.get("/api/profile/preferences")
 def get_profile_preferences(user=Depends(current_user)):
     return storage.get_user_preferences(user["id"])
