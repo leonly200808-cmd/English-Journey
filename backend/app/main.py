@@ -87,7 +87,7 @@ async def request_logging(request: Request, call_next):
 
 
 @app.get("/api/health")
-def health(request: Request):
+def health():
     try:
         users = storage.list_users()
     except (OSError, RuntimeError, KeyError, TypeError) as exc:
