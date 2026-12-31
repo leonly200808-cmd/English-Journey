@@ -114,3 +114,9 @@ button:disabled{cursor:not-allowed}
 .bottom-nav .nav-me::after{content:"我的"}
 .bottom-nav .nav-image-button.active::after{color:#9a7744;font-weight:650}
 @media(max-width:380px){.bottom-nav .nav-image-button{width:23vw;height:56px}.bottom-nav .nav-image-button .nav-image{width:38px;height:38px}}
+
+.hint-button{display:inline-flex;align-items:center;gap:5px}
+.hint-button .ui-icon{width:15px;height:15px;transition:transform .18s ease}
+.hint-button[aria-expanded="true"] .ui-icon{transform:rotate(180deg)}
+.primary-button .ui-icon{vertical-align:middle}
+@media(prefers-reduced-motion:reduce){.hint-button .ui-icon{transition:none}}
