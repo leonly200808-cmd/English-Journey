@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail
+set -eo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
 ROOT="$(cd "$(dirname "$0")" && pwd -P)"
@@ -20,11 +20,9 @@ stop_project_listener() {
   local port="$1"
   local expected_dir="$2"
   local pids
-  local pid=""
   pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
   [ -z "$pids" ] && return 0
-  while IFS= read -r pid; do
-    [ -z "$pid" ] && continue
+  for pid in $pids; do
     local cwd
     cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1)"
     if [ "$cwd" = "$expected_dir" ]; then
@@ -35,7 +33,7 @@ stop_project_listener() {
       echo "为避免影响其他软件，启动已中止，没有终止该进程。"
       exit 1
     fi
-  done <<< "$pids"
+  done
 }
 
 stop_project_listener 8000 "$BACKEND"
