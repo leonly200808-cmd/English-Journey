@@ -721,7 +721,18 @@ def test_login_throttles_repeated_failures_and_resets_after_success():
     with main_module._LOGIN_FAILURES_LOCK:
         main_module._LOGIN_FAILURES.clear()
 
+    client_key = "testclient"
     with TestClient(app) as client:
+        main_module._record_login_failure(client_key)
+        main_module._record_login_failure(client_key)
+        success = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        assert success.status_code == 200
+        assert not main_module._login_is_limited(client_key)
+        main_module._clear_login_failures(client_key)
+
         for _ in range(main_module._LOGIN_MAX_FAILURES):
             failed = client.post("/api/auth/login", json={
                 "username": "Leon",
@@ -734,13 +745,6 @@ def test_login_throttles_repeated_failures_and_resets_after_success():
             "password": "TestPass123!",
         })
         assert limited.status_code == 429
-
-        # A fresh client key starts with a clean counter; a successful login
-        # also clears the failures associated with that peer.
-        main_module._clear_login_failures("test-client")
-        main_module._record_login_failure("test-client")
-        main_module._clear_login_failures("test-client")
-        assert not main_module._login_is_limited("test-client")
 
     with main_module._LOGIN_FAILURES_LOCK:
         main_module._LOGIN_FAILURES.clear()
