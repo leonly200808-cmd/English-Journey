@@ -700,3 +700,16 @@ def test_logout_uses_the_same_strict_bearer_header_validation():
         for value in ("Basic abc", "Bearer", "Bearer one two"):
             response = client.post("/api/auth/logout", headers={"Authorization": value})
             assert response.status_code == 401
+
+
+def test_bearer_scheme_is_case_insensitive_with_a_valid_session():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        response = client.get("/api/auth/me", headers={"Authorization": f"bEaReR {token}"})
+        assert response.status_code == 200
+        assert response.json()["username"] == "Leon"
