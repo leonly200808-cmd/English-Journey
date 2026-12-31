@@ -197,7 +197,7 @@ def provision_owner(password_hash: str) -> dict[str, Any]:
 
 
 def store_path() -> str:
-    return str(_STORE_PATH)
+    return str(_STORE_PATH.expanduser().resolve())
 
 
 def store_path_fingerprint() -> str:
