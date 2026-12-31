@@ -181,3 +181,10 @@ button:disabled{cursor:not-allowed}
 .admin-modal-footer{display:flex;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid #eee9df}
 @media(max-width:520px){.admin-users-modal{padding:24px 18px 16px;max-height:84vh}.admin-selected-actions{align-items:flex-start;flex-direction:column}.admin-selected-actions .admin-reset-password-form{width:100%}}
 @media(prefers-reduced-motion:reduce){.admin-modal-backdrop{backdrop-filter:none}}
+
+/* Account security sits directly below the daily learning goal. */
+.account-security-card{align-items:center;gap:16px}
+.account-security-actions{display:flex!important;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.account-security-actions .logout-button{white-space:nowrap}
+.account-security-actions .text-button{padding:10px 8px;white-space:nowrap}
+@media(max-width:520px){.account-security-card{align-items:flex-start;flex-direction:column}.account-security-actions{width:100%;justify-content:flex-start}}
