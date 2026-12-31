@@ -14,7 +14,7 @@ from . import learning_plan
 from . import vocabulary
 from . import skill_practice
 from .dependencies import current_user, require_super_admin
-from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
+from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
 from .security import hash_password, verify_password
 from .logging_config import configure_logging
 
@@ -95,6 +95,14 @@ def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
         raise HTTPException(status_code=409, detail=str(exc))
     token = storage.create_session(user["id"])
     return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(storage.get_user(user["id"]))}
+
+
+@app.post("/api/auth/register", response_model=UserOutput, status_code=201)
+def register(payload: RegisterInput):
+    try:
+        return storage.register_learner(payload.username, hash_password(payload.password))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 @app.post("/api/auth/login")
