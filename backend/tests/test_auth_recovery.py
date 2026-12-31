@@ -24,6 +24,8 @@ def test_registration_creates_a_learner_account_that_can_log_in():
 
 
 def test_failed_login_attempts_for_one_username_do_not_lock_other_accounts():
+    if storage.find_user("Leon") is None:
+        storage.create_owner_once(hash_password("TestPass123!"))
     with TestClient(app) as client:
         for _ in range(8):
             response = client.post(
