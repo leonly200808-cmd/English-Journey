@@ -37,6 +37,10 @@ export default function App() {
   const [adminUsersLoading, setAdminUsersLoading] = useState(false);
   const [adminUsersError, setAdminUsersError] = useState("");
   const [adminUserSearch, setAdminUserSearch] = useState("");
+  const [resetPasswordUserId, setResetPasswordUserId] = useState<number | null>(null);
+  const [resetPasswordValue, setResetPasswordValue] = useState("");
+  const [resetPasswordConfirm, setResetPasswordConfirm] = useState("");
+  const [resetPasswordLoading, setResetPasswordLoading] = useState(false);
   const [newAccountName, setNewAccountName] = useState("");
   const [newAccountPassword, setNewAccountPassword] = useState("");
   const [newAccountRole, setNewAccountRole] = useState<"learner" | "admin">("learner");
@@ -412,6 +416,33 @@ export default function App() {
     }
   }
 
+  async function resetManagedUserPassword(userId: number) {
+    setAdminUsersError("");
+    if (resetPasswordValue.length < 10) { setAdminUsersError("新密码至少需要 10 位。"); return; }
+    if (resetPasswordValue !== resetPasswordConfirm) { setAdminUsersError("两次输入的新密码不一致。"); return; }
+    const account = adminUsers.find(row => row.id === userId);
+    if (!account || account.role === "super_admin" || account.username.toLocaleLowerCase() === "leon") return;
+    setResetPasswordLoading(true);
+    try {
+      const response = await fetch("/api/admin/users/" + userId + "/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ new_password: resetPasswordValue })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "密码重置失败");
+      setResetPasswordUserId(null);
+      setResetPasswordValue("");
+      setResetPasswordConfirm("");
+      setNewAccountNotice("已重置 " + account.username + " 的密码。该用户现有登录会话已失效，请将新密码安全地交给对方。");
+    } catch (error) {
+      setAdminUsersError(error instanceof Error ? error.message : "密码重置失败，请重试。");
+    } finally {
+      setResetPasswordLoading(false);
+    }
+  }
+
+
   async function updateManagedUser(userId: number, changes: { role?: "learner" | "admin"; active?: boolean }) {
     setAdminUsersError("");
     try {
@@ -692,7 +723,7 @@ export default function App() {
         <label>新用户名<input value={newAccountName} onChange={event => setNewAccountName(event.target.value)} minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" autoCapitalize="none" required /></label>
         <p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p>
         <label>初始密码<input type="password" value={newAccountPassword} onChange={event => setNewAccountPassword(event.target.value)} minLength={10} maxLength={256} autoComplete="new-password" required /></label>
-        <label>账号类型<select value={newAccountRole} onChange={event => setNewAccountRole(event.target.value as "learner" | "admin")}><option value="learner">普通学习者</option><option value="admin">管理员</option></select></label>
+        <label>账号类型<select value={newAccountRole} onChange={event => setNewAccountRole(event.target.value as "learner" | "admin")}><option value="learner">普通学习者</option><option value="admin">二级管理员</option></select></label>
         <button className="primary-button" disabled={newAccountLoading}>{newAccountLoading ? "正在创建…" : "创建新用户"}</button>
       </form>
       {newAccountNotice && <p className="auth-notice" role="status">{newAccountNotice}</p>}
@@ -700,11 +731,18 @@ export default function App() {
       <div className="admin-user-list"><h3>用户列表</h3>
         <label className="admin-user-search">搜索用户名<input type="search" value={adminUserSearch} onChange={event => setAdminUserSearch(event.target.value)} placeholder="输入用户名进行搜索…" autoCapitalize="none" /></label>
         {adminUsersLoading ? <p className="muted-note">正在加载账号列表…</p> : adminUsers.filter(account => account.username.toLocaleLowerCase().includes(adminUserSearch.trim().toLocaleLowerCase())).map(account => <div className="admin-user-row" key={account.id}>
-          <div className="admin-user-meta"><strong>{account.username}</strong><span>{account.role === "super_admin" ? "最高管理员" : account.role === "admin" ? "管理员" : "学习者"} · {account.is_active ? "正常" : "已停用"}</span></div>
+          <div className="admin-user-meta"><strong>{account.username}</strong><span>{account.role === "super_admin" ? "最高管理员" : account.role === "admin" ? "二级管理员" : "普通用户"} · {account.is_active ? "正常" : "已停用"}</span></div>
           {account.role !== "super_admin" && <div className="admin-user-actions">
             <label className="admin-gender-control">性别<select value={account.gender ?? "unspecified"} onChange={event => updateManagedUserGender(account.id, event.target.value as Gender)}><option value="unspecified">未设置</option><option value="male">男</option><option value="female">女</option></select></label>
-            <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{role:account.role === "admin" ? "learner" : "admin"})}>{account.role === "admin" ? "设为学习者" : "设为管理员"}</button>
+            <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{role:account.role === "admin" ? "learner" : "admin"})}>{account.role === "admin" ? "设为普通用户" : "设为二级管理员"}</button>
+            <button type="button" className="text-button" onClick={() => { setResetPasswordUserId(resetPasswordUserId === account.id ? null : account.id); setResetPasswordValue(""); setResetPasswordConfirm(""); setAdminUsersError(""); }}>重置密码</button>
             <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{active:!account.is_active})}>{account.is_active ? "停用" : "启用"}</button>
+            {resetPasswordUserId === account.id && <form className="admin-reset-password-form" onSubmit={event => { event.preventDefault(); void resetManagedUserPassword(account.id); }}>
+              <label>新密码<input type="password" value={resetPasswordValue} onChange={event => setResetPasswordValue(event.target.value)} minLength={10} maxLength={256} autoComplete="new-password" required /></label>
+              <label>确认新密码<input type="password" value={resetPasswordConfirm} onChange={event => setResetPasswordConfirm(event.target.value)} minLength={10} maxLength={256} autoComplete="new-password" required /></label>
+              <button type="submit" className="text-button" disabled={resetPasswordLoading}>{resetPasswordLoading ? "正在重置…" : "确认重置密码"}</button>
+              <button type="button" className="text-button" onClick={() => { setResetPasswordUserId(null); setResetPasswordValue(""); setResetPasswordConfirm(""); }}>取消</button>
+            </form>}
             <button type="button" className="text-button admin-delete-button" onClick={() => deleteManagedUser(account)}>删除用户</button>
           </div>}
         </div>)}

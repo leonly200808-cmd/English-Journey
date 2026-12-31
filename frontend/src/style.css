@@ -150,3 +150,10 @@ button:disabled{cursor:not-allowed}
 .admin-gender-control select{border:1px solid #e2ddd3;border-radius:9px;background:white;padding:7px 8px;color:#536473;font-size:11px}
 .admin-delete-button{color:#a34d42}
 .admin-delete-button:hover{color:#87382f}
+
+
+.admin-reset-password-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;padding:11px;border:1px solid #ece7dc;border-radius:11px;background:#fbfaf7}
+.admin-reset-password-form label{display:grid;gap:5px;min-width:0;font-size:11px;color:#6d7a80}
+.admin-reset-password-form input{width:100%;min-width:0;border:1px solid #e1e2dd;border-radius:8px;padding:8px;background:#fff;color:#35485a;font:inherit}
+.admin-reset-password-form button{justify-self:start}
+@media(max-width:520px){.admin-reset-password-form{grid-template-columns:1fr}}

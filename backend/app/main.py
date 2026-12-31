@@ -148,6 +148,18 @@ def create_user(payload: CreateUserInput, _admin=Depends(require_super_admin)):
     return user
 
 
+@app.post("/api/admin/users/{user_id}/reset-password")
+def reset_managed_user_password(user_id: int, payload: AdminResetPasswordInput, _admin=Depends(require_super_admin)):
+    target = storage.get_user(user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    if target["username"].casefold() == "leon" or target["role"] == "super_admin":
+        raise HTTPException(status_code=400, detail="不能重置最高管理员密码")
+    storage.update_user(user_id, password_hash=hash_password(payload.new_password))
+    storage.revoke_user_sessions(user_id)
+    return {"ok": True, "message": "密码已重置，该用户需要使用新密码重新登录"}
+
+
 @app.patch("/api/admin/users/{user_id}/role", response_model=UserOutput)
 def set_user_role(user_id: int, role: str, _admin=Depends(require_super_admin)):
     if role not in {"learner", "admin"}:

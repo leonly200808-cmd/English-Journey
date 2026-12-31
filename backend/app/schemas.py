@@ -28,3 +28,7 @@ class UserOutput(BaseModel):
 
 class ChangeGenderInput(BaseModel):
     gender: str = Field(pattern=r"^(male|female|unspecified)$")
+
+
+class AdminResetPasswordInput(BaseModel):
+    new_password: str = Field(min_length=10, max_length=256)

@@ -756,3 +756,51 @@ def test_non_owner_cannot_delete_or_change_gender():
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         assert client.delete(f"/api/admin/users/{created['id']}", headers=headers).status_code == 403
         assert client.patch(f"/api/admin/users/{created['id']}/gender", json={"gender": "male"}, headers=headers).status_code == 403
+
+
+def test_super_admin_can_create_both_account_roles_and_reset_password():
+    with TestClient(app) as client:
+        owner_login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        learner = client.post("/api/admin/users", json={
+            "username": "managedlearner", "password": "ManagedLearner123!", "role": "learner"
+        }, headers=owner_headers)
+        admin = client.post("/api/admin/users", json={
+            "username": "managedadmin", "password": "ManagedAdmin123!", "role": "admin"
+        }, headers=owner_headers)
+        assert learner.status_code == 200
+        assert learner.json()["role"] == "learner"
+        assert admin.status_code == 200
+        assert admin.json()["role"] == "admin"
+
+        learner_login = client.post("/api/auth/login", json={"username": "managedlearner", "password": "ManagedLearner123!"})
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 200
+
+        reset = client.post(f"/api/admin/users/{learner.json()['id']}/reset-password", json={
+            "new_password": "NewManagedPass123!"
+        }, headers=owner_headers)
+        assert reset.status_code == 200
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
+        assert client.post("/api/auth/login", json={"username": "managedlearner", "password": "ManagedLearner123!"}).status_code == 401
+        assert client.post("/api/auth/login", json={"username": "managedlearner", "password": "NewManagedPass123!"}).status_code == 200
+
+
+def test_non_owner_cannot_reset_password_and_owner_password_is_protected():
+    managed = storage.save_user({
+        "username": "resetguarduser", "password_hash": hash_password("ResetGuardPass123!"),
+        "role": "learner", "is_active": True
+    })
+    with TestClient(app) as client:
+        learner_login = client.post("/api/auth/login", json={"username": "resetguarduser", "password": "ResetGuardPass123!"})
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+        assert client.post(f"/api/admin/users/{managed['id']}/reset-password", json={
+            "new_password": "AttemptedReset123!"
+        }, headers=learner_headers).status_code == 403
+
+        owner_login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        assert client.post("/api/admin/users/1/reset-password", json={
+            "new_password": "NeverChangeLeon123!"
+        }, headers=owner_headers).status_code == 400
+        assert client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"}).status_code == 200
