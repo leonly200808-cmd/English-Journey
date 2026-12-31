@@ -13,7 +13,7 @@ from . import learning_plan
 from . import vocabulary
 from . import skill_practice
 from .dependencies import bearer_token, current_user, require_super_admin
-from .schemas import ChangeGenderInput, ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
+from .schemas import AdminResetPasswordInput, ChangeGenderInput, ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
 from .security import hash_password, verify_password
 from .logging_config import configure_logging
 
