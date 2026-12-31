@@ -250,6 +250,27 @@ def list_vocabulary_lookups(user_id: int) -> list[dict[str, Any]]:
 
 
 
+def get_user_identity(user_id: int) -> dict[str, Any] | None:
+    with _LOCK:
+        data = _read()
+        user = next((entry for entry in data["users"] if entry["id"] == user_id), None)
+        identity = user.get("story_identity") if user else None
+        return dict(identity) if identity else None
+
+
+def set_user_identity_once(user_id: int, identity: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        data = _read()
+        user = next((entry for entry in data["users"] if entry["id"] == user_id), None)
+        if user is None:
+            raise KeyError("账号不存在")
+        if user.get("story_identity"):
+            raise ValueError("故事主角身份已经确认，不能修改")
+        user["story_identity"] = dict(identity)
+        _write(data)
+        return dict(user["story_identity"])
+
+
 def get_user_preferences(user_id: int) -> dict[str, Any]:
     with _LOCK:
         data = _read()

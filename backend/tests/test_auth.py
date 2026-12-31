@@ -751,23 +751,59 @@ def test_login_throttles_repeated_failures_and_resets_after_success():
 
 
 
-def test_story_protagonist_is_saved_per_account_and_returned_in_preferences():
+
+def test_permanent_gender_identity_maps_to_story_protagonist_and_cannot_be_changed():
     with TestClient(app) as client:
         login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
-        initial = client.get("/api/profile/preferences", headers=headers)
-        assert initial.status_code == 200
-        assert initial.json().get("story_protagonist") is None
-        saved = client.put("/api/profile/preferences", json={"story_protagonist": "emma"}, headers=headers)
+        assert client.get("/api/profile/identity", headers=headers).json() is None
+        missing_confirmation = client.put(
+            "/api/profile/identity",
+            json={"gender": "male", "confirmed": False},
+            headers=headers,
+        )
+        assert missing_confirmation.status_code == 422
+        saved = client.put(
+            "/api/profile/identity",
+            json={"gender": "male", "confirmed": True},
+            headers=headers,
+        )
         assert saved.status_code == 200
-        assert saved.json()["story_protagonist"] == "emma"
-        refreshed = client.get("/api/profile/preferences", headers=headers)
-        assert refreshed.json()["story_protagonist"] == "emma"
+        assert saved.json()["gender"] == "male"
+        assert saved.json()["protagonist"] == "leon"
+        assert saved.json()["companion"] == "emma"
+        rejected = client.put(
+            "/api/profile/identity",
+            json={"gender": "female", "confirmed": True},
+            headers=headers,
+        )
+        assert rejected.status_code == 409
+        assert client.get("/api/profile/identity", headers=headers).json()["gender"] == "male"
 
 
-def test_story_protagonist_rejects_unknown_values():
+def test_female_identity_maps_to_emma_and_preferences_cannot_override_identity():
     with TestClient(app) as client:
-        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        registered = client.post(
+            "/api/auth/register",
+            json={"username": "identityfemale", "password": "IdentityFemale123!"},
+        )
+        login = client.post(
+            "/api/auth/login",
+            json={"username": "identityfemale", "password": "IdentityFemale123!"},
+        )
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
-        response = client.put("/api/profile/preferences", json={"story_protagonist": "unknown"}, headers=headers)
-        assert response.status_code == 422
+        saved = client.put(
+            "/api/profile/identity",
+            json={"gender": "female", "confirmed": True},
+            headers=headers,
+        )
+        assert saved.status_code == 200
+        assert saved.json()["protagonist"] == "emma"
+        assert saved.json()["companion"] == "leon"
+        rejected = client.put(
+            "/api/profile/preferences",
+            json={"story_protagonist": "leon"},
+            headers=headers,
+        )
+        assert rejected.status_code == 422
+        assert client.get("/api/profile/identity", headers=headers).json()["protagonist"] == "emma"

@@ -317,16 +317,36 @@ SCENARIOS: list[dict[str, Any]] = [
 ]
 
 
-def public_scenario(scenario: dict[str, Any]) -> dict[str, Any]:
-    """Never send answer keys before submission."""
+def swap_character_names(text: str) -> str:
+    """Swap the two protagonist names without cascading replacements."""
+    return text.replace("Emma", "__PEER_NAME__").replace("Leon", "Emma").replace("__PEER_NAME__", "Leon").replace("艾玛", "__PEER_ZH__").replace("利昂", "艾玛").replace("__PEER_ZH__", "利昂")
+
+
+def public_scenario(scenario: dict[str, Any], protagonist: str = "leon") -> dict[str, Any]:
+    """Hide answer keys and adapt dialogue roles to the saved protagonist."""
+    female_route = protagonist == "emma"
+    dialogues = []
+    for turn in scenario.get("dialogues", []):
+        public_turn = []
+        for line in turn:
+            item = dict(line)
+            if female_route and item.get("speaker") in {"emma", "leon"}:
+                item["speaker"] = "leon" if item["speaker"] == "emma" else "emma"
+            public_turn.append(item)
+        dialogues.append(public_turn)
+    tasks = []
+    for task in scenario["tasks"]:
+        public_task = {key: value for key, value in task.items() if key not in {"answer", "feedback_zh", "accepted_answers"}}
+        if female_route:
+            for field in ("prompt", "instruction_zh"):
+                if isinstance(public_task.get(field), str):
+                    public_task[field] = swap_character_names(public_task[field])
+        tasks.append(public_task)
     return {
         **{key: value for key, value in scenario.items() if key != "tasks"},
-        "tasks": [
-            {key: value for key, value in task.items() if key not in {"answer", "feedback_zh", "accepted_answers"}}
-            for task in scenario["tasks"]
-        ],
+        "dialogues": dialogues,
+        "tasks": tasks,
     }
-
 
 def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
     scenario = next((item for item in SCENARIOS if item["id"] == scenario_id), None)
