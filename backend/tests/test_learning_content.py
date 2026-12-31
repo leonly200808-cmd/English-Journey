@@ -26,6 +26,45 @@ def test_every_scenario_task_has_a_character_dialogue_pair():
         for dialogue in dialogues:
             assert len(dialogue) >= 2
             assert {line["speaker"] for line in dialogue} >= {"emma", "leon"}
+            assert {line["speaker"] for line in dialogue} <= {"emma", "leon", "venus", "clara"}
             for line in dialogue:
                 assert line["text"].strip()
                 assert line["translation_zh"].strip()
+
+
+def test_campus_scenario_library_supports_a_full_daily_learning_target():
+    ids = {scenario["id"] for scenario in SCENARIOS}
+    assert "cambridge-society-fair-01" in ids
+    assert "cambridge-careers-office-01" in ids
+    assert sum(scenario["estimated_minutes"] for scenario in SCENARIOS) >= 60
+
+    for scenario in SCENARIOS:
+        assert len(scenario["tasks"]) == len(scenario["dialogues"])
+        assert len(scenario["tasks"]) >= 6
+        assert len({task["id"] for task in scenario["tasks"]}) == len(scenario["tasks"])
+
+
+def test_new_scenarios_keep_answer_keys_private_and_chinese_support_available():
+    for scenario_id in ("cambridge-society-fair-01", "cambridge-careers-office-01"):
+        scenario = next(item for item in SCENARIOS if item["id"] == scenario_id)
+        public = public_scenario(scenario)
+        assert all("answer" not in task for task in public["tasks"])
+        assert all("feedback_zh" not in task for task in public["tasks"])
+        assert all(task.get("instruction_zh") for task in public["tasks"])
+        assert any(task.get("audio_text") for task in public["tasks"])
+        assert any(task["kind"] == "short_text" for task in public["tasks"])
+
+
+def test_venus_and_clara_are_used_only_in_their_relevant_campus_scenarios():
+    from pathlib import Path
+
+    society = next(item for item in SCENARIOS if item["id"] == "cambridge-society-fair-01")
+    careers = next(item for item in SCENARIOS if item["id"] == "cambridge-careers-office-01")
+    assert any(line["speaker"] == "venus" for dialogue in society["dialogues"] for line in dialogue)
+    assert not any(line["speaker"] == "clara" for dialogue in society["dialogues"])
+    assert any(line["speaker"] == "clara" for dialogue in careers["dialogues"])
+    assert not any(line["speaker"] == "venus" for dialogue in careers["dialogues"])
+
+    asset_dir = Path(__file__).resolve().parents[2] / "frontend/public/assets"
+    assert (asset_dir / "venus-avatar.jpg").is_file()
+    assert (asset_dir / "clara-avatar.jpg").is_file()

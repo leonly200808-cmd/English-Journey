@@ -313,6 +313,246 @@ SCENARIOS: list[dict[str, Any]] = [
             {"id":"station-03-ticket","kind":"single_choice","skill":"vocabulary","prompt":"A return ticket lets you travel there and _____.","instruction_zh":"return ticket 是往返票，选择与 there 相对应的词。","options":[{"id":"a","text":"back"},{"id":"b","text":"quiet"},{"id":"c","text":"early"}],"answer":"a","feedback_zh":"there and back 表示往返。"},
             {"id":"station-04-delay","kind":"single_choice","skill":"reading","prompt":"“The train is delayed by 20 minutes.” What should passengers expect?","instruction_zh":"理解车站通知：列车会怎样？","options":[{"id":"a","text":"It will arrive or leave 20 minutes later."},{"id":"b","text":"It is cancelled."},{"id":"c","text":"It is 20 minutes early."}],"answer":"a","feedback_zh":"delayed by 20 minutes 表示延误 20 分钟。"}
         ]
+    },
+    {
+        "id": "cambridge-society-fair-01",
+        "title": "学院社团招新日",
+        "summary": "和同学了解摄影社团、询问活动安排并完成报名。",
+        "estimated_minutes": 18,
+        "skills": ["listening", "speaking", "vocabulary", "grammar", "reading", "writing"],
+        "dialogues": [
+            [
+                {"speaker": "emma", "text": "Have you decided which society to join?", "translation_zh": "你决定加入哪个社团了吗？"},
+                {"speaker": "leon", "text": "I'm thinking about the photography society.", "translation_zh": "我正在考虑摄影社团。"}
+            ],
+            [
+                {"speaker": "emma", "text": "It meets on Wednesday evenings in the art studio.", "translation_zh": "他们每周三晚上在艺术工作室活动。"},
+                {"speaker": "leon", "text": "That works for me. Do I need to bring a camera?", "translation_zh": "我时间合适。我需要自己带相机吗？"}
+            ],
+            [
+                {"speaker": "emma", "text": "You can borrow one during your first few meetings.", "translation_zh": "前几次活动你可以借用相机。"},
+                {"speaker": "leon", "text": "Great. Where can I sign up?", "translation_zh": "太好了。我在哪里报名？"}
+            ],
+            [
+                {"speaker": "emma", "text": "There's a membership form at the welcome desk.", "translation_zh": "接待台那里有一张会员申请表。"},
+                {"speaker": "leon", "text": "I'll fill it in after the tour.", "translation_zh": "参观结束后我就填写。"}
+            ],
+            [
+                {"speaker": "emma", "text": "The first meeting starts at half past six.", "translation_zh": "第一次活动六点半开始。"},
+                {"speaker": "leon", "text": "I'll arrive a little early.", "translation_zh": "我会提前一会儿到。"}
+            ],
+            [
+                {"speaker": "venus", "text": "Hi! I'm in the photography society. Beginners are always welcome.", "translation_zh": "嗨！我就是摄影社的成员。我们非常欢迎初学者。"},
+                {"speaker": "emma", "text": "You can also bring a friend if you like.", "translation_zh": "如果你愿意，也可以带一位朋友来。"},
+                {"speaker": "leon", "text": "That sounds like a good idea. Shall we go to the desk now?", "translation_zh": "听起来不错。我们现在去接待台吧？"}
+            ]
+        ],
+        "tasks": [
+            {
+                "id": "society-01-join",
+                "kind": "single_choice",
+                "skill": "speaking",
+                "prompt": "You are interested in the photography society. What is a natural reply?",
+                "instruction_zh": "选择自然表达加入意愿的回答。",
+                "options": [
+                    {"id": "a", "text": "I'd love to find out more about it."},
+                    {"id": "b", "text": "I am society yesterday."},
+                    {"id": "c", "text": "The camera is Wednesday."}
+                ],
+                "answer": "a",
+                "feedback_zh": "I'd love to find out more 是自然表达兴趣、希望了解更多的说法。"
+            },
+            {
+                "id": "society-02-listen",
+                "kind": "single_choice",
+                "skill": "listening",
+                "prompt": "When does the first photography society meeting start?",
+                "instruction_zh": "先点击播放听力材料，再选择活动开始时间。",
+                "audio_text": "The first photography society meeting starts on Wednesday at half past six in the evening.",
+                "options": [
+                    {"id": "a", "text": "6:30 p.m. on Wednesday"},
+                    {"id": "b", "text": "6:30 p.m. on Thursday"},
+                    {"id": "c", "text": "5:30 p.m. on Wednesday"}
+                ],
+                "answer": "a",
+                "feedback_zh": "half past six 是六点半；Wednesday 是星期三。"
+            },
+            {
+                "id": "society-03-vocabulary",
+                "kind": "single_choice",
+                "skill": "vocabulary",
+                "prompt": "A membership form is used to _____.",
+                "instruction_zh": "理解 membership form 在社团报名场景中的用途。",
+                "options": [
+                    {"id": "a", "text": "apply to join a group"},
+                    {"id": "b", "text": "borrow a train"},
+                    {"id": "c", "text": "reserve a restaurant table"}
+                ],
+                "answer": "a",
+                "feedback_zh": "membership form 是会员申请表，用来申请加入组织或社团。"
+            },
+            {
+                "id": "society-04-grammar",
+                "kind": "single_choice",
+                "skill": "grammar",
+                "prompt": "The photography society _____ every Wednesday evening.",
+                "instruction_zh": "society 是单数主语，选择正确的动词形式。",
+                "options": [
+                    {"id": "a", "text": "meet"},
+                    {"id": "b", "text": "meets"},
+                    {"id": "c", "text": "meeting"}
+                ],
+                "answer": "b",
+                "feedback_zh": "一般现在时中，第三人称单数主语 society 后使用 meets。"
+            },
+            {
+                "id": "society-05-reading",
+                "kind": "single_choice",
+                "skill": "reading",
+                "prompt": "Read: “New members may borrow a camera for their first three meetings.” How long can they borrow one?",
+                "instruction_zh": "阅读社团说明，找出可以借用相机的时间范围。",
+                "options": [
+                    {"id": "a", "text": "For the first three meetings"},
+                    {"id": "b", "text": "For the whole academic year"},
+                    {"id": "c", "text": "For one afternoon only"}
+                ],
+                "answer": "a",
+                "feedback_zh": "first three meetings 指最初的三次活动。"
+            },
+            {
+                "id": "society-06-writing",
+                "kind": "short_text",
+                "skill": "writing",
+                "prompt": "Write one polite sentence to say you want to join the photography society.",
+                "instruction_zh": "写一句礼貌的英文报名表达。可以使用 I'd like to join...。",
+                "accepted_answers": [
+                    "I'd like to join the photography society.",
+                    "I would like to join the photography society."
+                ],
+                "answer": "I'd like to join the photography society.",
+                "feedback_zh": "I'd like to join... 是礼貌表达加入意愿的常用句型。"
+            }
+        ]
+    },
+    {
+        "id": "cambridge-careers-office-01",
+        "title": "学院实习咨询日",
+        "summary": "了解实习说明会、阅读申请要求，并练习询问岗位信息。",
+        "estimated_minutes": 18,
+        "skills": ["listening", "speaking", "vocabulary", "grammar", "reading", "writing"],
+        "dialogues": [
+            [
+                {"speaker": "emma", "text": "Are you going to the internship information session?", "translation_zh": "你要去参加实习信息说明会吗？"},
+                {"speaker": "leon", "text": "Yes. I'm interested in a placement this summer.", "translation_zh": "是的。我对今年夏天的实习岗位很感兴趣。"}
+            ],
+            [
+                {"speaker": "emma", "text": "The session starts at half past ten in Room 204.", "translation_zh": "说明会十点半在204教室开始。"},
+                {"speaker": "leon", "text": "Thanks. Should I bring anything?", "translation_zh": "谢谢。我需要带什么吗？"}
+            ],
+            [
+                {"speaker": "emma", "text": "Bring a copy of your CV and a notebook.", "translation_zh": "带一份简历和一个笔记本。"},
+                {"speaker": "leon", "text": "I have updated my CV this week.", "translation_zh": "我这周更新了简历。"}
+            ],
+            [
+                {"speaker": "emma", "text": "The application deadline is Friday afternoon.", "translation_zh": "申请截止时间是星期五下午。"},
+                {"speaker": "leon", "text": "Then I should prepare my documents today.", "translation_zh": "那我今天就应该准备好材料。"}
+            ],
+            [
+                {"speaker": "emma", "text": "You can ask the careers adviser about the daily responsibilities.", "translation_zh": "你可以向职业顾问询问日常工作职责。"},
+                {"speaker": "clara", "text": "Hi, I'm Clara. I'm in my final year, and I'm currently doing an internship.", "translation_zh": "你好，我是 Clara。我正在读最后一年，目前也在实习。"},
+                {"speaker": "leon", "text": "It's nice to meet you. I'd also like to know how long the placement lasts.", "translation_zh": "很高兴认识你。我还想知道实习会持续多久。"}
+            ],
+            [
+                {"speaker": "emma", "text": "Let's arrive ten minutes early so we can find good seats.", "translation_zh": "我们提前十分钟到，这样可以找到合适的座位。"},
+                {"speaker": "leon", "text": "Good idea. I'll see you outside Room 204.", "translation_zh": "好主意。我们在204教室外见。"}
+            ]
+        ],
+        "tasks": [
+            {
+                "id": "career-01-listen",
+                "kind": "single_choice",
+                "skill": "listening",
+                "prompt": "Where and when does the internship information session take place?",
+                "instruction_zh": "先播放听力材料，再选择正确的地点和时间。",
+                "audio_text": "The internship information session begins at half past ten in Room two hundred and four.",
+                "options": [
+                    {"id": "a", "text": "10:30 in Room 204"},
+                    {"id": "b", "text": "10:00 in Room 240"},
+                    {"id": "c", "text": "11:30 in Room 204"}
+                ],
+                "answer": "a",
+                "feedback_zh": "half past ten 是十点半；Room 204 是204教室。"
+            },
+            {
+                "id": "career-02-reading",
+                "kind": "single_choice",
+                "skill": "reading",
+                "prompt": "Read: “Please submit your application and CV by Friday at 4 p.m.” What is the deadline?",
+                "instruction_zh": "阅读申请通知，判断最晚提交时间。",
+                "options": [
+                    {"id": "a", "text": "Friday at 4 p.m."},
+                    {"id": "b", "text": "Saturday at 4 p.m."},
+                    {"id": "c", "text": "Friday at 9 a.m."}
+                ],
+                "answer": "a",
+                "feedback_zh": "by Friday at 4 p.m. 表示最迟星期五下午四点前提交。"
+            },
+            {
+                "id": "career-03-vocabulary",
+                "kind": "single_choice",
+                "skill": "vocabulary",
+                "prompt": "In a job application, what does “CV” mean?",
+                "instruction_zh": "理解求职和实习场景中的常见词汇。",
+                "options": [
+                    {"id": "a", "text": "A document describing your education and experience"},
+                    {"id": "b", "text": "A timetable for university buses"},
+                    {"id": "c", "text": "A list of classroom rules"}
+                ],
+                "answer": "a",
+                "feedback_zh": "CV 是个人简历，通常介绍教育经历、技能和工作经验。"
+            },
+            {
+                "id": "career-04-grammar",
+                "kind": "single_choice",
+                "skill": "grammar",
+                "prompt": "I _____ my CV this week.",
+                "instruction_zh": "this week 表示从过去持续到现在的时间范围，选择自然的表达。",
+                "options": [
+                    {"id": "a", "text": "update"},
+                    {"id": "b", "text": "have updated"},
+                    {"id": "c", "text": "updating"}
+                ],
+                "answer": "b",
+                "feedback_zh": "have updated 是现在完成时，强调本周已经完成的更新。"
+            },
+            {
+                "id": "career-05-speaking",
+                "kind": "single_choice",
+                "skill": "speaking",
+                "prompt": "You want to ask about the daily responsibilities of an internship. What should you say?",
+                "instruction_zh": "选择礼貌、自然的询问方式。",
+                "options": [
+                    {"id": "a", "text": "Could you tell me more about the daily responsibilities, please?"},
+                    {"id": "b", "text": "You responsibility yesterday?"},
+                    {"id": "c", "text": "I am the daily."}
+                ],
+                "answer": "a",
+                "feedback_zh": "Could you tell me more about... 是礼貌询问详细信息的常用句型。"
+            },
+            {
+                "id": "career-06-writing",
+                "kind": "short_text",
+                "skill": "writing",
+                "prompt": "Write one sentence to say you are interested in applying for the internship.",
+                "instruction_zh": "写一句清楚、自然的英文表达。",
+                "accepted_answers": [
+                    "I am interested in applying for the internship.",
+                    "I'm interested in applying for the internship."
+                ],
+                "answer": "I am interested in applying for the internship.",
+                "feedback_zh": "be interested in 后面接名词或动词-ing 形式。"
+            }
+        ]
     }
 ]
 
