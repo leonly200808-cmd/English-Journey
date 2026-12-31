@@ -82,6 +82,11 @@ def save_user(user: dict[str, Any]) -> dict[str, Any]:
         existing = next((item for item in data["users"] if item["id"] == user.get("id")), None)
         if existing is None:
             user = dict(user)
+            user["username"] = str(user.get("username", "")).strip()
+            if not user["username"]:
+                raise ValueError("用户名不能为空")
+            if any(item["username"].casefold() == user["username"].casefold() for item in data["users"]):
+                raise ValueError("用户名已被使用，请换一个用户名")
             user["id"] = data["next_user_id"]
             data["next_user_id"] += 1
             user.setdefault("created_at", datetime.now(timezone.utc).isoformat())
@@ -89,6 +94,10 @@ def save_user(user: dict[str, Any]) -> dict[str, Any]:
             user.setdefault("role", "learner")
             data["users"].append(user)
         else:
+            candidate_name = str(user.get("username", existing["username"])).strip()
+            if any(item["id"] != existing["id"] and item["username"].casefold() == candidate_name.casefold() for item in data["users"]):
+                raise ValueError("用户名已被使用，请换一个用户名")
+            user["username"] = candidate_name
             existing.update(user)
             user = existing
         _write(data)
@@ -124,6 +133,13 @@ def update_user(user_id: int, **changes: Any) -> dict[str, Any] | None:
         user = next((item for item in data["users"] if item["id"] == user_id), None)
         if user is None:
             return None
+        if "username" in changes:
+            normalized = str(changes["username"]).strip()
+            if not normalized:
+                raise ValueError("用户名不能为空")
+            if any(item["id"] != user_id and item["username"].casefold() == normalized.casefold() for item in data["users"]):
+                raise ValueError("用户名已被使用，请换一个用户名")
+            changes["username"] = normalized
         user.update(changes)
         _write(data)
         return _public(user)
@@ -133,6 +149,9 @@ def create_session(user_id: int) -> str:
     token = secrets.token_urlsafe(48)
     with _LOCK:
         data = _read()
+        user = next((item for item in data["users"] if item["id"] == user_id), None)
+        if user is None or not user.get("is_active", False):
+            raise ValueError("账号不存在或已停用")
         data["sessions"] = [item for item in data["sessions"] if item["expires_at"] > datetime.now(timezone.utc).isoformat()]
         data["sessions"].append({
             "user_id": user_id,
@@ -269,16 +288,3 @@ def update_user_preferences(user_id: int, **changes: Any) -> dict[str, Any]:
         return dict(item)
 
 
-
-def create_owner_once(password_hash: str) -> dict[str, Any]:
-    """Create Leon only when no owner account exists; never overwrite an existing owner."""
-    with _LOCK:
-        data = _read()
-        if any(item["username"].casefold() == "leon" for item in data["users"]):
-            raise ValueError("最高管理员账号已经初始化")
-        return save_user({
-            "username": "Leon",
-            "password_hash": password_hash,
-            "role": "super_admin",
-            "is_active": True,
-        })
