@@ -32,6 +32,14 @@ export default function App() {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [adminUsers, setAdminUsers] = useState<User[]>([]);
+  const [adminUsersLoading, setAdminUsersLoading] = useState(false);
+  const [adminUsersError, setAdminUsersError] = useState("");
+  const [newAccountName, setNewAccountName] = useState("");
+  const [newAccountPassword, setNewAccountPassword] = useState("");
+  const [newAccountRole, setNewAccountRole] = useState<"learner" | "admin">("learner");
+  const [newAccountLoading, setNewAccountLoading] = useState(false);
+  const [newAccountNotice, setNewAccountNotice] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
@@ -126,6 +134,23 @@ export default function App() {
       .finally(() => { if (active) setCheckingSession(false); });
     return () => { active = false; };
   }, [token, sessionRetry]);
+
+  useEffect(() => {
+    if (!token || !user || user.role !== "super_admin" || tab !== "me") return;
+    let active = true;
+    setAdminUsersLoading(true);
+    setAdminUsersError("");
+    fetch("/api/admin/users", { headers: { Authorization: "Bearer " + token } })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.detail || "无法读取用户列表");
+        return body as User[];
+      })
+      .then(rows => { if (active) setAdminUsers(rows); })
+      .catch(error => { if (active) setAdminUsersError(error instanceof Error ? error.message : "用户列表加载失败"); })
+      .finally(() => { if (active) setAdminUsersLoading(false); });
+    return () => { active = false; };
+  }, [token, user, tab]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -351,6 +376,59 @@ export default function App() {
     }
   }
 
+  async function handleCreateManagedUser(event: FormEvent) {
+    event.preventDefault();
+    setNewAccountNotice("");
+    setAdminUsersError("");
+    const username = newAccountName.trim();
+    if (!/^[A-Za-z0-9_-]{3,32}$/.test(username)) {
+      setAdminUsersError("用户名需为 3–32 位英文字母、数字、下划线或连字符。");
+      return;
+    }
+    if (newAccountPassword.length < 10) {
+      setAdminUsersError("初始密码至少需要 10 位。");
+      return;
+    }
+    setNewAccountLoading(true);
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ username, password: newAccountPassword, role: newAccountRole })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "创建账号失败");
+      setAdminUsers(rows => [...rows.filter(row => row.id !== body.id), body as User].sort((x,y) => x.id-y.id));
+      setNewAccountName("");
+      setNewAccountPassword("");
+      setNewAccountRole("learner");
+      setNewAccountNotice("账号创建成功。请将用户名和初始密码安全地交给使用者。");
+    } catch (error) {
+      setAdminUsersError(error instanceof Error ? error.message : "创建账号失败，请重试。");
+    } finally {
+      setNewAccountLoading(false);
+    }
+  }
+
+  async function updateManagedUser(userId: number, changes: { role?: "learner" | "admin"; active?: boolean }) {
+    setAdminUsersError("");
+    try {
+      const isRoleChange = Boolean(changes.role);
+      const url = isRoleChange
+        ? "/api/admin/users/" + userId + "/role?role=" + changes.role
+        : "/api/admin/users/" + userId + "/status?active=" + String(changes.active);
+      const response = await fetch(url, {
+        method: "PATCH",
+        headers: { Authorization: "Bearer " + token }
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "账号更新失败");
+      setAdminUsers(rows => rows.map(row => row.id === userId ? body as User : row));
+    } catch (error) {
+      setAdminUsersError(error instanceof Error ? error.message : "账号更新失败，请重试。");
+    }
+  }
+
   async function handleRegister(event: FormEvent) {
     event.preventDefault();
     setAuthError("");
@@ -570,7 +648,26 @@ export default function App() {
       </section>
     </main>}
 
-    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><section className="setting-card account-summary"><div><strong>账号与安全</strong><span>管理登录密码与账号设置</span></div><span className="account-status">已登录</span></section><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
+    {tab === "me" && <main className="page simple-page">{user?.role === "super_admin" && <section className="password-card admin-users-card">
+      <h2>用户管理</h2>
+      <p>创建学习者或管理员账号，查看账号状态并管理普通管理员权限。最高管理员账号不可修改。</p>
+      <form onSubmit={handleCreateManagedUser} className="admin-create-form">
+        <label>新用户名<input value={newAccountName} onChange={event => setNewAccountName(event.target.value)} minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" autoCapitalize="none" required /></label>
+        <p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p>
+        <label>初始密码<input type="password" value={newAccountPassword} onChange={event => setNewAccountPassword(event.target.value)} minLength={10} maxLength={256} autoComplete="new-password" required /></label>
+        <label>账号类型<select value={newAccountRole} onChange={event => setNewAccountRole(event.target.value as "learner" | "admin")}><option value="learner">普通学习者</option><option value="admin">管理员</option></select></label>
+        <button className="primary-button" disabled={newAccountLoading}>{newAccountLoading ? "正在创建…" : "创建新用户"}</button>
+      </form>
+      {newAccountNotice && <p className="auth-notice" role="status">{newAccountNotice}</p>}
+      {adminUsersError && <p className="auth-error" role="alert">{adminUsersError}</p>}
+      <div className="admin-user-list"><h3>现有账号</h3>{adminUsersLoading ? <p className="muted-note">正在加载账号列表…</p> : adminUsers.map(account => <div className="admin-user-row" key={account.id}>
+        <div className="admin-user-meta"><strong>{account.username}</strong><span>{account.role === "super_admin" ? "最高管理员" : account.role === "admin" ? "管理员" : "学习者"} · {account.is_active ? "正常" : "已停用"}</span></div>
+        {account.role !== "super_admin" && <div className="admin-user-actions">
+          <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{role:account.role === "admin" ? "learner" : "admin"})}>{account.role === "admin" ? "设为学习者" : "设为管理员"}</button>
+          <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{active:!account.is_active})}>{account.is_active ? "停用" : "启用"}</button>
+        </div>}
+      </div>)}</div>
+    </section>}<p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><section className="setting-card account-summary"><div><strong>账号与安全</strong><span>管理登录密码与账号设置</span></div><span className="account-status">已登录</span></section><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
     {user && profilePreferencesLoaded && !storyProtagonist && !identityPromptDismissed && <div className="protagonist-backdrop" role="dialog" aria-modal="true" aria-labelledby="protagonist-title"><section className="protagonist-card"><p className="eyebrow">YOUR STORY</p>{!protagonistConfirm ? <><h2 id="protagonist-title">选择这段旅程的故事主角</h2><p className="protagonist-description">这项选择会保存在你的账号中，并在 Mac 和 iPhone 上保持一致。</p><div className="protagonist-options"><button type="button" className={"protagonist-option" + (protagonistChoice === "leon" ? " selected" : "")} onClick={() => { setProtagonistChoice("leon"); setProtagonistError(""); }}><img src="/assets/leon-avatar.jpg" alt="Leon" /><strong>Leon</strong><span>以 Leon 作为故事主角</span></button><button type="button" className={"protagonist-option" + (protagonistChoice === "emma" ? " selected" : "")} onClick={() => { setProtagonistChoice("emma"); setProtagonistError(""); }}><img src="/assets/emma-avatar.jpg" alt="Emma" /><strong>Emma</strong><span>以 Emma 作为故事主角</span></button></div><button className="primary-button protagonist-action" disabled={!protagonistChoice} onClick={() => setProtagonistConfirm(true)}>确认选择 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></> : <><h2 id="protagonist-title">确定选择 {protagonistChoice === "leon" ? "Leon" : "Emma"} 吗？</h2><p className="protagonist-description">确认后，这将成为你的永久故事主角。「我的」导航头像也会随之切换，并在其他设备登录时保持一致。</p><div className="protagonist-confirm-actions"><button className="text-button" onClick={() => setProtagonistConfirm(false)} disabled={protagonistSaving}>返回修改</button><button className="primary-button" onClick={saveStoryProtagonist} disabled={protagonistSaving}>{protagonistSaving ? "正在保存…" : "确定，开始旅程"}</button></div></>}{protagonistError && <p className="auth-error" role="alert">{protagonistError}</p>}<button type="button" className="text-button" onClick={() => { window.localStorage.setItem("english-journey-identity-prompt-dismissed", "1"); setIdentityPromptDismissed(true); }}>稍后再选，先进入软件</button></section></div>}
     <nav className="bottom-nav" aria-label="主导航"><button className={"nav-image-button nav-learn" + (tab === "home" || tab === "learn" || tab === "diagnostic" ? " active" : "")} onClick={() => setTab("home")} aria-label="首页"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-practice" + (tab === "practice" ? " active" : "")} onClick={() => setTab("practice")} aria-label="练习"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-growth" + (tab === "growth" ? " active" : "")} onClick={() => setTab("growth")} aria-label="成长"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-me" + (tab === "me" ? " active" : "")} onClick={() => setTab("me")} aria-label="我的"><span className="nav-image" aria-hidden="true">{storyProtagonist && <img src={storyProtagonist === "leon" ? "/assets/leon-avatar.jpg" : "/assets/emma-avatar.jpg"} alt="" />}</span></button></nav>
