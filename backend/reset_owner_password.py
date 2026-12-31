@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+from urllib.request import urlopen
 
 from app import storage
 from app.security import hash_password, verify_password
@@ -108,7 +109,29 @@ def reset_owner_password(new_password: str) -> Path:
         raise
 
 
+def bind_to_running_api_store() -> None:
+    """Use the exact store path configured in the currently running local API."""
+    try:
+        with urlopen("http://127.0.0.1:8000/api/health", timeout=5) as response:
+            health = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError("无法读取本机运行中的后端健康状态；请先启动 English Journey。") from exc
+
+    if health.get("api_fingerprint") != "english-journey-api-0.3.0-registration-v1":
+        raise RuntimeError("运行中的后端版本不匹配；为避免修改错误的账号文件，已停止。")
+    active_path = health.get("account_store_path")
+    if not active_path:
+        raise RuntimeError("后端未提供本机账号存储位置；请先更新并重启后端。")
+    storage._STORE_PATH = Path(active_path).expanduser()
+
+
 def main() -> int:
+    try:
+        bind_to_running_api_store()
+    except Exception as exc:
+        print(f"无法确认正在使用的账号文件：{exc}")
+        return 1
+
     password = getpass("请输入 Leon 的新密码（至少10位，不会显示）：")
     confirmation = getpass("请再次输入新密码：")
     if password != confirmation:
