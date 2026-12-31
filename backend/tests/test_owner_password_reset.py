@@ -1,8 +1,10 @@
 import json
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app import storage
+from app.main import app
 from app.security import hash_password, verify_password
 from reset_owner_password import reset_owner_password
 
@@ -48,6 +50,15 @@ def test_password_reset_uses_active_store_and_preserves_everything_else(tmp_path
     assert after_users["Leon"]["password_hash"] != before_users["Leon"]["password_hash"]
     assert verify_password("NewOwnerPass123!", after_users["Leon"]["password_hash"])
     assert after_users["Emma"] == before_users["Emma"]
+
+    # Verify the real API login route accepts the newly persisted password.
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "NewOwnerPass123!"},
+        )
+    assert login.status_code == 200
+    assert login.json()["user"]["role"] == "super_admin"
 
 
 def test_password_reset_refuses_ambiguous_or_missing_owner(tmp_path, monkeypatch):
