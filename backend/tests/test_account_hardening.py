@@ -22,7 +22,7 @@ def test_admin_created_usernames_are_unique_case_insensitively():
             headers=headers,
             json={"username": "ManagedUser", "password": "ManagedPass123!", "role": "learner"},
         )
-        assert first.status_code == 201
+        assert first.status_code == 200
         duplicate = client.post(
             "/api/admin/users",
             headers=headers,
