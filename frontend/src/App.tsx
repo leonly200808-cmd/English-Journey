@@ -115,7 +115,10 @@ export default function App() {
     fetch("/api/health")
       .then(async response => {
         const health = await response.json().catch(() => ({}));
-        if (!response.ok || health.api_fingerprint !== "english-journey-api-0.3.0-registration-v1") {
+        if (!response.ok) {
+          throw new Error(health.detail || "English Journey 后端健康检查失败，暂时不能安全地进行账号操作。");
+        }
+        if (health.api_fingerprint !== "english-journey-api-0.3.0-registration-v1") {
           throw new Error("检测到旧版或不匹配的后端服务。为保护账号，请先关闭旧服务，再用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。");
         }
         return health;
@@ -133,7 +136,10 @@ export default function App() {
       })
       .catch(error => {
         if (!active) return;
-        const message = error instanceof Error ? error.message : "无法验证 English Journey 后端版本。";
+        const rawMessage = error instanceof Error ? error.message : "";
+        const message = rawMessage.includes("检测到") || rawMessage.includes("账号数据") || rawMessage.includes("健康检查")
+          ? rawMessage
+          : "无法连接 English Journey 后端。请先确认 Mac 上的服务已启动；本次没有发送登录或注册请求。";
         setBackendReady(false);
         if (token) {
           setSessionError(message);
