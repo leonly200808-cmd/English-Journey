@@ -16,7 +16,7 @@ def current_user(token: str = Depends(bearer_token)):
     user = storage.resolve_session(token)
     if user is None:
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
-    return {key: user[key] for key in ("id", "username", "role", "is_active")}
+    return {key: user[key] for key in ("id", "username", "role", "is_active", "gender")}
 
 
 def require_super_admin(user=Depends(current_user)):
