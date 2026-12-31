@@ -29,9 +29,11 @@ _LOGIN_FAILURES: dict[str, list[float]] = {}
 _LOGIN_FAILURES_LOCK = threading.Lock()
 
 
-def _login_client_key(request: Request) -> str:
-    # Trust the direct peer only; do not accept spoofable X-Forwarded-For values.
-    return request.client.host if request.client else "unknown"
+def _login_client_key(request: Request, username: str) -> str:
+    # Isolate lockouts by both direct peer and account name so one mistyped
+    # account cannot lock every user sharing the same Mac/Wi-Fi address.
+    client_host = request.client.host if request.client else "unknown"
+    return f"{client_host}:{username.strip().casefold()}"
 
 
 def _login_is_limited(client_key: str, now: float | None = None) -> bool:
@@ -147,7 +149,7 @@ def register(payload: RegisterInput):
 
 @app.post("/api/auth/login")
 def login(payload: LoginInput, request: Request):
-    client_key = _login_client_key(request)
+    client_key = _login_client_key(request, payload.username)
     if _login_is_limited(client_key):
         raise HTTPException(status_code=429, detail="登录尝试次数过多，请 15 分钟后再试。")
     user = storage.find_user(payload.username)
@@ -189,10 +191,12 @@ def list_users(_admin=Depends(require_super_admin)):
 def create_user(payload: CreateUserInput, _admin=Depends(require_super_admin)):
     if payload.username.casefold() == "leon":
         raise HTTPException(status_code=400, detail="Leon 是系统最高管理员保留账号")
-    if storage.find_user(payload.username):
-        raise HTTPException(status_code=409, detail="用户名已存在")
-    user = storage.save_user({"username": payload.username, "password_hash": hash_password(payload.password), "role": payload.role, "is_active": True})
-    return user
+    try:
+        return storage.create_admin_managed_user(
+            payload.username, hash_password(payload.password), payload.role
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 @app.patch("/api/admin/users/{user_id}/role", response_model=UserOutput)
