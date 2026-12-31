@@ -22,6 +22,10 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loginName, setLoginName] = useState("Leon");
   const [loginPassword, setLoginPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [registerName, setRegisterName] = useState("");
+  const [registerPassword, setRegisterPassword] = useState("");
+  const [registerConfirmation, setRegisterConfirmation] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -312,6 +316,30 @@ export default function App() {
     }
   }
 
+  async function handleRegister(event: FormEvent) {
+    event.preventDefault();
+    setAuthError("");
+    setAuthNotice("");
+    if (registerPassword !== registerConfirmation) { setAuthError("两次输入的密码不一致。"); return; }
+    if (registerPassword.length < 10) { setAuthError("密码至少需要 10 位。"); return; }
+    setAuthLoading(true);
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: registerName.trim(), password: registerPassword })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "注册失败，请稍后重试。");
+      setLoginName(registerName.trim());
+      setLoginPassword("");
+      setRegisterName(""); setRegisterPassword(""); setRegisterConfirmation("");
+      setAuthMode("login");
+      setAuthNotice("注册成功！请使用刚创建的账号登录。");
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "注册失败，请稍后重试。");
+    } finally { setAuthLoading(false); }
+  }
+
   async function handleLogin(event: FormEvent) {
     event.preventDefault(); setAuthLoading(true); setAuthError("");
     try {
@@ -330,7 +358,7 @@ export default function App() {
 
   async function handleLogout() {
     try { await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }); } catch { /* clear local session even when offline */ }
-    localStorage.removeItem("ej_token"); setToken(""); setUser(null); setScenario(null); setOverview(null); setTab("home");
+    localStorage.removeItem("ej_token"); setToken(""); setUser(null); setScenario(null); setOverview(null); setTab("home"); setAuthMode("login"); setAuthError(""); setAuthNotice("");
   }
 
   const task = scenario?.tasks[taskIndex];
@@ -427,7 +455,7 @@ export default function App() {
   if (!user && sessionError) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{sessionError}</p><button className="primary-button" onClick={() => setSessionRetry(value => value + 1)}>重新检查登录状态</button><p className="muted-note">不会删除已保存的登录信息，也不需要重新输入密码。</p></section></main>;
   if (!user) return <main className="auth-screen"><section className="auth-card">
     <div className="brand-mark">EJ</div><p className="eyebrow">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
-    {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : <form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form>}
+    {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : authMode === "login" ? <><form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>还没有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthNotice(""); }}>注册新账号</button></p></> : <><h2 className="setup-title">创建学习账号</h2><p className="auth-subtitle">注册后即可开始你的 English Journey。新账号默认是普通学习者。</p><form onSubmit={handleRegister}><label>用户名<input value={registerName} onChange={event => setRegisterName(event.target.value)} autoComplete="username" autoCapitalize="none" minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" required /></label><p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p><label>设置密码<input type="password" value={registerPassword} onChange={event => setRegisterPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><label>再次输入密码<input type="password" value={registerConfirmation} onChange={event => setRegisterConfirmation(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在创建账号…" : "注册 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>已经有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>返回登录</button></p></>}
     {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}{authError && <p className="auth-error" role="alert">{authError}</p>}
   </section></main>;
 
