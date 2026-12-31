@@ -29,9 +29,11 @@ _LOGIN_FAILURES: dict[str, list[float]] = {}
 _LOGIN_FAILURES_LOCK = threading.Lock()
 
 
-def _login_client_key(request: Request) -> str:
-    # Trust the direct peer only; do not accept spoofable X-Forwarded-For values.
-    return request.client.host if request.client else "unknown"
+def _login_client_key(request: Request, username: str) -> str:
+    # Scope lockouts to the account as well as the direct peer. A mistyped
+    # username must not lock every account on the same Mac or Wi-Fi network.
+    client_host = request.client.host if request.client else "unknown"
+    return f"{client_host}:{username.strip().casefold()}"
 
 
 def _login_is_limited(client_key: str, now: float | None = None) -> bool:
@@ -86,7 +88,16 @@ async def request_logging(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "English Journey", "persistence": "json-file-development-store"}
+    # Fingerprint the API contract so the launcher and frontend can detect a
+    # stale backend process occupying port 8000.
+    return {
+        "status": "ok",
+        "app": "English Journey",
+        "api_version": app.version,
+        "api_fingerprint": "english-journey-api-0.3.0-registration-v1",
+        "required_routes": ["/api/auth/setup-status", "/api/auth/register", "/api/auth/login"],
+        "persistence": "json-file-development-store",
+    }
 
 
 class BootstrapOwnerInput(BaseModel):
@@ -147,7 +158,7 @@ def register(payload: RegisterInput):
 
 @app.post("/api/auth/login")
 def login(payload: LoginInput, request: Request):
-    client_key = _login_client_key(request)
+    client_key = _login_client_key(request, payload.username)
     if _login_is_limited(client_key):
         raise HTTPException(status_code=429, detail="登录尝试次数过多，请 15 分钟后再试。")
     user = storage.find_user(payload.username)
