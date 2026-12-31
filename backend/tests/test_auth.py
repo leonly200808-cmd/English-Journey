@@ -693,3 +693,10 @@ def test_logout_is_safe_when_token_is_already_revoked():
         # Repeating logout is intentionally idempotent.
         assert client.post("/api/auth/logout", headers=headers).status_code == 200
         assert client.get("/api/auth/me", headers=headers).status_code == 401
+
+
+def test_logout_uses_the_same_strict_bearer_header_validation():
+    with TestClient(app) as client:
+        for value in ("Basic abc", "Bearer", "Bearer one two"):
+            response = client.post("/api/auth/logout", headers={"Authorization": value})
+            assert response.status_code == 401
