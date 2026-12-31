@@ -86,7 +86,21 @@ async def request_logging(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "English Journey", "persistence": "json-file-development-store"}
+    try:
+        users = storage.list_users()
+    except (OSError, RuntimeError, KeyError, TypeError) as exc:
+        logger.error("health_check_failed component=account_store error_type=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="服务已启动，但账号数据文件暂时无法读取；没有执行账号或密码修改。",
+        )
+    return {
+        "status": "ok",
+        "app": "English Journey",
+        "persistence": "json-file-development-store",
+        "account_store": "ready",
+        "owner_initialized": any(user["username"].casefold() == "leon" for user in users),
+    }
 
 
 class BootstrapOwnerInput(BaseModel):
