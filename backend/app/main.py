@@ -13,7 +13,7 @@ from . import diagnostic
 from . import learning_plan
 from . import vocabulary
 from . import skill_practice
-from .dependencies import current_user, require_super_admin
+from .dependencies import bearer_token, current_user, require_super_admin
 from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
 from .security import hash_password, verify_password
 from .logging_config import configure_logging
@@ -120,10 +120,8 @@ def me(user=Depends(current_user)):
 
 
 @app.post("/api/auth/logout")
-def logout(authorization: str | None = Header(default=None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="请先登录")
-    storage.revoke_token(authorization[7:])
+def logout(token: str = Depends(bearer_token)):
+    storage.revoke_token(token)
     return {"ok": True}
 
 
