@@ -96,8 +96,9 @@ def test_registration_reports_storage_failure_instead_of_generic_failure(monkeyp
 
 
 
-def test_failed_logins_for_another_username_do_not_lock_out_leon():
-    # The test_auth module creates the isolated test owner before this test suite.
+def test_failed_logins_for_another_username_do_not_lock_out_leon(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    storage.create_owner_once(hash_password("TestPass123!"))
     with TestClient(app) as client:
         for _ in range(8):
             response = client.post(
