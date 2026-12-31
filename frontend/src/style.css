@@ -125,3 +125,16 @@ button:disabled{cursor:not-allowed}
 .protagonist-confirm-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
 .protagonist-card .auth-error{margin:12px 0 0}
 @media(max-width:380px){.protagonist-card{padding:22px 18px}.protagonist-option img{width:66px;height:66px}}
+
+
+/* Temporary static opening placeholder, sourced from the approved Cambridge storyboard. */
+.opening-placeholder-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:#263f53}
+.opening-placeholder-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.opening-placeholder-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,43,59,.06) 20%,rgba(22,43,59,.18) 48%,rgba(18,36,51,.78) 100%)}
+.opening-placeholder-content{position:relative;z-index:1;width:min(100%,620px);padding:32px 24px calc(34px + env(safe-area-inset-bottom));text-align:center;color:#fff}
+.opening-placeholder-content .eyebrow{color:#f1d9a7;letter-spacing:.2em}
+.opening-placeholder-content h1{font-family:"Noto Serif SC",serif;font-size:clamp(28px,5vw,42px);font-weight:500;margin:8px 0 10px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.18)}
+.opening-placeholder-content p:not(.eyebrow){font-size:14px;color:rgba(255,255,255,.9);margin:0 0 22px}
+.opening-placeholder-content .primary-button{min-width:210px;background:#bd9858;color:#fff}
+@media(max-width:620px){.opening-placeholder-image{object-position:center}.opening-placeholder-content{padding-left:22px;padding-right:22px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.opening-placeholder-content *{transition:none!important}}
