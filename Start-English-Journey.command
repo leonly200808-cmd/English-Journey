@@ -20,6 +20,7 @@ stop_project_listener() {
   local port="$1"
   local expected_dir="$2"
   local pids
+  local pid=""
   pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
   [ -z "$pids" ] && return 0
   while IFS= read -r pid; do
