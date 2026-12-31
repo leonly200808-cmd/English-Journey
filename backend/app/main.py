@@ -86,7 +86,16 @@ async def request_logging(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "English Journey", "persistence": "json-file-development-store"}
+    # Keep this fingerprint stable for this API contract. Launchers can reject
+    # an unrelated or stale process instead of trusting an occupied TCP port.
+    return {
+        "status": "ok",
+        "app": "English Journey",
+        "api_version": app.version,
+        "api_fingerprint": "english-journey-api-0.3.0-registration-v1",
+        "required_routes": ["/api/auth/setup-status", "/api/auth/register", "/api/auth/login"],
+        "persistence": "json-file-development-store",
+    }
 
 
 class BootstrapOwnerInput(BaseModel):
