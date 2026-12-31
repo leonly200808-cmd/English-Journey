@@ -125,3 +125,20 @@ button:disabled{cursor:not-allowed}
 .protagonist-confirm-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
 .protagonist-card .auth-error{margin:12px 0 0}
 @media(max-width:380px){.protagonist-card{padding:22px 18px}.protagonist-option img{width:66px;height:66px}}
+
+
+/* Super-admin account management */
+.admin-users-card{display:grid;gap:14px}
+.admin-users-card>p{margin:0;color:#87919a;font-size:12px;line-height:1.7}
+.admin-create-form{display:grid;gap:12px;padding:15px;border:1px solid #ece7dc;border-radius:13px;background:#fbfaf7}
+.admin-create-form label{display:grid;gap:7px;font-size:12px;color:#5d6b75}
+.admin-create-form input,.admin-create-form select{width:100%;min-width:0;border:1px solid #e1e2dd;border-radius:10px;padding:11px 12px;background:#fff;color:#35485a;font:inherit}
+.admin-user-list{display:grid;gap:10px}
+.admin-user-list h3{margin:4px 0;font-size:14px;font-weight:650;color:#405365}
+.admin-user-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #eee9df}
+.admin-user-meta{display:grid;gap:4px;min-width:0}
+.admin-user-meta strong{font-size:13px;color:#405365;overflow-wrap:anywhere}
+.admin-user-meta span{font-size:11px;color:#89949a}
+.admin-user-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.admin-user-actions .text-button{font-size:11px;white-space:nowrap}
+@media(max-width:520px){.admin-user-row{align-items:flex-start;flex-direction:column}.admin-user-actions{justify-content:flex-start}}
