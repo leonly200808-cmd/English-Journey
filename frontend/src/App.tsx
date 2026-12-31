@@ -2,7 +2,8 @@ import Diagnostic from "./Diagnostic";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 type Tab = "home" | "learn" | "growth" | "practice" | "me" | "diagnostic";
-type User = { id: number; username: string; role: string; is_active: boolean };
+type Gender = "male" | "female" | "unspecified";
+type User = { id: number; username: string; role: string; is_active: boolean; gender?: Gender };
 type StoryProtagonist = "leon" | "emma";
 type Option = { id: string; text: string };
 type DialogueLine = { speaker: "emma" | "leon"; text: string; translation_zh: string };
@@ -35,6 +36,7 @@ export default function App() {
   const [adminUsers, setAdminUsers] = useState<User[]>([]);
   const [adminUsersLoading, setAdminUsersLoading] = useState(false);
   const [adminUsersError, setAdminUsersError] = useState("");
+  const [adminUserSearch, setAdminUserSearch] = useState("");
   const [newAccountName, setNewAccountName] = useState("");
   const [newAccountPassword, setNewAccountPassword] = useState("");
   const [newAccountRole, setNewAccountRole] = useState<"learner" | "admin">("learner");
@@ -429,6 +431,41 @@ export default function App() {
     }
   }
 
+  async function updateManagedUserGender(userId: number, gender: Gender) {
+    setAdminUsersError("");
+    try {
+      const response = await fetch("/api/admin/users/" + userId + "/gender", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ gender })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "性别修改失败");
+      setAdminUsers(rows => rows.map(row => row.id === userId ? body as User : row));
+    } catch (error) {
+      setAdminUsersError(error instanceof Error ? error.message : "性别修改失败，请重试。");
+    }
+  }
+
+  async function deleteManagedUser(account: User) {
+    if (account.role === "super_admin" || account.username.toLocaleLowerCase() === "leon") return;
+    const confirmed = window.confirm(`确定删除用户“${account.username}”吗？该账号的登录会话、学习记录、诊断结果和待复习词汇也会一并删除，且无法恢复。`);
+    if (!confirmed) return;
+    setAdminUsersError("");
+    try {
+      const response = await fetch("/api/admin/users/" + account.id, {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + token }
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "删除用户失败");
+      setAdminUsers(rows => rows.filter(row => row.id !== account.id));
+    } catch (error) {
+      setAdminUsersError(error instanceof Error ? error.message : "删除用户失败，请重试。");
+    }
+  }
+
+
   async function handleRegister(event: FormEvent) {
     event.preventDefault();
     setAuthError("");
@@ -660,13 +697,19 @@ export default function App() {
       </form>
       {newAccountNotice && <p className="auth-notice" role="status">{newAccountNotice}</p>}
       {adminUsersError && <p className="auth-error" role="alert">{adminUsersError}</p>}
-      <div className="admin-user-list"><h3>现有账号</h3>{adminUsersLoading ? <p className="muted-note">正在加载账号列表…</p> : adminUsers.map(account => <div className="admin-user-row" key={account.id}>
-        <div className="admin-user-meta"><strong>{account.username}</strong><span>{account.role === "super_admin" ? "最高管理员" : account.role === "admin" ? "管理员" : "学习者"} · {account.is_active ? "正常" : "已停用"}</span></div>
-        {account.role !== "super_admin" && <div className="admin-user-actions">
-          <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{role:account.role === "admin" ? "learner" : "admin"})}>{account.role === "admin" ? "设为学习者" : "设为管理员"}</button>
-          <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{active:!account.is_active})}>{account.is_active ? "停用" : "启用"}</button>
-        </div>}
-      </div>)}</div>
+      <div className="admin-user-list"><h3>用户列表</h3>
+        <label className="admin-user-search">搜索用户名<input type="search" value={adminUserSearch} onChange={event => setAdminUserSearch(event.target.value)} placeholder="输入用户名进行搜索…" autoCapitalize="none" /></label>
+        {adminUsersLoading ? <p className="muted-note">正在加载账号列表…</p> : adminUsers.filter(account => account.username.toLocaleLowerCase().includes(adminUserSearch.trim().toLocaleLowerCase())).map(account => <div className="admin-user-row" key={account.id}>
+          <div className="admin-user-meta"><strong>{account.username}</strong><span>{account.role === "super_admin" ? "最高管理员" : account.role === "admin" ? "管理员" : "学习者"} · {account.is_active ? "正常" : "已停用"}</span></div>
+          {account.role !== "super_admin" && <div className="admin-user-actions">
+            <label className="admin-gender-control">性别<select value={account.gender ?? "unspecified"} onChange={event => updateManagedUserGender(account.id, event.target.value as Gender)}><option value="unspecified">未设置</option><option value="male">男</option><option value="female">女</option></select></label>
+            <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{role:account.role === "admin" ? "learner" : "admin"})}>{account.role === "admin" ? "设为学习者" : "设为管理员"}</button>
+            <button type="button" className="text-button" onClick={() => updateManagedUser(account.id,{active:!account.is_active})}>{account.is_active ? "停用" : "启用"}</button>
+            <button type="button" className="text-button admin-delete-button" onClick={() => deleteManagedUser(account)}>删除用户</button>
+          </div>}
+        </div>)}
+        {!adminUsersLoading && adminUsers.filter(account => account.username.toLocaleLowerCase().includes(adminUserSearch.trim().toLocaleLowerCase())).length === 0 && <p className="muted-note">没有找到匹配的用户名。</p>}
+      </div>
     </section>}<p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><section className="setting-card account-summary"><div><strong>账号与安全</strong><span>管理登录密码与账号设置</span></div><span className="account-status">已登录</span></section><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
     {user && profilePreferencesLoaded && !storyProtagonist && !identityPromptDismissed && <div className="protagonist-backdrop" role="dialog" aria-modal="true" aria-labelledby="protagonist-title"><section className="protagonist-card"><p className="eyebrow">YOUR STORY</p>{!protagonistConfirm ? <><h2 id="protagonist-title">选择这段旅程的故事主角</h2><p className="protagonist-description">这项选择会保存在你的账号中，并在 Mac 和 iPhone 上保持一致。</p><div className="protagonist-options"><button type="button" className={"protagonist-option" + (protagonistChoice === "leon" ? " selected" : "")} onClick={() => { setProtagonistChoice("leon"); setProtagonistError(""); }}><img src="/assets/leon-avatar.jpg" alt="Leon" /><strong>Leon</strong><span>以 Leon 作为故事主角</span></button><button type="button" className={"protagonist-option" + (protagonistChoice === "emma" ? " selected" : "")} onClick={() => { setProtagonistChoice("emma"); setProtagonistError(""); }}><img src="/assets/emma-avatar.jpg" alt="Emma" /><strong>Emma</strong><span>以 Emma 作为故事主角</span></button></div><button className="primary-button protagonist-action" disabled={!protagonistChoice} onClick={() => setProtagonistConfirm(true)}>确认选择 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></> : <><h2 id="protagonist-title">确定选择 {protagonistChoice === "leon" ? "Leon" : "Emma"} 吗？</h2><p className="protagonist-description">确认后，这将成为你的永久故事主角。「我的」导航头像也会随之切换，并在其他设备登录时保持一致。</p><div className="protagonist-confirm-actions"><button className="text-button" onClick={() => setProtagonistConfirm(false)} disabled={protagonistSaving}>返回修改</button><button className="primary-button" onClick={saveStoryProtagonist} disabled={protagonistSaving}>{protagonistSaving ? "正在保存…" : "确定，开始旅程"}</button></div></>}{protagonistError && <p className="auth-error" role="alert">{protagonistError}</p>}<button type="button" className="text-button" onClick={() => { window.localStorage.setItem("english-journey-identity-prompt-dismissed", "1"); setIdentityPromptDismissed(true); }}>稍后再选，先进入软件</button></section></div>}

@@ -13,7 +13,7 @@ from . import learning_plan
 from . import vocabulary
 from . import skill_practice
 from .dependencies import bearer_token, current_user, require_super_admin
-from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
+from .schemas import ChangeGenderInput, ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
 from .security import hash_password, verify_password
 from .logging_config import configure_logging
 
@@ -171,6 +171,27 @@ def set_user_status(user_id: int, active: bool, _admin=Depends(require_super_adm
     if not active:
         storage.revoke_user_sessions(user_id)
     return result
+
+
+@app.patch("/api/admin/users/{user_id}/gender", response_model=UserOutput)
+def set_user_gender(user_id: int, payload: ChangeGenderInput, _admin=Depends(require_super_admin)):
+    target = storage.get_user(user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    if target["username"].casefold() == "leon" or target["role"] == "super_admin":
+        raise HTTPException(status_code=400, detail="最高管理员的性别资料不可由用户管理修改")
+    return storage.update_user(user_id, gender=payload.gender)
+
+
+@app.delete("/api/admin/users/{user_id}")
+def delete_managed_user(user_id: int, _admin=Depends(require_super_admin)):
+    target = storage.get_user(user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    if target["username"].casefold() == "leon" or target["role"] == "super_admin":
+        raise HTTPException(status_code=400, detail="最高管理员账号不可删除")
+    storage.delete_user(user_id)
+    return {"ok": True, "deleted_user_id": user_id}
 
 
 class TaskSubmission(BaseModel):

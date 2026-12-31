@@ -53,7 +53,7 @@ def _write(data: dict[str, Any]) -> None:
 
 
 def _public(user: dict[str, Any]) -> dict[str, Any]:
-    return {key: user[key] for key in ("id", "username", "role", "is_active")}
+    return {"id": user["id"], "username": user["username"], "role": user["role"], "is_active": user["is_active"], "gender": user.get("gender", "unspecified") or "unspecified"}
 
 
 def list_users() -> list[dict[str, Any]]:
@@ -92,6 +92,7 @@ def save_user(user: dict[str, Any]) -> dict[str, Any]:
             user.setdefault("created_at", datetime.now(timezone.utc).isoformat())
             user.setdefault("is_active", True)
             user.setdefault("role", "learner")
+            user.setdefault("gender", "unspecified")
             data["users"].append(user)
         else:
             candidate_name = str(user.get("username", existing["username"])).strip()
@@ -119,6 +120,7 @@ def register_learner(username: str, password_hash: str) -> dict[str, Any]:
             "password_hash": password_hash,
             "role": "learner",
             "is_active": True,
+            "gender": "unspecified",
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         data["next_user_id"] += 1
@@ -288,3 +290,20 @@ def update_user_preferences(user_id: int, **changes: Any) -> dict[str, Any]:
         return dict(item)
 
 
+
+
+def delete_user(user_id: int) -> bool:
+    """Delete one non-owner account and all data and sessions owned by it."""
+    with _LOCK:
+        data = _read()
+        user = next((item for item in data["users"] if item["id"] == user_id), None)
+        if user is None:
+            return False
+        if user["username"].casefold() == "leon" or user.get("role") == "super_admin":
+            raise ValueError("最高管理员账号不可删除")
+        data["users"] = [item for item in data["users"] if item["id"] != user_id]
+        data["sessions"] = [item for item in data["sessions"] if item["user_id"] != user_id]
+        for collection in ("learning_evidence", "diagnostic_results", "vocabulary_lookups", "user_preferences"):
+            data[collection] = [item for item in data.get(collection, []) if item.get("user_id") != user_id]
+        _write(data)
+        return True

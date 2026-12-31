@@ -23,3 +23,7 @@ class UserOutput(BaseModel):
     username: str
     role: str
     is_active: bool
+
+
+class ChangeGenderInput(BaseModel):
+    gender: str = Field(pattern=r"^(male|female|unspecified)$")

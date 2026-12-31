@@ -714,3 +714,45 @@ def test_registration_route_is_present_in_the_running_app():
         response = client.get("/api/auth/register")
         assert response.status_code == 405
         assert "/api/auth/register" in client.get("/openapi.json").json()["paths"]
+
+
+def test_super_admin_can_update_gender_and_delete_user_with_owned_data():
+    created = storage.save_user({"username": "manageduser", "password_hash": hash_password("ManagedPass123!"), "role": "learner", "is_active": True})
+    user_id = created["id"]
+    storage.create_session(user_id)
+    storage.append_learning_evidence({"user_id": user_id, "scenario_id": "test", "task_id": "task", "answer": "a", "correct": True})
+    storage.save_diagnostic_result(user_id, {"score": 1})
+    storage.append_vocabulary_lookup(user_id, "hello", "test context")
+    storage.update_user_preferences(user_id, daily_goal_minutes=45)
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        changed = client.patch(f"/api/admin/users/{user_id}/gender", json={"gender": "female"}, headers=headers)
+        assert changed.status_code == 200
+        assert changed.json()["gender"] == "female"
+        deleted = client.delete(f"/api/admin/users/{user_id}", headers=headers)
+        assert deleted.status_code == 200
+        assert deleted.json()["deleted_user_id"] == user_id
+
+    assert storage.get_user(user_id) is None
+    assert storage.resolve_session(storage.create_session(1)) is not None
+    data = storage._read()
+    assert all(item.get("user_id") != user_id for key in ("sessions", "learning_evidence", "diagnostic_results", "vocabulary_lookups", "user_preferences") for item in data[key])
+
+
+def test_super_admin_account_cannot_be_deleted_or_gender_edited():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        assert client.delete("/api/admin/users/1", headers=headers).status_code == 400
+        assert client.patch("/api/admin/users/1/gender", json={"gender": "male"}, headers=headers).status_code == 400
+
+
+def test_non_owner_cannot_delete_or_change_gender():
+    created = storage.save_user({"username": "ordinaryuser", "password_hash": hash_password("OrdinaryPass123!"), "role": "learner", "is_active": True})
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "ordinaryuser", "password": "OrdinaryPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        assert client.delete(f"/api/admin/users/{created['id']}", headers=headers).status_code == 403
+        assert client.patch(f"/api/admin/users/{created['id']}/gender", json={"gender": "male"}, headers=headers).status_code == 403
