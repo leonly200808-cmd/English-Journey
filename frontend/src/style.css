@@ -105,3 +105,23 @@ button:disabled{cursor:not-allowed}
 .hint-button[aria-expanded="true"] .ui-icon{transform:rotate(180deg)}
 .primary-button .ui-icon{vertical-align:middle}
 @media(prefers-reduced-motion:reduce){.hint-button .ui-icon{transition:none}}
+
+
+/* Permanent story protagonist selection and account-linked navigation portrait. */
+.bottom-nav .nav-me .nav-image{display:grid;place-items:center;overflow:hidden;border-radius:50%;border:2px solid #d9c49d;background:#fff}
+.bottom-nav .nav-me .nav-image::before,.bottom-nav .nav-me .nav-image::after{display:none}
+.bottom-nav .nav-me .nav-image img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.protagonist-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgba(37,52,62,.48);backdrop-filter:blur(8px)}
+.protagonist-card{width:min(100%,480px);padding:28px;background:#fffdf8;border:1px solid #e8dfcf;border-radius:24px;box-shadow:0 22px 70px rgba(31,45,55,.22)}
+.protagonist-card h2{font-family:"Noto Serif SC",serif;font-size:22px;font-weight:500;color:#2c4053;margin:5px 0 8px}
+.protagonist-description{font-size:12px;line-height:1.8;color:#7d898e;margin:0 0 20px}
+.protagonist-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.protagonist-option{display:grid;justify-items:center;gap:7px;padding:16px 10px;border:1px solid #e7e1d6;border-radius:17px;background:#fff;color:#405365;cursor:pointer}
+.protagonist-option.selected{border:2px solid #bd9858;background:#fbf7ee;padding:15px 9px;box-shadow:0 5px 16px rgba(189,152,88,.12)}
+.protagonist-option img{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #eee4d3}
+.protagonist-option strong{font-family:Georgia,serif;font-size:16px}
+.protagonist-option span{font-size:10px;color:#8b969c}
+.protagonist-action{width:100%;margin-top:18px}
+.protagonist-confirm-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.protagonist-card .auth-error{margin:12px 0 0}
+@media(max-width:380px){.protagonist-card{padding:22px 18px}.protagonist-option img{width:66px;height:66px}}
