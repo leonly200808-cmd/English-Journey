@@ -122,7 +122,9 @@ def bind_to_running_api_store() -> None:
     active_path = health.get("account_store_path")
     if not active_path:
         raise RuntimeError("后端未提供本机账号存储位置；请先更新并重启后端。")
-    storage._STORE_PATH = Path(active_path).expanduser()
+    storage._STORE_PATH = Path(active_path).expanduser().resolve()
+    if health.get("account_store_fingerprint") != storage.store_path_fingerprint():
+        raise RuntimeError("账号文件位置校验不一致；没有修改任何数据。")
 
 
 def main() -> int:
