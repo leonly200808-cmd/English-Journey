@@ -229,8 +229,9 @@ class VocabularyLookupInput(BaseModel):
     context: str = Field(default="", max_length=500)
 
 
-class DailyGoalInput(BaseModel):
-    daily_goal_minutes: int = Field(ge=15, le=180)
+class ProfilePreferencesInput(BaseModel):
+    daily_goal_minutes: int | None = Field(default=None, ge=15, le=180)
+    story_protagonist: str | None = Field(default=None, pattern=r"^(leon|emma)$")
 
 
 class SkillPracticeSubmission(BaseModel):
@@ -411,8 +412,11 @@ def get_profile_preferences(user=Depends(current_user)):
 
 
 @app.put("/api/profile/preferences")
-def save_profile_preferences(payload: DailyGoalInput, user=Depends(current_user)):
-    return storage.update_user_preferences(user["id"], daily_goal_minutes=payload.daily_goal_minutes)
+def save_profile_preferences(payload: ProfilePreferencesInput, user=Depends(current_user)):
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="请提供需要保存的设置")
+    return storage.update_user_preferences(user["id"], **changes)
 
 
 @app.get("/api/learning/plan")
