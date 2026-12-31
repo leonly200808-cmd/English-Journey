@@ -93,3 +93,32 @@ def test_registration_reports_storage_failure_instead_of_generic_failure(monkeyp
         )
     assert response.status_code == 503
     assert "账号数据暂时无法保存" in response.json()["detail"]
+
+
+
+def test_failed_logins_for_another_username_do_not_lock_out_leon():
+    # The test_auth module creates the isolated test owner before this test suite.
+    with TestClient(app) as client:
+        for _ in range(8):
+            response = client.post(
+                "/api/auth/login",
+                json={"username": "unrelated-invalid-account", "password": "WrongPassword123!"},
+            )
+            assert response.status_code == 401
+
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        assert owner_login.status_code == 200
+
+
+def test_health_exposes_api_fingerprint_for_stale_backend_detection(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    with TestClient(app) as client:
+        response = client.get("/api/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["api_fingerprint"] == "english-journey-api-0.3.0-registration-v1"
+    assert "/api/auth/register" in body["required_routes"]
+    assert body["account_store"] == "ready"
