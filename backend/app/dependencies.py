@@ -4,9 +4,12 @@ from . import storage
 
 
 def bearer_token(authorization: str | None = Header(default=None)) -> str:
-    if not authorization or not authorization.startswith("Bearer "):
+    if not authorization:
         raise HTTPException(status_code=401, detail="请先登录")
-    return authorization[7:]
+    parts = authorization.strip().split()
+    if len(parts) != 2 or parts[0].casefold() != "bearer" or not parts[1]:
+        raise HTTPException(status_code=401, detail="登录凭证格式不正确")
+    return parts[1]
 
 
 def current_user(token: str = Depends(bearer_token)):

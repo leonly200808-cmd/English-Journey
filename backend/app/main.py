@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import ipaddress
+import threading
 import time
 import uuid
 from urllib.parse import urlsplit
@@ -13,13 +14,52 @@ from . import diagnostic
 from . import learning_plan
 from . import vocabulary
 from . import skill_practice
-from .dependencies import current_user, require_super_admin
-from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, UserOutput
+from .dependencies import bearer_token, current_user, require_super_admin
+from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
 from .security import hash_password, verify_password
 from .logging_config import configure_logging
 
 app = FastAPI(title="English Journey API", version="0.3.0")
 logger = configure_logging()
+
+# Lightweight single-process protection for the local development server.
+_LOGIN_WINDOW_SECONDS = 15 * 60
+_LOGIN_MAX_FAILURES = 8
+_LOGIN_FAILURES: dict[str, list[float]] = {}
+_LOGIN_FAILURES_LOCK = threading.Lock()
+
+
+def _login_client_key(request: Request) -> str:
+    # Trust the direct peer only; do not accept spoofable X-Forwarded-For values.
+    return request.client.host if request.client else "unknown"
+
+
+def _login_is_limited(client_key: str, now: float | None = None) -> bool:
+    current = time.monotonic() if now is None else now
+    with _LOGIN_FAILURES_LOCK:
+        recent = [stamp for stamp in _LOGIN_FAILURES.get(client_key, []) if current - stamp < _LOGIN_WINDOW_SECONDS]
+        if recent:
+            _LOGIN_FAILURES[client_key] = recent
+        else:
+            _LOGIN_FAILURES.pop(client_key, None)
+        return len(recent) >= _LOGIN_MAX_FAILURES
+
+
+def _record_login_failure(client_key: str, now: float | None = None) -> None:
+    current = time.monotonic() if now is None else now
+    with _LOGIN_FAILURES_LOCK:
+        # Bound memory if requests arrive from many distinct peers.
+        if client_key not in _LOGIN_FAILURES and len(_LOGIN_FAILURES) >= 1024:
+            oldest_key = min(_LOGIN_FAILURES, key=lambda key: max(_LOGIN_FAILURES[key], default=current))
+            _LOGIN_FAILURES.pop(oldest_key, None)
+        recent = [stamp for stamp in _LOGIN_FAILURES.get(client_key, []) if current - stamp < _LOGIN_WINDOW_SECONDS]
+        recent.append(current)
+        _LOGIN_FAILURES[client_key] = recent
+
+
+def _clear_login_failures(client_key: str) -> None:
+    with _LOGIN_FAILURES_LOCK:
+        _LOGIN_FAILURES.pop(client_key, None)
 
 
 @app.middleware("http")
@@ -97,11 +137,24 @@ def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
     return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(storage.get_user(user["id"]))}
 
 
+@app.post("/api/auth/register", response_model=UserOutput, status_code=201)
+def register(payload: RegisterInput):
+    try:
+        return storage.register_learner(payload.username, hash_password(payload.password))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+
 @app.post("/api/auth/login")
-def login(payload: LoginInput):
+def login(payload: LoginInput, request: Request):
+    client_key = _login_client_key(request)
+    if _login_is_limited(client_key):
+        raise HTTPException(status_code=429, detail="登录尝试次数过多，请 15 分钟后再试。")
     user = storage.find_user(payload.username)
     if not user or not user["is_active"] or not verify_password(payload.password, user["password_hash"]):
+        _record_login_failure(client_key)
         raise HTTPException(status_code=401, detail="用户名或密码不正确")
+    _clear_login_failures(client_key)
     token = storage.create_session(user["id"])
     return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(user)}
 
@@ -112,10 +165,8 @@ def me(user=Depends(current_user)):
 
 
 @app.post("/api/auth/logout")
-def logout(authorization: str | None = Header(default=None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="请先登录")
-    storage.revoke_token(authorization[7:])
+def logout(token: str = Depends(bearer_token)):
+    storage.revoke_token(token)
     return {"ok": True}
 
 

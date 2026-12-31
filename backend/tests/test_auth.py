@@ -403,3 +403,348 @@ def test_diagnostic_includes_private_scored_writing_task():
     answers = {item["id"]: (item["options"][0]["id"] if item.get("options") else "I'd like a hot coffee, please.") for item in public["questions"]}
     result = diagnostic_module.evaluate(answers)
     assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
+
+
+
+def test_public_registration_creates_learner_and_allows_login():
+    with TestClient(app) as client:
+        registered = client.post(
+            "/api/auth/register",
+            json={"username": "newlearner", "password": "NewLearnerPass123!"},
+        )
+        assert registered.status_code == 201
+        assert registered.json()["username"] == "newlearner"
+        assert registered.json()["role"] == "learner"
+        assert "password_hash" not in registered.json()
+        login = client.post(
+            "/api/auth/login",
+            json={"username": "newlearner", "password": "NewLearnerPass123!"},
+        )
+        assert login.status_code == 200
+        assert login.json()["user"]["role"] == "learner"
+
+
+def test_public_registration_rejects_duplicate_names_case_insensitively_and_reserved_owner():
+    with TestClient(app) as client:
+        first = client.post(
+            "/api/auth/register",
+            json={"username": "uniquelearner", "password": "UniqueLearner123!"},
+        )
+        assert first.status_code == 201
+        duplicate = client.post(
+            "/api/auth/register",
+            json={"username": "UNIQUELEARNER", "password": "AnotherLearner123!"},
+        )
+        assert duplicate.status_code == 409
+        reserved = client.post(
+            "/api/auth/register",
+            json={"username": "Leon", "password": "AnotherLearner123!"},
+        )
+        assert reserved.status_code == 409
+        assert storage.find_user("Leon")["role"] == "super_admin"
+
+
+def test_public_registration_cannot_assign_privileged_role_or_use_weak_password():
+    with TestClient(app) as client:
+        privileged = client.post(
+            "/api/auth/register",
+            json={"username": "tryadmin", "password": "StrongPassword123!", "role": "admin"},
+        )
+        assert privileged.status_code == 201
+        assert privileged.json()["role"] == "learner"
+        weak = client.post(
+            "/api/auth/register",
+            json={"username": "weakpass", "password": "short"},
+        )
+        assert weak.status_code == 422
+
+def test_learning_records_are_isolated_between_authenticated_users():
+    learners = (
+        ("isolation_a", "IsolationPassA123!"),
+        ("isolation_b", "IsolationPassB123!"),
+    )
+    for username, password in learners:
+        if storage.find_user(username) is None:
+            storage.save_user({
+                "username": username,
+                "password_hash": hash_password(password),
+                "role": "learner",
+                "is_active": True,
+            })
+
+    with TestClient(app) as client:
+        headers_by_user = {}
+        for username, password in learners:
+            login = client.post(
+                "/api/auth/login",
+                json={"username": username, "password": password},
+            )
+            assert login.status_code == 200
+            headers_by_user[username] = {
+                "Authorization": "Bearer " + login.json()["access_token"]
+            }
+
+        owner_headers = headers_by_user["isolation_a"]
+        other_headers = headers_by_user["isolation_b"]
+
+        # Personal preferences must remain private to each account as well.
+        saved_goal = client.put(
+            "/api/profile/preferences",
+            json={"daily_goal_minutes": 45},
+            headers=owner_headers,
+        )
+        assert saved_goal.status_code == 200
+        assert client.get("/api/profile/preferences", headers=owner_headers).json()["daily_goal_minutes"] == 45
+        assert client.get("/api/profile/preferences", headers=other_headers).json()["daily_goal_minutes"] == 60
+
+        # User A creates learning evidence and a vocabulary review record.
+        submitted = client.post(
+            "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
+            json={"answer": "a"},
+            headers=owner_headers,
+        )
+        assert submitted.status_code == 200
+        lookup = client.post(
+            "/api/learning/words/lookup",
+            json={"word": "window", "context": "A private learning context."},
+            headers=owner_headers,
+        )
+        assert lookup.status_code == 200
+
+        # User B must not see User A's evidence or vocabulary history.
+        other_overview = client.get("/api/learning/overview", headers=other_headers)
+        assert other_overview.status_code == 200
+        assert other_overview.json()["evidence"] == []
+        assert other_overview.json()["total_attempts"] == 0
+
+        other_review = client.get("/api/learning/review", headers=other_headers)
+        assert other_review.status_code == 200
+        assert other_review.json()["items"] == []
+        assert other_review.json()["total_lookups"] == 0
+
+        # Diagnostic results are also scoped to the authenticated account.
+        assessment = client.get("/api/learning/diagnostic", headers=owner_headers).json()
+        answers = {
+            question["id"]: (
+                question["options"][0]["id"]
+                if question.get("options")
+                else "I'd like a hot coffee, please."
+            )
+            for question in assessment["questions"]
+        }
+        saved = client.post(
+            "/api/learning/diagnostic/submit",
+            json=answers,
+            headers=owner_headers,
+        )
+        assert saved.status_code == 200
+        assert client.get("/api/learning/diagnostic/result", headers=owner_headers).json() is not None
+        assert client.get("/api/learning/diagnostic/result", headers=other_headers).json() is None
+
+def test_admin_deactivation_revokes_existing_learner_session_and_blocks_login():
+    username = "deactivatecheck"
+    password = "DeactivatePass123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        learner = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        learner = storage.update_user(existing["id"], password_hash=hash_password(password), role="learner", is_active=True)
+
+    with TestClient(app) as client:
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        learner_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 200
+
+        disabled = client.patch(
+            f"/api/admin/users/{learner['id']}/status?active=false",
+            headers=owner_headers,
+        )
+        assert disabled.status_code == 200
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
+        assert client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        ).status_code == 401
+
+
+def test_session_store_keeps_only_a_hash_of_the_bearer_token():
+    username = "tokenhashcheck"
+    password = "TokenHashPass123!"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        raw_store = Path(storage.store_path()).read_text(encoding="utf-8")
+        assert token not in raw_store
+        assert "token_hash" in raw_store
+
+def test_regular_admin_cannot_manage_accounts_or_change_roles():
+    username = "limitedadmin"
+    password = "LimitedAdminPass123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        admin = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "admin",
+            "is_active": True,
+        })
+    else:
+        admin = storage.update_user(existing["id"], password_hash=hash_password(password), role="admin", is_active=True)
+
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        assert client.get("/api/admin/users", headers=headers).status_code == 403
+        assert client.post(
+            "/api/admin/users",
+            json={"username": "createdbyadmin", "password": "CreatedByAdmin123!", "role": "learner"},
+            headers=headers,
+        ).status_code == 403
+        assert client.patch(
+            f"/api/admin/users/{admin['id']}/role?role=learner",
+            headers=headers,
+        ).status_code == 403
+        assert client.patch(
+            f"/api/admin/users/{admin['id']}/status?active=false",
+            headers=headers,
+        ).status_code == 403
+
+
+def test_bearer_authorization_header_is_parsed_strictly_and_scheme_is_case_insensitive():
+    with TestClient(app) as client:
+        for value in ("", "Basic abc", "Bearer", "Bearer ", "Bearer one two", "Bearer\t"):
+            response = client.get("/api/auth/me", headers={"Authorization": value})
+            assert response.status_code == 401
+
+        # A syntactically valid but unknown token must still be rejected.
+        invalid = client.get("/api/auth/me", headers={"Authorization": "bEaReR invalid-token"})
+        assert invalid.status_code == 401
+
+
+def test_expired_session_is_rejected_and_removed_from_store():
+    username = "expiredsession"
+    password = "ExpiredSession123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        user = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        user = storage.update_user(
+            existing["id"],
+            password_hash=hash_password(password),
+            role="learner",
+            is_active=True,
+        )
+
+    token = storage.create_session(user["id"])
+    digest = __import__("hashlib").sha256(token.encode("utf-8")).hexdigest()
+    with storage._LOCK:
+        data = storage._read()
+        session = next(item for item in data["sessions"] if item["token_hash"] == digest)
+        session["expires_at"] = "2000-01-01T00:00:00+00:00"
+        storage._write(data)
+
+    assert storage.resolve_session(token) is None
+    with storage._LOCK:
+        data = storage._read()
+    assert all(item["token_hash"] != digest for item in data["sessions"])
+
+
+def test_logout_is_safe_when_token_is_already_revoked():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        assert client.post("/api/auth/logout", headers=headers).status_code == 200
+        # Repeating logout is intentionally idempotent.
+        assert client.post("/api/auth/logout", headers=headers).status_code == 200
+        assert client.get("/api/auth/me", headers=headers).status_code == 401
+
+
+def test_logout_uses_the_same_strict_bearer_header_validation():
+    with TestClient(app) as client:
+        for value in ("Basic abc", "Bearer", "Bearer one two"):
+            response = client.post("/api/auth/logout", headers={"Authorization": value})
+            assert response.status_code == 401
+
+
+def test_bearer_scheme_is_case_insensitive_with_a_valid_session():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        response = client.get("/api/auth/me", headers={"Authorization": f"bEaReR {token}"})
+        assert response.status_code == 200
+        assert response.json()["username"] == "Leon"
+
+
+def test_login_throttles_repeated_failures_and_resets_after_success():
+    from app import main as main_module
+
+    with main_module._LOGIN_FAILURES_LOCK:
+        main_module._LOGIN_FAILURES.clear()
+
+    client_key = "testclient"
+    with TestClient(app) as client:
+        main_module._record_login_failure(client_key)
+        main_module._record_login_failure(client_key)
+        success = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        assert success.status_code == 200
+        assert not main_module._login_is_limited(client_key)
+        main_module._clear_login_failures(client_key)
+
+        for _ in range(main_module._LOGIN_MAX_FAILURES):
+            failed = client.post("/api/auth/login", json={
+                "username": "Leon",
+                "password": "DefinitelyWrong123!",
+            })
+            assert failed.status_code == 401
+
+        limited = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        assert limited.status_code == 429
+
+    with main_module._LOGIN_FAILURES_LOCK:
+        main_module._LOGIN_FAILURES.clear()

@@ -19,7 +19,8 @@ def test_http_requests_are_logged_without_credentials(tmp_path):
         request_id = response.headers["X-Request-ID"]
         assert len(request_id) == 32
         log_content = log_path.read_text(encoding="utf-8")
-        assert "POST /api/auth/login" in log_content
+        assert "method=POST" in log_content
+        assert "path=/api/auth/login" in log_content
         assert "status=401" in log_content
         assert f"request_id={request_id}" in log_content
         assert secret_password not in log_content
