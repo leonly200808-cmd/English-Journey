@@ -38,6 +38,8 @@ export default function App() {
   const [setupConfirmation, setSetupConfirmation] = useState("");
   const [setupRequired, setSetupRequired] = useState(false);
   const [setupChecking, setSetupChecking] = useState(true);
+  const [backendReady, setBackendReady] = useState(false);
+  const [backendRetry, setBackendRetry] = useState(0);
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(Boolean(token));
@@ -107,18 +109,46 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (token) { setSetupChecking(false); return; }
     let active = true;
-    fetch("/api/auth/setup-status")
-      .then(response => response.ok ? response.json() : Promise.reject(new Error("无法检查首次初始化状态")))
-      .then(value => { if (active) setSetupRequired(Boolean(value.setup_required)); })
-      .catch(() => { if (active) setAuthError("暂时无法连接 English Journey 服务，请确认 Mac 上的应用已启动。"); })
+    setSetupChecking(true);
+    setBackendReady(false);
+    fetch("/api/health")
+      .then(async response => {
+        const health = await response.json().catch(() => ({}));
+        if (!response.ok || health.api_fingerprint !== "english-journey-api-0.3.0-registration-v1") {
+          throw new Error("检测到旧版或不匹配的后端服务。为保护账号，请先关闭旧服务，再用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。");
+        }
+        return health;
+      })
+      .then(() => token ? { setup_required: false } : fetch("/api/auth/setup-status").then(async response => {
+        if (!response.ok) throw new Error("无法检查首次初始化状态");
+        return response.json();
+      }))
+      .then(value => {
+        if (!active) return;
+        setSetupRequired(Boolean(value.setup_required));
+        setBackendReady(true);
+        setAuthError("");
+        setSessionError("");
+      })
+      .catch(error => {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : "无法验证 English Journey 后端版本。";
+        setBackendReady(false);
+        if (token) {
+          setSessionError(message);
+          setCheckingSession(false);
+        } else {
+          setAuthError(message);
+        }
+      })
       .finally(() => { if (active) setSetupChecking(false); });
     return () => { active = false; };
-  }, [token]);
+  }, [token, backendRetry]);
 
   useEffect(() => {
     if (!token) { setUser(null); setSessionError(""); setCheckingSession(false); return; }
+    if (!backendReady) return;
     let active = true;
     setCheckingSession(true);
     setSessionError("");
@@ -144,7 +174,7 @@ export default function App() {
       })
       .finally(() => { if (active) setCheckingSession(false); });
     return () => { active = false; };
-  }, [token, sessionRetry]);
+  }, [token, sessionRetry, backendReady]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -529,10 +559,10 @@ export default function App() {
   }
 
   if (checkingSession || setupChecking) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在恢复登录状态…</p></section></main>;
-  if (!user && sessionError) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{sessionError}</p><button className="primary-button" onClick={() => setSessionRetry(value => value + 1)}>重新检查登录状态</button><p className="muted-note">不会删除已保存的登录信息，也不需要重新输入密码。</p></section></main>;
+  if (!user && sessionError) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{sessionError}</p><button className="primary-button" onClick={() => { setCheckingSession(true); setSessionError(""); setBackendRetry(value => value + 1); setSessionRetry(value => value + 1); }}>重新检查服务状态</button><p className="muted-note">不会删除已保存的登录信息，也不需要重新输入密码。</p></section></main>;
   if (!user) return <main className="auth-screen"><section className="auth-card">
     <div className="brand-mark">EJ</div><p className="eyebrow">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
-    {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : authMode === "login" ? <><form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>还没有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthNotice(""); }}>注册新账号</button></p></> : <><h2 className="setup-title">创建学习账号</h2><p className="auth-subtitle">注册后即可开始你的 English Journey。新账号默认是普通学习者。</p><form onSubmit={handleRegister}><label>用户名<input value={registerName} onChange={event => setRegisterName(event.target.value)} autoComplete="username" autoCapitalize="none" minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" required /></label><p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p><label>设置密码<input type="password" value={registerPassword} onChange={event => setRegisterPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><label>再次输入密码<input type="password" value={registerConfirmation} onChange={event => setRegisterConfirmation(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在创建账号…" : "注册 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>已经有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>返回登录</button></p></>}
+    {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading || !backendReady}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : authMode === "login" ? <><form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>还没有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthNotice(""); }}>注册新账号</button></p></> : <><h2 className="setup-title">创建学习账号</h2><p className="auth-subtitle">注册后即可开始你的 English Journey。新账号默认是普通学习者。</p><form onSubmit={handleRegister}><label>用户名<input value={registerName} onChange={event => setRegisterName(event.target.value)} autoComplete="username" autoCapitalize="none" minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" required /></label><p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p><label>设置密码<input type="password" value={registerPassword} onChange={event => setRegisterPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><label>再次输入密码<input type="password" value={registerConfirmation} onChange={event => setRegisterConfirmation(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在创建账号…" : "注册 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>已经有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>返回登录</button></p></>}
     {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}{authError && <p className="auth-error" role="alert">{authError}</p>}
   </section></main>;
 
