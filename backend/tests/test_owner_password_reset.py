@@ -1,7 +1,16 @@
 import json
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+
+# reset_owner_password.py is an executable helper in backend/, not an
+# installed package module. Ensure its containing directory is importable
+# regardless of pytest's import mode or the current working directory.
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
 
 from app import storage
 from app.main import app
