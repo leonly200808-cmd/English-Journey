@@ -20,6 +20,6 @@ def current_user(token: str = Depends(bearer_token)):
 
 
 def require_super_admin(user=Depends(current_user)):
-    if user["username"].casefold() != "leon" or user["role"] != "super_admin" or not user["is_active"]
+    if user["username"].casefold() != "leon" or user["role"] != "super_admin" or not user["is_active"]:
         raise HTTPException(status_code=403, detail="只有 Leon 最高管理员可以执行此操作")
     return user
