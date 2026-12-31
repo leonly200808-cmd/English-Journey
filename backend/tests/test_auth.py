@@ -692,7 +692,7 @@ def test_storage_rejects_duplicate_usernames_even_through_admin_creation():
         }, headers=headers)
         assert created.status_code == 200
         duplicate = client.post("/api/admin/users", json={
-            "username": " uniqueadminuser ",
+            "username": "UNIQUEADMINUSER",
             "password": "OtherAdminPass123!",
             "role": "learner",
         }, headers=headers)
