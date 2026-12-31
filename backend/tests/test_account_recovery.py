@@ -123,3 +123,20 @@ def test_health_exposes_api_fingerprint_for_stale_backend_detection(tmp_path, mo
     assert body["api_fingerprint"] == "english-journey-api-0.3.0-registration-v1"
     assert "/api/auth/register" in body["required_routes"]
     assert body["account_store"] == "ready"
+
+
+def test_health_discloses_active_store_path_only_to_loopback(tmp_path, monkeypatch):
+    active_store = tmp_path / "private" / "users.json"
+    monkeypatch.setattr(storage, "_STORE_PATH", active_store)
+
+    with TestClient(app, client=("127.0.0.1", 50000)) as local_client:
+        local = local_client.get("/api/health")
+    assert local.status_code == 200
+    assert local.json()["account_store_path"] == str(active_store)
+    assert local.json()["account_store_fingerprint"] == storage.store_path_fingerprint()
+
+    with TestClient(app, client=("192.168.1.20", 50000)) as network_client:
+        network = network_client.get("/api/health")
+    assert network.status_code == 200
+    assert "account_store_path" not in network.json()
+    assert network.json()["account_store_fingerprint"] == storage.store_path_fingerprint()
