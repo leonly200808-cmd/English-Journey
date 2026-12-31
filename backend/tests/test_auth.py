@@ -635,3 +635,14 @@ def test_regular_admin_cannot_manage_accounts_or_change_roles():
             f"/api/admin/users/{admin['id']}/status?active=false",
             headers=headers,
         ).status_code == 403
+
+
+def test_bearer_authorization_header_is_parsed_strictly_and_scheme_is_case_insensitive():
+    with TestClient(app) as client:
+        for value in ("", "Basic abc", "Bearer", "Bearer ", "Bearer one two", "Bearer\t"):
+            response = client.get("/api/auth/me", headers={"Authorization": value})
+            assert response.status_code == 401
+
+        # A syntactically valid but unknown token must still be rejected.
+        invalid = client.get("/api/auth/me", headers={"Authorization": "bEaReR invalid-token"})
+        assert invalid.status_code == 401
