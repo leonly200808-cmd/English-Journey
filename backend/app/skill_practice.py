@@ -1,0 +1,185 @@
+"""Focused practice for the seven independently tracked English skills.
+
+Question selection and scoring are deterministic and local. Mastery is evidence-based:
+one correct answer never marks a skill as mastered.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+SKILLS = {
+    "vocabulary": "词汇",
+    "grammar": "语法",
+    "listening": "听力",
+    "speaking": "口语",
+    "reading": "阅读",
+    "writing": "写作",
+    "pronunciation": "发音",
+}
+
+BANK: dict[str, list[dict[str, Any]]] = {
+    "vocabulary": [
+        {"id": "vocab-cafe-01", "level": "A1", "kind": "choice", "prompt": "At a café, you order a cup of _____.", "options": ["coffee", "window", "quiet"], "answer": "coffee", "feedback_zh": "coffee 是“咖啡”。"},
+        {"id": "vocab-home-01", "level": "A1", "kind": "choice", "prompt": "Could I have a _____ of water?", "options": ["glass", "chair", "train"], "answer": "glass", "feedback_zh": "a glass of water 是“一杯水”。"},
+        {"id": "vocab-travel-01", "level": "A2", "kind": "choice", "prompt": "A return ticket takes you there and _____.", "options": ["back", "early", "quiet"], "answer": "back", "feedback_zh": "there and back 表示“往返”。"},
+        {"id": "vocab-study-01", "level": "B1", "kind": "choice", "prompt": "If a task is challenging, it is _____.", "options": ["difficult but interesting", "already finished", "very cheap"], "answer": "difficult but interesting", "feedback_zh": "challenging 表示有挑战性的。"},
+        {"id": "vocab-b2-01", "level": "B2", "kind": "choice", "prompt": "The committee rejected the proposal because it was not financially _____.", "options": ["viable", "fragile", "temporary"], "answer": "viable", "feedback_zh": "financially viable 表示在财务上可行。"},
+        {"id": "vocab-c1-01", "level": "C1", "kind": "choice", "prompt": "Her analysis was persuasive because it was both rigorous and _____.", "options": ["nuanced", "ordinary", "accidental"], "answer": "nuanced", "feedback_zh": "nuanced 表示细致、有层次，能体现复杂差异。"},
+    ],
+    "grammar": [
+        {"id": "grammar-a1-01", "level": "A1", "kind": "choice", "prompt": "She _____ a student.", "options": ["am", "is", "are"], "answer": "is", "feedback_zh": "主语 she 是第三人称单数，搭配 is。"},
+        {"id": "grammar-a1-02", "level": "A1", "kind": "choice", "prompt": "They _____ from Cambridge.", "options": ["is", "am", "are"], "answer": "are", "feedback_zh": "主语 they 是复数，搭配 are。"},
+        {"id": "grammar-a2-01", "level": "A2", "kind": "choice", "prompt": "Yesterday, we _____ to the library.", "options": ["go", "went", "going"], "answer": "went", "feedback_zh": "Yesterday 表示过去，go 的过去式是 went。"},
+        {"id": "grammar-b1-01", "level": "B1", "kind": "choice", "prompt": "If I _____ more time, I would join you.", "options": ["have", "had", "will have"], "answer": "had", "feedback_zh": "第二条件句常用 If + 过去式，主句用 would。"},
+        {"id": "grammar-b2-01", "level": "B2", "kind": "choice", "prompt": "Rarely _____ such a compelling explanation.", "options": ["I have heard", "have I heard", "I heard"], "answer": "have I heard", "feedback_zh": "否定副词 Rarely 位于句首时，主句使用部分倒装。"},
+        {"id": "grammar-c1-01", "level": "C1", "kind": "choice", "prompt": "It is essential that every participant _____ informed of the change.", "options": ["is", "be", "was"], "answer": "be", "feedback_zh": "essential that 后的正式建议/要求语境可使用虚拟语气原形 be。"},
+    ],
+    "listening": [
+        {"id": "listen-a1-01", "level": "A1", "kind": "listen_choice", "prompt": "Listen and choose what Emma wants.", "audio_text": "I'd like a cup of tea, please.", "options": ["A cup of tea", "A cup of coffee", "A glass of water"], "answer": "A cup of tea", "feedback_zh": "I'd like a cup of tea 意思是“我想要一杯茶”。"},
+        {"id": "listen-a1-02", "level": "A1", "kind": "listen_choice", "prompt": "Listen and choose when the library closes.", "audio_text": "The library closes at six o'clock.", "options": ["5:00", "6:00", "7:00"], "answer": "6:00", "feedback_zh": "at six o'clock 表示六点。"},
+        {"id": "listen-a2-01", "level": "A2", "kind": "listen_choice", "prompt": "Listen and choose the departure time.", "audio_text": "The train leaves at half past ten.", "options": ["10:15", "10:30", "10:45"], "answer": "10:30", "feedback_zh": "half past ten 是十点半。"},
+        {"id": "listen-b1-01", "level": "B1", "kind": "listen_choice", "prompt": "Listen and identify why the meeting changed.", "audio_text": "We moved the meeting indoors because the weather is expected to get worse.", "options": ["The room was unavailable", "Bad weather is expected", "The meeting finished early"], "answer": "Bad weather is expected", "feedback_zh": "because 后面说明原因：预计天气会变差。"},
+        {"id": "listen-b2-01", "level": "B2", "kind": "listen_choice", "prompt": "Listen and identify the speaker’s main reservation.", "audio_text": "I can see why the proposal is attractive, but I’m not convinced we’ve allowed enough time to test it properly.", "options": ["The idea is too expensive", "There may not be enough testing time", "The team dislikes the proposal"], "answer": "There may not be enough testing time", "feedback_zh": "说话者认可方案有吸引力，但主要担心测试时间不足。"},
+        {"id": "listen-c1-01", "level": "C1", "kind": "listen_choice", "prompt": "Listen and identify what the speaker implies.", "audio_text": "While the results are encouraging, it would be premature to treat them as conclusive until the study has been replicated.", "options": ["The results should be ignored", "More independent confirmation is needed", "The study has already been repeated"], "answer": "More independent confirmation is needed", "feedback_zh": "encouraging 不等于 conclusively proven；说话者强调还需要重复验证。"},
+    ],
+    "speaking": [
+        {"id": "speak-a1-01", "level": "A1", "kind": "speak_choice", "prompt": "You meet Emma. Choose a simple greeting.", "options": ["Hello, Emma.", "Yesterday Emma.", "I am greeting."], "answer": "Hello, Emma.", "feedback_zh": "初次见面或打招呼可以说 Hello, Emma."},
+        {"id": "speak-a1-02", "level": "A1", "kind": "speak_choice", "prompt": "You do not understand. Choose a polite way to ask Emma to repeat.", "options": ["Could you say that again, please?", "You speak wrong.", "I yesterday again."], "answer": "Could you say that again, please?", "feedback_zh": "Could you say that again, please? 是礼貌地请对方重复。"},
+        {"id": "speak-a2-01", "level": "A2", "kind": "speak_choice", "prompt": "You want to ask for the menu politely.", "options": ["Can I see the menu, please?", "I menu see.", "Give menu."], "answer": "Can I see the menu, please?", "feedback_zh": "Can I…? 加 please 是常见的礼貌请求。"},
+        {"id": "speak-b1-01", "level": "B1", "kind": "speak_choice", "prompt": "Your friend suggests a plan you like. Choose a natural response.", "options": ["That sounds good to me. What time shall we meet?", "I am sound good.", "Yesterday is plan."], "answer": "That sounds good to me. What time shall we meet?", "feedback_zh": "先表达赞同，再追问时间，交流更自然。"},
+        {"id": "speak-b2-01", "level": "B2", "kind": "speak_choice", "prompt": "You disagree with a colleague’s suggestion. Choose a tactful response.", "options": ["I see your point, although I wonder whether we’ve considered the long-term impact.", "That is completely stupid.", "No. You are wrong."], "answer": "I see your point, although I wonder whether we’ve considered the long-term impact.", "feedback_zh": "先承认对方观点，再委婉提出不同考虑，语气更成熟。"},
+        {"id": "speak-c1-01", "level": "C1", "kind": "speak_choice", "prompt": "You want to qualify your agreement in a nuanced discussion.", "options": ["I’m broadly in favour, provided we remain mindful of the potential trade-offs.", "Yes, everything is always good.", "I do not understand any of this."], "answer": "I’m broadly in favour, provided we remain mindful of the potential trade-offs.", "feedback_zh": "broadly in favour 表示总体赞同；provided 引出必要条件，表达更有层次。"},
+    ],
+    "reading": [
+        {"id": "read-a1-01", "level": "A1", "kind": "read_choice", "prompt": "Read: “The café opens at nine.” When does it open?", "options": ["8:00", "9:00", "10:00"], "answer": "9:00", "feedback_zh": "opens at nine 表示九点营业。"},
+        {"id": "read-a1-02", "level": "A1", "kind": "read_choice", "prompt": "Read: “Tom has two sisters.” How many sisters does Tom have?", "options": ["One", "Two", "Three"], "answer": "Two", "feedback_zh": "two 表示两个。"},
+        {"id": "read-a2-01", "level": "A2", "kind": "read_choice", "prompt": "Read: “Please return your books by Friday.” What must you do?", "options": ["Buy the books", "Return the books before or on Friday", "Keep the books for a month"], "answer": "Return the books before or on Friday", "feedback_zh": "by Friday 表示最迟在星期五之前/当天完成。"},
+        {"id": "read-b1-01", "level": "B1", "kind": "read_choice", "prompt": "Read: “Although the journey was tiring, the views made it worthwhile.” Why was the journey worthwhile?", "options": ["The views were beautiful", "It was very short", "There was no travel"], "answer": "The views were beautiful", "feedback_zh": "Although 引出让步；真正说明值得的是后半句：风景很好。"},
+        {"id": "read-b2-01", "level": "B2", "kind": "read_choice", "prompt": "Read: “The new policy reduced waiting times, though its impact was less pronounced in rural areas.” What is the main qualification?", "options": ["The policy had no effect", "The improvement was not equally strong everywhere", "Rural areas had shorter waits before"], "answer": "The improvement was not equally strong everywhere", "feedback_zh": "less pronounced 表示效果较不明显，作者在限定政策成效的范围。"},
+        {"id": "read-c1-01", "level": "C1", "kind": "read_choice", "prompt": "Read: “Her silence was not an endorsement so much as a strategic refusal to legitimise the dispute.” What does this suggest?", "options": ["She supported the dispute", "She deliberately avoided giving it credibility", "She had not heard about it"], "answer": "She deliberately avoided giving it credibility", "feedback_zh": "not so much A as B 强调与其说是 A，不如说是 B；这里是刻意不赋予争端正当性。"},
+    ],
+    "writing": [
+        {"id": "write-a1-01", "level": "A1", "kind": "write_text", "prompt": "Write a simple sentence to say your name. Example pattern: My name is …", "accepted": ["my name is leon", "my name is emma"], "feedback_zh": "可以用 My name is… 介绍自己的名字。"},
+        {"id": "write-a1-02", "level": "A1", "kind": "write_text", "prompt": "Write a simple sentence to say where you live. Use “I live in…”.", "required_terms": ["i", "live"], "min_words": 4, "feedback_zh": "可以用 I live in… 介绍自己居住的地方。"},
+        {"id": "write-a2-01", "level": "A2", "kind": "write_text", "prompt": "Write one sentence about what you did yesterday. Use “Yesterday, I…”.", "accepted": ["yesterday i went to the library", "yesterday i watched a film", "yesterday i worked"], "feedback_zh": "描述昨天的事情，注意使用动词过去式。"},
+        {"id": "write-b1-01", "level": "B1", "kind": "write_text", "prompt": "Write one sentence explaining why you enjoy learning English. Use “because”.", "accepted": ["i enjoy learning english because it helps me communicate", "i enjoy learning english because i want to travel", "i enjoy learning english because it is useful"], "feedback_zh": "because 后面补充原因；先把句子写完整、表达清楚。"},
+        {"id": "write-b2-01", "level": "B2", "kind": "write_text", "prompt": "Write one sentence that contrasts two ideas using “although”.", "required_terms": ["although"], "min_words": 8, "feedback_zh": "although 引导让步关系；确保句子包含两个有关联的部分。"},
+        {"id": "write-c1-01", "level": "C1", "kind": "write_text", "prompt": "Write one sentence that presents a balanced contrast using “whereas”.", "required_terms": ["whereas"], "min_words": 10, "feedback_zh": "whereas 可用于清晰对照两个观点或事实，注意句子结构完整。"},
+    ],
+    "pronunciation": [
+        {"id": "pron-a1-01", "level": "A1", "kind": "repeat", "prompt": "Listen, then repeat: “Hello, Emma.”", "audio_text": "Hello, Emma.", "answer": "Hello, Emma.", "feedback_zh": "先听清 Hello，再自然地说出 Emma。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
+        {"id": "pron-a1-02", "level": "A1", "kind": "repeat", "prompt": "Listen, then repeat: “Thank you very much.”", "audio_text": "Thank you very much.", "answer": "Thank you very much.", "feedback_zh": "注意 thank you 的连读和 very 的重音。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
+        {"id": "pron-a2-01", "level": "A2", "kind": "repeat", "prompt": "Listen, then repeat: “Could I have a cup of tea?”", "audio_text": "Could I have a cup of tea?", "answer": "Could I have a cup of tea?", "feedback_zh": "注意 Could I 的连读，以及 tea 的清晰收尾。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
+        {"id": "pron-b1-01", "level": "B1", "kind": "repeat", "prompt": "Listen, then repeat: “I'd rather meet a little later.”", "audio_text": "I'd rather meet a little later.", "answer": "I'd rather meet a little later.", "feedback_zh": "注意 rather 和 later 的重音与节奏。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
+        {"id": "pron-b2-01", "level": "B2", "kind": "repeat", "prompt": "Listen, then repeat with natural stress and linking: “What I find particularly interesting is how the two ideas complement each other.”", "audio_text": "What I find particularly interesting is how the two ideas complement each other.", "answer": "What I find particularly interesting is how the two ideas complement each other.", "feedback_zh": "注意 particularly、interesting、complement 的重音与意群节奏。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
+        {"id": "pron-c1-01", "level": "C1", "kind": "repeat", "prompt": "Listen, then repeat with clear thought groups: “Nevertheless, the evidence remains insufficient to support such a sweeping conclusion.”", "audio_text": "Nevertheless, the evidence remains insufficient to support such a sweeping conclusion.", "answer": "Nevertheless, the evidence remains insufficient to support such a sweeping conclusion.", "feedback_zh": "注意 nevertheless 的语调，以及 evidence、insufficient、conclusion 的重音。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
+    ],
+}
+
+
+def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list[dict[str, Any]]) -> dict[str, Any]:
+    """Estimate a per-skill level from diagnostic and dated practice evidence."""
+    initial = (diagnostic or {}).get("skill_breakdown", {}).get(skill, {})
+    initial_total = int(initial.get("total", 0))
+    initial_correct = int(initial.get("correct", 0))
+    attempts = [item for item in evidence if item.get("skill") == skill][-12:]
+    recent_total = len(attempts)
+    recent_correct = sum(bool(item.get("correct")) for item in attempts)
+    # Give the placement result at most two votes; practice gradually carries more weight.
+    weight = min(initial_total, 2)
+    total = weight + recent_total
+    accuracy = ((initial_correct / initial_total * weight if initial_total else 0) + recent_correct) / total if total else None
+    if total < 3:
+        provisional_level = (diagnostic or {}).get("estimated_level", "")
+        if provisional_level in {"A1", "A2", "B1", "B2", "C1"}:
+            level = provisional_level
+            status = "暂按综合诊断选择练习，等待这项能力的独立证据"
+        else:
+            level = "待评估"
+            status = "证据不足"
+    elif accuracy is not None and accuracy >= 0.92 and total >= 12:
+        level = "C1"
+        status = "表现突出，进入高阶挑战"
+    elif accuracy is not None and accuracy >= 0.88 and total >= 9:
+        level = "B2"
+        status = "表现稳定，进入进阶挑战"
+    elif accuracy is not None and accuracy >= 0.85 and total >= 6:
+        level = "B1"
+        status = "表现稳定，尝试更高挑战"
+    elif accuracy is not None and accuracy >= 0.65:
+        level = "A2"
+        status = "正在建立熟练度"
+    else:
+        level = "A1"
+        status = "建议重点练习"
+    measurement_note = ""
+    if skill == "pronunciation":
+        # Self-reported repetition is completion evidence, not pronunciation accuracy.
+        placement_level = (diagnostic or {}).get("estimated_level", "")
+        level = placement_level if placement_level in {"A1", "A2", "B1", "B2", "C1"} else "待语音评估"
+        accuracy = None
+        status = "尚未进行真实语音准确度评估"
+        measurement_note = "目前只记录跟读完成情况；尚未接入录音、音素识别和发音评分，不会把完成跟读当成发音掌握。"
+    elif skill == "speaking":
+        measurement_note = "目前专项练习评估交流表达选择；自由口语录音与语音识别评估仍待接入。"
+    return {
+        "skill": skill,
+        "label_zh": SKILLS[skill],
+        "estimated_level": level,
+        "accuracy": round(accuracy * 100) if accuracy is not None else None,
+        "evidence_count": total,
+        "practice_attempts": recent_total,
+        "status_zh": status,
+        "measurement_note_zh": measurement_note,
+    }
+
+
+def recommended_level(snapshot: dict[str, Any]) -> str:
+    level = snapshot["estimated_level"]
+    return level if level in {"A1", "A2", "B1", "B2", "C1"} else "A1"
+
+
+def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str, Any]]) -> dict[str, Any]:
+    if skill not in BANK:
+        raise KeyError("不支持的专项能力")
+    level = recommended_level(snapshot)
+    candidates = [item for item in BANK[skill] if item["level"] == level]
+    item = candidates[snapshot.get("practice_attempts", 0) % len(candidates)] if candidates else BANK[skill][0]
+    public = {key: value for key, value in item.items() if key not in {"answer", "accepted"}}
+    return {
+        "skill": skill,
+        "skill_zh": SKILLS[skill],
+        "level": level,
+        "level_reason_zh": "根据这项能力的诊断结果和近期练习表现动态选择；证据不足时先从基础任务开始。",
+        "item": public,
+        "mastery": snapshot,
+        "mastery_rule_zh": "至少结合多次练习与不同情境的表现判断；单次答对不会直接判定掌握。",
+    }
+
+
+def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
+    if skill not in BANK:
+        raise KeyError("不支持的专项能力")
+    item = next((entry for entry in BANK[skill] if entry["id"] == item_id), None)
+    if item is None:
+        raise KeyError("专项练习题目不存在")
+    normalized = " ".join(answer.casefold().strip().split())
+    if not normalized:
+        raise ValueError("请先完成这道练习")
+    if item["kind"] == "write_text":
+        if "accepted" in item:
+            correct = normalized in item["accepted"]
+        else:
+            words = normalized.split()
+            correct = len(words) >= int(item.get("min_words", 1)) and all(term in words for term in item.get("required_terms", []))
+    elif item["kind"] == "repeat":
+        # The client must explicitly submit the completed repeat action.
+        correct = normalized in {"completed", "done", "已跟读"}
+    else:
+        correct = normalized == item["answer"].casefold()
+    return {
+        "correct": correct,
+        "feedback_zh": item["feedback_zh"] if correct else "没关系，我们再试一次。先看清题目中的关键词，再慢慢完成。",
+        "correct_answer": item.get("answer", item.get("accepted", [""])[0] if item["kind"] == "write_text" else ""),
+        "skill": skill,
+    }
