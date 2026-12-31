@@ -157,3 +157,27 @@ button:disabled{cursor:not-allowed}
 .admin-reset-password-form input{width:100%;min-width:0;border:1px solid #e1e2dd;border-radius:8px;padding:8px;background:#fff;color:#35485a;font:inherit}
 .admin-reset-password-form button{justify-self:start}
 @media(max-width:520px){.admin-reset-password-form{grid-template-columns:1fr}}
+
+/* Compact super-admin user list with a focused account-management modal. */
+.admin-users-card{padding:18px 20px;gap:12px}
+.admin-users-entry-copy h2{margin:0 0 5px}
+.admin-users-entry-copy p{margin:0}
+.admin-users-open-button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 15px;border:1px solid #e7dfd1;border-radius:12px;background:#fbfaf7;color:#405365;font:inherit;font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.admin-users-open-button span{font-size:11px;font-weight:400;color:#89949a}
+.admin-modal-backdrop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:18px;background:rgba(37,52,62,.5);backdrop-filter:blur(7px)}
+.admin-users-modal{position:relative;width:min(100%,520px);max-height:min(82vh,720px);overflow-y:auto;padding:26px 24px 18px;background:#fffdf8;border:1px solid #e8dfcf;border-radius:22px;box-shadow:0 22px 70px rgba(31,45,55,.24)}
+.admin-users-modal h2{font-family:"Noto Serif SC",serif;font-size:21px;font-weight:500;color:#2c4053;margin:4px 0 7px}
+.admin-modal-description{margin:0 0 16px;color:#87919a;font-size:12px;line-height:1.7}
+.admin-users-modal .admin-user-search{margin:0 0 12px}
+.admin-user-picker{display:grid;gap:7px;margin:0 0 16px;font-size:12px;color:#5d6b75}
+.admin-user-picker select{width:100%;min-width:0;border:1px solid #e1e2dd;border-radius:10px;padding:12px;background:#fff;color:#35485a;font:inherit}
+.admin-selected-user{padding:15px;border:1px solid #ece7dc;border-radius:14px;background:#fbfaf7}
+.admin-selected-user-heading{display:grid;gap:5px;margin-bottom:12px}
+.admin-selected-user-heading strong{font-size:15px;color:#405365}
+.admin-selected-user-heading span,.admin-protected-note{font-size:11px;color:#89949a}
+.admin-selected-actions{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.admin-selected-actions .text-button{font-size:11px}
+.admin-selected-actions .admin-reset-password-form{flex-basis:100%}
+.admin-modal-footer{display:flex;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid #eee9df}
+@media(max-width:520px){.admin-users-modal{padding:24px 18px 16px;max-height:84vh}.admin-selected-actions{align-items:flex-start;flex-direction:column}.admin-selected-actions .admin-reset-password-form{width:100%}}
+@media(prefers-reduced-motion:reduce){.admin-modal-backdrop{backdrop-filter:none}}
