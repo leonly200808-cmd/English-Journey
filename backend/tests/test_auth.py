@@ -748,3 +748,26 @@ def test_login_throttles_repeated_failures_and_resets_after_success():
 
     with main_module._LOGIN_FAILURES_LOCK:
         main_module._LOGIN_FAILURES.clear()
+
+
+
+def test_story_protagonist_is_saved_per_account_and_returned_in_preferences():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        initial = client.get("/api/profile/preferences", headers=headers)
+        assert initial.status_code == 200
+        assert initial.json().get("story_protagonist") is None
+        saved = client.put("/api/profile/preferences", json={"story_protagonist": "emma"}, headers=headers)
+        assert saved.status_code == 200
+        assert saved.json()["story_protagonist"] == "emma"
+        refreshed = client.get("/api/profile/preferences", headers=headers)
+        assert refreshed.json()["story_protagonist"] == "emma"
+
+
+def test_story_protagonist_rejects_unknown_values():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.put("/api/profile/preferences", json={"story_protagonist": "unknown"}, headers=headers)
+        assert response.status_code == 422
