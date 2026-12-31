@@ -64,6 +64,30 @@ export default function App() {
   const [focusedLoading, setFocusedLoading] = useState(false);
   const [focusedError, setFocusedError] = useState("");
 
+  function clearLearnerState() {
+    setScenario(null);
+    setOverview(null);
+    setTaskIndex(0);
+    setSelected("");
+    setSubmission(null);
+    setSubmitting(false);
+    setLessonError("");
+    setLookup(null);
+    setReviewWords([]);
+    setShowHint(false);
+    setShowChineseHelp(false);
+    setHasDiagnostic(false);
+    setStudyPlan(null);
+    setSkillProgress([]);
+    setFocusedSkill("");
+    setFocusedPractice(null);
+    setFocusedAnswer("");
+    setFocusedResult(null);
+    setFocusedLoading(false);
+    setFocusedError("");
+    setTab("home");
+  }
+
   useEffect(() => {
     if (token) { setSetupChecking(false); return; }
     let active = true;
@@ -94,6 +118,7 @@ export default function App() {
         if (error instanceof Error && error.message === "SESSION_INVALID") {
           localStorage.removeItem("ej_token");
           setToken("");
+          clearLearnerState();
           setSessionError("");
         } else {
           setSessionError("暂时无法验证登录状态。你的登录信息已保留，请确认 Mac 上的 English Journey 服务已启动后重试。");
@@ -305,6 +330,7 @@ export default function App() {
       setLoginPassword("");
       setToken("");
       setUser(null);
+      clearLearnerState();
       setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
@@ -358,7 +384,13 @@ export default function App() {
 
   async function handleLogout() {
     try { await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }); } catch { /* clear local session even when offline */ }
-    localStorage.removeItem("ej_token"); setToken(""); setUser(null); setScenario(null); setOverview(null); setTab("home"); setAuthMode("login"); setAuthError(""); setAuthNotice("");
+    localStorage.removeItem("ej_token");
+    setToken("");
+    setUser(null);
+    clearLearnerState();
+    setAuthMode("login");
+    setAuthError("");
+    setAuthNotice("");
   }
 
   const task = scenario?.tasks[taskIndex];
