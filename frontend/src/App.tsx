@@ -72,6 +72,11 @@ export default function App() {
   const [focusedError, setFocusedError] = useState("");
 
   function clearLearnerState() {
+    setStoryProtagonist(null);
+    setProfilePreferencesLoaded(false);
+    setProtagonistChoice(null);
+    setProtagonistConfirm(false);
+    setProtagonistError("");
     setScenario(null);
     setOverview(null);
     setTaskIndex(0);
