@@ -15,7 +15,7 @@ from app.security import hash_password
 
 
 def setup_module():
-    storage.provision_owner(hash_password("TestPass123!"))
+    storage.create_owner_once(hash_password("TestPass123!"))
 
 
 def test_login_accepts_valid_credentials_and_returns_owner_role():
