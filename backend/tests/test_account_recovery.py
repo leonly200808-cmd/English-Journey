@@ -120,8 +120,10 @@ def test_health_exposes_api_fingerprint_for_stale_backend_detection(tmp_path, mo
         response = client.get("/api/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["api_fingerprint"] == "english-journey-api-0.3.0-registration-v1"
+    assert body["api_fingerprint"] == "english-journey-api-0.3.1-auth-recovery-v2"
     assert "/api/auth/register" in body["required_routes"]
+    assert "/_local/account-store" in body["required_routes"]
+    assert "/api/auth/change-password" in body["required_routes"]
     assert body["account_store"] == "ready"
 
 
