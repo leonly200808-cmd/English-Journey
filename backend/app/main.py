@@ -107,10 +107,18 @@ def health(request: Request):
         "account_store_fingerprint": storage.store_path_fingerprint(),
         "owner_initialized": any(user["username"].casefold() == "leon" for user in users),
     }
-    # Only a loopback caller (the local Mac) may see the configured file path.
-    if request.client and _is_loopback_host(request.client.host):
-        result["account_store_path"] = storage.store_path()
     return result
+
+
+@app.get("/_local/account-store")
+def local_account_store(request: Request):
+    # This endpoint is deliberately outside Vite's /api proxy and loopback-only.
+    if not request.client or not _is_loopback_host(request.client.host):
+        raise HTTPException(status_code=403, detail="仅允许本机读取账号存储位置。")
+    return {
+        "account_store_path": storage.store_path(),
+        "account_store_fingerprint": storage.store_path_fingerprint(),
+    }
 
 
 class BootstrapOwnerInput(BaseModel):
