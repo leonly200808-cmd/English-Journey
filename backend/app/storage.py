@@ -174,16 +174,8 @@ def revoke_user_sessions(user_id: int) -> None:
 
 
 def provision_owner(password_hash: str) -> dict[str, Any]:
-    existing = find_user("Leon")
-    if existing:
-        with _LOCK:
-            data = _read()
-            owner = next(item for item in data["users"] if item["id"] == existing["id"])
-            owner.update({"username": "Leon", "password_hash": password_hash, "role": "super_admin", "is_active": True})
-            data["sessions"] = [item for item in data["sessions"] if item["user_id"] != owner["id"]]
-            _write(data)
-            return _public(owner)
-    return save_user({"username": "Leon", "password_hash": password_hash, "role": "super_admin", "is_active": True})
+    """Backward-compatible first-run helper; never resets an existing owner."""
+    return create_owner_once(password_hash)
 
 
 def store_path() -> str:
