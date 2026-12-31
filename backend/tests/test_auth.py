@@ -600,3 +600,38 @@ def test_session_store_keeps_only_a_hash_of_the_bearer_token():
         raw_store = Path(storage.store_path()).read_text(encoding="utf-8")
         assert token not in raw_store
         assert "token_hash" in raw_store
+
+def test_regular_admin_cannot_manage_accounts_or_change_roles():
+    username = "limitedadmin"
+    password = "LimitedAdminPass123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        admin = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "admin",
+            "is_active": True,
+        })
+    else:
+        admin = storage.update_user(existing["id"], password_hash=hash_password(password), role="admin", is_active=True)
+
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        assert client.get("/api/admin/users", headers=headers).status_code == 403
+        assert client.post(
+            "/api/admin/users",
+            json={"username": "createdbyadmin", "password": "CreatedByAdmin123!", "role": "learner"},
+            headers=headers,
+        ).status_code == 403
+        assert client.patch(
+            f"/api/admin/users/{admin['id']}/role?role=learner",
+            headers=headers,
+        ).status_code == 403
+        assert client.patch(
+            f"/api/admin/users/{admin['id']}/status?active=false",
+            headers=headers,
+        ).status_code == 403
