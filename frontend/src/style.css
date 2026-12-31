@@ -45,3 +45,8 @@
 .bottom-nav .nav-image-button.active{transform:translateY(-2px);filter:drop-shadow(0 3px 4px rgba(79,105,126,.2))}
 .bottom-nav .nav-image-button:focus-visible{outline:2px solid #bd9858;outline-offset:2px;border-radius:18px}
 @media(max-width:380px){.bottom-nav .nav-image-button{width:23vw;height:54px}}
+
+/* Keep the approved navigation sprite at its native aspect ratio on phone and desktop. */
+.bottom-nav .nav-image-button{height:auto;aspect-ratio:96/37}
+.bottom-nav .nav-image-button .nav-image{height:100%}
+@media(max-width:380px){.bottom-nav .nav-image-button{height:auto}}
