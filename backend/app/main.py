@@ -1,9 +1,7 @@
 from datetime import datetime, timezone
-import ipaddress
 import threading
 import time
 import uuid
-from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -89,54 +87,6 @@ def health():
     return {"status": "ok", "app": "English Journey", "persistence": "json-file-development-store"}
 
 
-class BootstrapOwnerInput(BaseModel):
-    password: str = Field(min_length=10, max_length=128)
-    confirmation: str = Field(min_length=10, max_length=128)
-
-
-@app.get("/api/auth/setup-status")
-def setup_status():
-    return {"setup_required": storage.find_user("Leon") is None}
-
-
-def _is_loopback_host(host: str | None) -> bool:
-    if not host:
-        return False
-    normalized = host.casefold().rstrip(".")
-    if normalized == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(normalized).is_loopback
-    except ValueError:
-        return False
-
-
-@app.post("/api/auth/bootstrap")
-def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
-    client_host = request.client.host if request.client else None
-    try:
-        host_header = urlsplit(f"//{request.headers.get('host', '')}").hostname
-        origin = request.headers.get("origin")
-        origin_parts = urlsplit(origin) if origin else None
-        origin_host = origin_parts.hostname if origin_parts else None
-        origin_scheme = origin_parts.scheme if origin_parts else None
-    except ValueError:
-        raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
-    client_is_local = _is_loopback_host(client_host)
-    host_is_local = _is_loopback_host(host_header)
-    origin_is_local = _is_loopback_host(origin_host) and origin_scheme in {"http", "https"}
-    if not client_is_local or not host_is_local or not origin_is_local:
-        raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
-    if payload.password != payload.confirmation:
-        raise HTTPException(status_code=422, detail="两次输入的密码不一致")
-    try:
-        user = storage.create_owner_once(hash_password(payload.password))
-    except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc))
-    token = storage.create_session(user["id"])
-    return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(storage.get_user(user["id"]))}
-
-
 @app.post("/api/auth/register", response_model=UserOutput, status_code=201)
 def register(payload: RegisterInput):
     try:
@@ -150,7 +100,7 @@ def login(payload: LoginInput, request: Request):
     client_key = _login_client_key(request)
     if _login_is_limited(client_key):
         raise HTTPException(status_code=429, detail="登录尝试次数过多，请 15 分钟后再试。")
-    user = storage.find_user(payload.username)
+    user = storage.find_user(payload.username.strip())
     if not user or not user["is_active"] or not verify_password(payload.password, user["password_hash"]):
         _record_login_failure(client_key)
         raise HTTPException(status_code=401, detail="用户名或密码不正确")
@@ -191,7 +141,10 @@ def create_user(payload: CreateUserInput, _admin=Depends(require_super_admin)):
         raise HTTPException(status_code=400, detail="Leon 是系统最高管理员保留账号")
     if storage.find_user(payload.username):
         raise HTTPException(status_code=409, detail="用户名已存在")
-    user = storage.save_user({"username": payload.username, "password_hash": hash_password(payload.password), "role": payload.role, "is_active": True})
+    try:
+        user = storage.save_user({"username": payload.username.strip(), "password_hash": hash_password(payload.password), "role": payload.role, "is_active": True})
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     return user
 
 
