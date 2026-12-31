@@ -434,7 +434,6 @@ export default function App() {
   return <div className="journey-app">
     <header className="topbar">
       <div className="brand-mark">EJ</div><div className="brand-copy"><strong>English Journey</strong><span>让英语成为旅程</span></div><div className="top-spacer" />
-      <button className="avatar-button" aria-label="个人资料" onClick={() => setTab("me")}><img src="/assets/leon-avatar.jpg" alt="Leon" /></button>
     </header>
 
     {tab === "home" && <main className="page home-page">
