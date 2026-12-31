@@ -83,6 +83,7 @@ button:disabled{cursor:not-allowed}
 .lookup-close{display:grid;place-items:center}
 .lookup-close .ui-icon{width:19px;height:19px}
 .task-submit .ui-icon{margin-right:7px}
+.bottom-nav{height:calc(76px + env(safe-area-inset-bottom));padding-bottom:calc(7px + env(safe-area-inset-bottom))}
 .bottom-nav .nav-image-button{width:min(24vw,104px);height:60px;aspect-ratio:auto;display:grid;justify-items:center;align-content:center;gap:0;padding:2px 0}
 .bottom-nav .nav-image-button .nav-image{display:block;width:42px;height:42px;background-image:url('/assets/ui/interaction-icons.png');background-repeat:no-repeat;background-size:400% 200%}
 .bottom-nav .nav-learn .nav-image{background-position:0 0}
