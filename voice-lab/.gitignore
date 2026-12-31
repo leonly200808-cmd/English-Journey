@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.py[cod]
+试听音频/
+.streamlit/

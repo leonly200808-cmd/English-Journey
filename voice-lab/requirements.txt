@@ -1,0 +1,3 @@
+mlx-audio[tts]
+misaki[en]
+streamlit
