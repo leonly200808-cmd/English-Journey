@@ -200,6 +200,12 @@ def store_path() -> str:
     return str(_STORE_PATH)
 
 
+def store_path_fingerprint() -> str:
+    """Opaque identifier for comparing the active account-store path safely."""
+    resolved = str(_STORE_PATH.expanduser().resolve())
+    return hashlib.sha256(resolved.encode("utf-8")).hexdigest()
+
+
 def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         data = _read()
