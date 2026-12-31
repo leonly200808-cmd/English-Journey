@@ -85,3 +85,32 @@ button:disabled{cursor:not-allowed}
   .page,.bottom-nav .nav-image-button.active{animation:none!important}
   button:not(:disabled){transition:none!important}
 }
+
+
+/* Watercolor interaction icons derived from the supplied UI component sheet. */
+.ui-icon{display:inline-block;width:20px;height:20px;flex:none;vertical-align:middle;background-image:url('/assets/ui/interaction-icons.png');background-repeat:no-repeat;background-size:400% 200%}
+.ui-icon-back{background-position:100% 0}
+.ui-icon-next{background-position:0 100%}
+.ui-icon-confirm{background-position:33.3333% 100%}
+.ui-icon-cancel{background-position:66.6667% 100%}
+.ui-icon-expand{background-position:100% 100%}
+.back-button{display:grid;place-items:center}
+.back-button .ui-icon{width:26px;height:26px}
+.lookup-close{display:grid;place-items:center}
+.lookup-close .ui-icon{width:19px;height:19px}
+.task-submit .ui-icon{margin-right:7px}
+.bottom-nav .nav-image-button{width:min(24vw,104px);height:60px;aspect-ratio:auto;display:grid;justify-items:center;align-content:center;gap:0;padding:2px 0}
+.bottom-nav .nav-image-button .nav-image{display:block;width:42px;height:42px;background-image:url('/assets/ui/interaction-icons.png');background-repeat:no-repeat;background-size:400% 200%}
+.bottom-nav .nav-learn .nav-image{background-position:0 0}
+.bottom-nav .nav-practice .nav-image{background-position:33.3333% 0}
+.bottom-nav .nav-growth .nav-image{background-position:66.6667% 0}
+.bottom-nav .nav-me .nav-image{background:none;position:relative}
+.bottom-nav .nav-me .nav-image::before{content:"";position:absolute;left:15px;top:5px;width:10px;height:10px;border:2px solid #9a7949;border-radius:50%}
+.bottom-nav .nav-me .nav-image::after{content:"";position:absolute;left:8px;bottom:5px;width:24px;height:13px;border:2px solid #9a7949;border-bottom:0;border-radius:15px 15px 7px 7px}
+.bottom-nav .nav-image-button::after{font-size:10px;line-height:1.2;color:#8c795e;content:""}
+.bottom-nav .nav-learn::after{content:"首页"}
+.bottom-nav .nav-practice::after{content:"练习"}
+.bottom-nav .nav-growth::after{content:"成长"}
+.bottom-nav .nav-me::after{content:"我的"}
+.bottom-nav .nav-image-button.active::after{color:#9a7744;font-weight:650}
+@media(max-width:380px){.bottom-nav .nav-image-button{width:23vw;height:56px}.bottom-nav .nav-image-button .nav-image{width:38px;height:38px}}
