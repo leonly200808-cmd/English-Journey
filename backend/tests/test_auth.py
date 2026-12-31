@@ -403,3 +403,57 @@ def test_diagnostic_includes_private_scored_writing_task():
     answers = {item["id"]: (item["options"][0]["id"] if item.get("options") else "I'd like a hot coffee, please.") for item in public["questions"]}
     result = diagnostic_module.evaluate(answers)
     assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
+
+
+
+def test_public_registration_creates_learner_and_allows_login():
+    with TestClient(app) as client:
+        registered = client.post(
+            "/api/auth/register",
+            json={"username": "newlearner", "password": "NewLearnerPass123!"},
+        )
+        assert registered.status_code == 201
+        assert registered.json()["username"] == "newlearner"
+        assert registered.json()["role"] == "learner"
+        assert "password_hash" not in registered.json()
+        login = client.post(
+            "/api/auth/login",
+            json={"username": "newlearner", "password": "NewLearnerPass123!"},
+        )
+        assert login.status_code == 200
+        assert login.json()["user"]["role"] == "learner"
+
+
+def test_public_registration_rejects_duplicate_names_case_insensitively_and_reserved_owner():
+    with TestClient(app) as client:
+        first = client.post(
+            "/api/auth/register",
+            json={"username": "uniquelearner", "password": "UniqueLearner123!"},
+        )
+        assert first.status_code == 201
+        duplicate = client.post(
+            "/api/auth/register",
+            json={"username": "UNIQUELEARNER", "password": "AnotherLearner123!"},
+        )
+        assert duplicate.status_code == 409
+        reserved = client.post(
+            "/api/auth/register",
+            json={"username": "Leon", "password": "AnotherLearner123!"},
+        )
+        assert reserved.status_code == 409
+        assert storage.find_user("Leon")["role"] == "super_admin"
+
+
+def test_public_registration_cannot_assign_privileged_role_or_use_weak_password():
+    with TestClient(app) as client:
+        privileged = client.post(
+            "/api/auth/register",
+            json={"username": "tryadmin", "password": "StrongPassword123!", "role": "admin"},
+        )
+        assert privileged.status_code == 201
+        assert privileged.json()["role"] == "learner"
+        weak = client.post(
+            "/api/auth/register",
+            json={"username": "weakpass", "password": "short"},
+        )
+        assert weak.status_code == 422
