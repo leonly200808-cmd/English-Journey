@@ -8,7 +8,10 @@ type StoryProtagonist = "leon" | "emma";
 type StoryGender = "male" | "female";
 type Option = { id: string; text: string };
 type DialogueLine = { speaker: "emma" | "leon"; text: string; translation_zh: string };
-type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[] };
+type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[]; audio_text?: string };
+type SpeechRecognitionResultLike = { [index: number]: { transcript: string }; isFinal: boolean };
+type SpeechRecognitionEventLike = { results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionLike = { lang: string; interimResults: boolean; maxAlternatives: number; onresult: ((event: SpeechRecognitionEventLike) => void) | null; onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null; start(): void; stop(): void };
 type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; dialogues: DialogueLine[][]; tasks: Task[] };
 type Submission = { correct: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
@@ -50,6 +53,8 @@ function JourneyApp() {
   const [taskIndex, setTaskIndex] = useState(0);
   const [selected, setSelected] = useState("");
   const [submission, setSubmission] = useState<Submission | null>(null);
+  const [speechListening, setSpeechListening] = useState(false);
+  const [speechError, setSpeechError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [lessonError, setLessonError] = useState("");
   const [lookup, setLookup] = useState<WordCard | null>(null);
@@ -512,6 +517,35 @@ function JourneyApp() {
     setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setShowChineseHelp(false); setLessonError("");
   }
 
+  function startSpeechInput() {
+    if (submission || submitting || speechListening) return;
+    setSpeechError("");
+    const speechWindow = window as Window & {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      setSpeechError("当前浏览器没有提供语音识别。请使用支持语音识别的浏览器，或在下方输入你实际想说的英文。");
+      return;
+    }
+    const recognition = new Recognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 3;
+    recognition.onresult = event => {
+      const transcript = Array.from(event.results).map(result => result[0]?.transcript ?? "").join(" ").trim();
+      if (transcript) setSelected(transcript);
+    };
+    recognition.onerror = event => {
+      setSpeechError(event.error === "not-allowed" ? "麦克风权限未开启，请在浏览器设置中允许使用麦克风。" : "没有识别到清晰的语音，请再试一次，或改用文字输入。");
+      setSpeechListening(false);
+    };
+    recognition.onend = () => setSpeechListening(false);
+    setSpeechListening(true);
+    try { recognition.start(); } catch { setSpeechListening(false); setSpeechError("语音识别暂时无法启动，请重试。"); }
+  }
+
   async function submit() {
     if (!task || !selected || submission || submitting) return;
     setSubmitting(true); setLessonError("");
@@ -636,7 +670,7 @@ function JourneyApp() {
         {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><div className="task-tools"><button className="hint-button" aria-expanded={showHint} onClick={() => setShowHint(value => !value)}><span className="ui-icon ui-icon-expand" aria-hidden="true" />{showHint ? "收起提示" : "给我一点提示"}</button><button className="hint-button" onClick={() => setShowChineseHelp(value => !value)}>{showChineseHelp ? "隐藏中文辅助" : "需要中文辅助？"}</button></div></div>
           <h2>{renderWordText(task.prompt, task.instruction_zh)}</h2>{showChineseHelp && <p className="task-chinese chinese-help">{task.instruction_zh}</p>}{task.skill === "listening" && <button className="text-button" onClick={() => speakEnglish((task as Task & {audio_text?:string}).audio_text || task.prompt)}>▶ 听一听</button>}
           {showHint && <div className="hint-panel">先读懂情境，再选择你在真实交流中会说的表达。</div>}
-          {task.kind === "short_text" ? <label className="writing-answer"><span>你的英文表达</span><textarea value={selected} onChange={event => setSelected(event.target.value)} placeholder="在这里输入你的英文句子…" rows={3} disabled={Boolean(submission) || submitting} /></label> : <div className="answer-list">{(task.options ?? []).map((option, index) => <button key={option.id} className={"answer-option" + (selected === option.id ? " selected" : "") + (submission && option.id === submission.correct_option_id ? " answer-correct" : "") + (submission && selected === option.id && !isCorrect ? " answer-wrong" : "")} onClick={() => !submission && setSelected(option.id)} disabled={Boolean(submission) || submitting}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>{submission && option.id === submission.correct_option_id && <span className="answer-mark">✓</span>}</button>)}</div>}
+          {task.kind === "short_text" ? <label className="writing-answer"><span>你的英文表达</span><textarea value={selected} onChange={event => setSelected(event.target.value)} placeholder="在这里输入你的英文句子…" rows={3} disabled={Boolean(submission) || submitting} /></label> : task.kind === "spoken_response" ? <div className="spoken-response"><p className="task-chinese">先尝试自己说出来。识别结果会显示在下方，你可以核对后提交。</p><button type="button" className="primary-button speech-record-button" onClick={startSpeechInput} disabled={speechListening || Boolean(submission) || submitting}><span aria-hidden="true">🎙</span>{speechListening ? "正在聆听…请开始说英语" : "开始说英语"}</button><label className="writing-answer"><span>语音识别结果（也可手动修正）</span><textarea value={selected} onChange={event => setSelected(event.target.value)} placeholder="说完后，识别出的英文会显示在这里…" rows={3} disabled={Boolean(submission) || submitting} /></label>{speechError && <p className="auth-error" role="alert">{speechError}</p>}<p className="muted-note">说明：语音识别由浏览器提供，是否支持及数据处理方式取决于浏览器和系统设置；当前版本不承诺离线识别，也不进行音素级发音评分。</p></div> : <div className="answer-list">{(task.options ?? []).map((option, index) => <button key={option.id} className={"answer-option" + (selected === option.id ? " selected" : "") + (submission && option.id === submission.correct_option_id ? " answer-correct" : "") + (submission && selected === option.id && !isCorrect ? " answer-wrong" : "")} onClick={() => !submission && setSelected(option.id)} disabled={Boolean(submission) || submitting}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>{submission && option.id === submission.correct_option_id && <span className="answer-mark">✓</span>}</button>)}</div>}
           {selected && !submission && <p className="selection-note" role="status">已选择一个答案。点击「确认答案」，Emma 会告诉你结果。</p>}{submission && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")} role="status"><strong>{isCorrect ? "回答正确，做得好！" : "这次没有选对，看看正确表达，再试着记住它。"}</strong><p>{submission.feedback_zh}</p></div>}
           <button className="primary-button task-submit" onClick={submission ? next : submit} disabled={!selected || submitting}>{submitting ? "正在提交…" : submission ? (taskIndex === tasks.length - 1 ? "完成本次情境" : <><span className="ui-icon ui-icon-next" aria-hidden="true" />继续下一步</>) : <><span className="ui-icon ui-icon-confirm" aria-hidden="true" />确认答案</>}</button>
         </> : <p className="task-chinese">{lessonError || "正在加载学习内容…"}</p>}
