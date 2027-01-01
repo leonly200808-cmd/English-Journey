@@ -124,3 +124,32 @@ def test_homepage_scenarios_have_distinct_content_and_aligned_dialogues():
         assert len(task_ids) == len(scenario["tasks"])
         assert not (all_task_ids & task_ids)
         all_task_ids.update(task_ids)
+
+def test_offline_dictionary_fallback_translates_words_outside_the_curated_lesson_list():
+    from app.vocabulary import lookup
+
+    for word, expected in [
+        ("abandon", "放弃"),
+        ("beautiful", "美丽"),
+        ("important", "重要"),
+        ("opportunity", "机会"),
+        ("language", "语言"),
+    ]:
+        result = lookup(word)
+        assert expected in result["meaning"]
+        assert result["part_of_speech"] != "暂未收录"
+
+
+def test_offline_dictionary_lookup_resolves_irregular_forms_and_curly_apostrophes():
+    from app.vocabulary import lookup
+
+    assert "去" in lookup("went")["meaning"]
+    assert "孩子" in lookup("children")["meaning"]
+    assert lookup("you’d")["word"] == "you'd"
+    assert "你会" in lookup("you’d")["meaning"]
+
+
+def test_curated_lesson_glosses_take_precedence_over_general_dictionary_data():
+    from app.vocabulary import lookup
+
+    assert lookup("window")["meaning"] == "窗户"
