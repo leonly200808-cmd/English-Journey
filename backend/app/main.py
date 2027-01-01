@@ -596,7 +596,10 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
             "answer": payload.answer,
             "correct": result["correct"],
             "skill": skill,
-            "modality": skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill}),
+            "modality": (
+                "written" if skill == "speaking"
+                else skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill})
+            ),
             "source": "focused_practice",
             "error_tags": result.get("error_tags", []),
             "created_at": datetime.now(timezone.utc).isoformat(),
