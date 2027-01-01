@@ -112,6 +112,13 @@ function JourneyApp() {
   }, [user]);
 
   useEffect(() => {
+    if (!passwordFormOpen) return;
+    const form = document.querySelector<HTMLInputElement>(".my-password-card input");
+    form?.scrollIntoView({ behavior: "smooth", block: "center" });
+    form?.focus({ preventScroll: true });
+  }, [passwordFormOpen]);
+
+  useEffect(() => {
     if (!token || !user) return;
     let active = true;
     const headers = { Authorization: "Bearer " + token };
