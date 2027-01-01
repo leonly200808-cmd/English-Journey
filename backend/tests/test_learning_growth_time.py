@@ -629,7 +629,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
 
     wrong_task = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-06-renew/submit",
-        json={"answer": "Where can I find the history books?", "speech_evidence_token": token, "submission_id": "cross-account-00001"},
+        json={"answer": "Where can I find the history books?", "speech_evidence_token": token, "submission_id": "wrong-task-000001"},
         headers=headers,
     )
     assert wrong_task.status_code == 422
@@ -646,7 +646,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     other_headers = {"Authorization": "Bearer " + other_login.json()["access_token"]}
     cross_account = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-        json={"answer": "Where can I find the history books?", "speech_evidence_token": token},
+        json={"answer": "Where can I find the history books?", "speech_evidence_token": token, "submission_id": "cross-account-00001"},
         headers=other_headers,
     )
     assert cross_account.status_code == 422
