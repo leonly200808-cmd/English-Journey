@@ -1,7 +1,9 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app import storage
-from app.main import app
+from app.main import API_FINGERPRINT, app
 
 
 def test_health_reports_account_store_readiness_and_owner_status(tmp_path, monkeypatch):
@@ -60,3 +62,11 @@ def test_health_ignores_unrelated_incomplete_legacy_user_rows(tmp_path, monkeypa
     assert response.status_code == 200
     assert response.json()["account_store"] == "ready"
     assert response.json()["owner_initialized"] is True
+
+
+def test_official_launcher_checks_the_same_api_fingerprint_as_backend():
+    repository_root = Path(__file__).resolve().parents[2]
+    launcher = repository_root / "scripts" / "start_english_journey.sh"
+    source = launcher.read_text(encoding="utf-8")
+    assert source.count(API_FINGERPRINT) == 2
+    assert "adaptive-growth-kokoro-v1\"" not in source
