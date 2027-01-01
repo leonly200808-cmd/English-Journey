@@ -33,6 +33,7 @@ def test_today_scenario_api_returns_complete_frontend_contract(monkeypatch, tmp_
     assert response.headers["X-EJ-API-Fingerprint"] == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound"
     assert response.headers["X-EJ-Scenario-ID"] == "cambridge-library-01"
     assert response.headers["X-EJ-Requested-Scenario-ID"] == "cambridge-library-01"
+    assert response.headers["Cache-Control"] == "private, no-store"
 
     body = response.json()
     assert body["id"] == "cambridge-library-01"
