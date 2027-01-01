@@ -340,14 +340,14 @@ def submit_focused_practice_recording(
         record = None
         if result["correct"] is not None:
             record = storage.append_learning_evidence({
-            "user_id": user["id"],
-            "scenario_id": f"focused-{skill}",
-            "task_id": item_id,
-            "answer": transcript,
-            "correct": result["correct"],
-            "skill": skill,
-            "source": "focused_practice_recording",
-            "pronunciation": pronunciation,
+                "user_id": user["id"],
+                "scenario_id": f"focused-{skill}",
+                "task_id": item_id,
+                "answer": transcript,
+                "correct": result["correct"],
+                "skill": skill,
+                "source": "focused_practice_recording",
+                "pronunciation": pronunciation,
                 "created_at": datetime.now(timezone.utc).isoformat(),
             })
         diagnostic_result = storage.latest_diagnostic_result(user["id"])
