@@ -92,6 +92,6 @@ def test_added_episodes_are_not_only_background_swaps():
         assert any(task["kind"] in {"spoken_response", "short_text"} for task in extension_tasks)
         assert any(
             line["speaker"] not in {"emma", "leon"}
-            for dialogue in scene["dialogues"][len(learning.SCENARIOS[0]["dialogues"]):]
+            for dialogue in learning.SCENE_EXTENSIONS[scene_id]["dialogues"]
             for line in dialogue
-        ) or scene_id != "cambridge-library-01"
+        )
