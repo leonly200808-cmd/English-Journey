@@ -329,6 +329,12 @@ def append_vocabulary_lookup(user_id: int, word: str, context: str) -> dict[str,
                 "last_reviewed_at": None, "status": "new",
             }
             states.append(state)
+        else:
+            # Voluntary lookup is evidence that recall was not immediate; put it back in the due queue.
+            state["repetitions"] = 0
+            state["interval_days"] = 0
+            state["due_at"] = now.isoformat()
+            state["status"] = "learning"
         entry = {
             "id": len(data["vocabulary_lookups"]) + 1,
             "user_id": user_id,
