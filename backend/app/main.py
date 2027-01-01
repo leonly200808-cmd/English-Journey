@@ -623,7 +623,7 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
             "correct": result["correct"],
             "skill": skill,
             "modality": (
-                "written" if skill == "speaking"
+                "written" if skill in {"speaking", "pronunciation"}
                 else skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill})
             ),
             "source": "focused_practice",
