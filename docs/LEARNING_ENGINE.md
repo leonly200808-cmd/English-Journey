@@ -34,6 +34,14 @@ A word lookup:
 - Creates vocabulary evidence.
 - Keeps the item in the review queue as not yet mastered until later review evidence supports a status change.
 
+Vocabulary review uses a persistent, learner-scoped spaced-repetition schedule:
+- A new lookup is due immediately; repeated lookups increase its review priority but do not mark it mastered.
+- "还不熟" resets the interval and schedules another attempt in about ten minutes.
+- "记住了" advances a conservative interval ladder of 1, 3, 7, 14, then up to 60 days.
+- Three successful scheduled retrievals move the item to a stable state; it can still be looked up and reviewed again.
+- Only due words appear in the active queue. Upcoming review time and total vocabulary counts remain available in the API.
+- Existing lookup-only records are initialized into the new schedule without losing their original contexts or lookup counts.
+
 Lookup records and review lists are always scoped to the authenticated account.
 
 ## Feedback
