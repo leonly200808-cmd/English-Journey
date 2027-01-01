@@ -12,6 +12,7 @@ from . import diagnostic
 from . import learning_plan
 from . import vocabulary
 from . import skill_practice
+from . import error_insights
 from . import speech_service
 from .dependencies import current_user
 from .auth.router import router as auth_router
@@ -279,6 +280,11 @@ def get_skill_progress(user=Depends(current_user)):
     }
 
 
+@app.get("/api/learning/weak-points")
+def get_learning_weak_points(user=Depends(current_user)):
+    return error_insights.build_error_insights(storage.list_learning_evidence(user["id"]))
+
+
 @app.get("/api/learning/practice/{skill}")
 def get_focused_practice(skill: str, user=Depends(current_user)):
     if skill not in skill_practice.SKILLS:
@@ -307,6 +313,7 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
             "correct": result["correct"],
             "skill": skill,
             "source": "focused_practice",
+            "error_tags": result.get("error_tags", []),
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
     diagnostic_result = storage.latest_diagnostic_result(user["id"])
