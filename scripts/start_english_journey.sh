@@ -123,21 +123,21 @@ stop_owned_listener() {
 }
 
 health_matches() {
-  curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
+  curl -fsS --max-time 2 http://127.0.0.1:8001/api/health 2>/dev/null |
     "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.1-admin-reset-v2" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/gender" in d.get("required_routes", []) and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
 if ! health_matches; then
-  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
-    stop_owned_listener 8000 "$BACKEND" "uvicorn" || exit 1
+  if lsof -nP -iTCP:8001 -sTCP:LISTEN >/dev/null 2>&1; then
+    stop_owned_listener 8001 "$BACKEND" "uvicorn" || exit 1
   fi
-  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+  if lsof -nP -iTCP:8001 -sTCP:LISTEN >/dev/null 2>&1; then
     echo "8000 端口仍被占用；未启动新版服务。请查看 $LOG_DIR/backend.log"
     exit 1
   fi
-  echo "正在启动后端（8000）…"
+  echo "正在启动后端（内部 8001）…"
   cd "$BACKEND" || exit 1
-  PYTHONPATH="$BACKEND" "$PYTHON" -m uvicorn app.main:app --host 0.0.0.0 --port 8000 >"$LOG_DIR/backend.log" 2>&1 &
+  PYTHONPATH="$BACKEND" "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port 8001 >"$LOG_DIR/backend.log" 2>&1 &
   BACKEND_PID=$!
   ready=0
   for _ in $(seq 1 30); do
@@ -154,21 +154,21 @@ fi
 
 frontend_matches() {
   local page
-  page="$(curl -fsS --max-time 2 http://127.0.0.1:5173/ 2>/dev/null)" || return 1
+  page="$(curl -fsS --max-time 2 http://127.0.0.1:8000/ 2>/dev/null)" || return 1
   [[ "$page" == *"<title>English Journey</title>"* && "$page" == *'src="/src/main.tsx"'* ]] || return 1
 
   # A matching HTML shell is not enough: an unrelated/stale Vite server can
   # serve the same entry page while proxying API calls to the wrong backend.
   # Verify the backend reached THROUGH Vite's /api proxy is this checkout.
-  curl -fsS --max-time 2 http://127.0.0.1:5173/api/health 2>/dev/null |
+  curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
     "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.1-admin-reset-v2" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/gender" in d.get("required_routes", []) and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
 if ! frontend_matches; then
-  if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
-    stop_owned_listener 5173 "$FRONTEND" "vite" || exit 1
+  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+    stop_owned_listener 8000 "$FRONTEND" "vite" || exit 1
   fi
-  if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
+  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
     echo "5173 端口仍被其他进程占用；为避免打开错误页面，本次停止。"
     exit 1
   fi
@@ -176,9 +176,9 @@ if ! frontend_matches; then
     echo "缺少前端依赖：$FRONTEND/node_modules"
     exit 1
   fi
-  echo "正在启动前端（5173）…"
+  echo "正在启动前端入口（8000）…"
   cd "$FRONTEND" || exit 1
-  "$FRONTEND/node_modules/.bin/vite" --host 0.0.0.0 --strictPort >"$LOG_DIR/frontend.log" 2>&1 &
+  "$FRONTEND/node_modules/.bin/vite" --host 0.0.0.0 --port 8000 --strictPort >"$LOG_DIR/frontend.log" 2>&1 &
   FRONTEND_PID=$!
   ready=0
   for _ in $(seq 1 30); do
@@ -193,8 +193,8 @@ else
   echo "前端已运行。"
 fi
 
-open -a Safari "http://localhost:5173/"
-echo "English Journey 前后端均已就绪。"
+open -a Safari "http://localhost:8000/"
+echo "English Journey 手机统一入口已就绪（8000），后端仅监听本机 8001。"
 echo "后端日志：$LOG_DIR/backend.log"
 echo "前端日志：$LOG_DIR/frontend.log"
 wait
