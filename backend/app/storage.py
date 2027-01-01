@@ -25,7 +25,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": [], "vocabulary_review_states": [], "study_sessions": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "speech_evidence_tokens": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": [], "vocabulary_review_states": [], "study_sessions": []}
 
 
 def _read() -> dict[str, Any]:
@@ -39,6 +39,7 @@ def _read() -> dict[str, Any]:
         raise RuntimeError("用户数据文件格式不正确，已停止写入以避免覆盖数据。")
     data.setdefault("next_user_id", 1)
     data.setdefault("learning_evidence", [])
+    data.setdefault("speech_evidence_tokens", [])
     data.setdefault("diagnostic_results", [])
     data.setdefault("vocabulary_lookups", [])
     data.setdefault("user_preferences", [])
@@ -280,10 +281,51 @@ def store_path_fingerprint() -> str:
     return hashlib.sha256(resolved.encode("utf-8")).hexdigest()
 
 
+def issue_speech_evidence_token(user_id: int, transcript: str) -> str:
+    normalized = " ".join(transcript.casefold().strip().split())
+    if not normalized:
+        raise ValueError("录音转写为空，不能签发口语证据")
+    token = secrets.token_urlsafe(32)
+    with _LOCK:
+        data = _read()
+        now = datetime.now(timezone.utc)
+        data["speech_evidence_tokens"] = [
+            item for item in data.get("speech_evidence_tokens", [])
+            if item.get("expires_at", "") > now.isoformat()
+        ]
+        data["speech_evidence_tokens"].append({
+            "token": token, "user_id": user_id, "transcript": normalized,
+            "expires_at": (now + timedelta(minutes=10)).isoformat(),
+        })
+        _write(data)
+    return token
+
+
 def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         data = _read()
         entry = dict(record)
+        speech_token = entry.get("speech_evidence_token")
+        if speech_token:
+            normalized = " ".join(str(entry.get("answer", "")).casefold().strip().split())
+            existing = next((item for item in data["learning_evidence"] if item.get("speech_evidence_token") == speech_token), None)
+            if existing is not None:
+                same_request = all(existing.get(key) == entry.get(key) for key in ("user_id", "scenario_id", "task_id", "answer", "skill", "modality"))
+                if not same_request:
+                    raise ValueError("这段录音已经用于另一条提交，不能重复计入学习证据")
+                return {**dict(existing), "_duplicate_submission": True}
+            token_record = next((item for item in data.get("speech_evidence_tokens", []) if item.get("token") == speech_token), None)
+            if token_record is None:
+                raise ValueError("录音凭证无效或已过期，请重新录音")
+            if token_record.get("user_id") != entry.get("user_id"):
+                raise ValueError("录音凭证与当前账号不匹配")
+            if token_record.get("expires_at", "") <= datetime.now(timezone.utc).isoformat():
+                data["speech_evidence_tokens"].remove(token_record)
+                _write(data)
+                raise ValueError("录音凭证已过期，请重新录音")
+            if token_record.get("transcript") != normalized:
+                raise ValueError("提交文本与录音识别结果不一致，请重新录音")
+            data["speech_evidence_tokens"].remove(token_record)
         entry["id"] = len(data["learning_evidence"]) + 1
         data["learning_evidence"].append(entry)
         _write(data)
