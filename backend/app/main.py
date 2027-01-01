@@ -3,7 +3,7 @@ import ipaddress
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile\nfrom fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import storage
@@ -13,7 +13,7 @@ from . import learning_plan
 from . import vocabulary
 from . import skill_practice
 from . import error_insights
-from . import speech_service
+from . import speech_service\nfrom . import local_tts
 from .dependencies import current_user
 from .auth.router import router as auth_router
 from .logging_config import configure_logging
@@ -136,6 +136,24 @@ class StoryIdentityInput(BaseModel):
 class SkillPracticeSubmission(BaseModel):
     item_id: str = Field(min_length=1, max_length=80)
     answer: str = Field(min_length=1, max_length=500)
+
+
+@app.get("/api/learning/speech/engine")
+def get_local_speech_engine(user=Depends(current_user)):
+    return local_tts.engine_status()
+
+
+@app.post("/api/learning/speech/synthesize")
+def synthesize_character_speech(payload: CharacterSpeechInput, user=Depends(current_user)):
+    try:
+        audio = local_tts.synthesize_wav(payload.text, payload.character)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503 if isinstance(exc, RuntimeError) else 422, detail=str(exc))
+    return StreamingResponse(
+        iter([audio]),
+        media_type="audio/wav",
+        headers={"Cache-Control": "no-store", "X-EJ-Voice-Engine": "kokoro-local"},
+    )
 
 
 @app.post("/api/learning/speech/transcribe")
@@ -384,80 +402,99 @@ def finish_learning_time_session(session_id: str, user=Depends(current_user)):
 
 
 @app.get("/api/learning/growth")
-def learning_growth(user=Depends(current_user)):
-    from datetime import date, timedelta
+def learning_growth(timezone_offset_minutes: int = 0, user=Depends(current_user)):
+    from datetime import timedelta
 
+    offset = max(-840, min(840, int(timezone_offset_minutes)))
     sessions = storage.list_study_sessions(user["id"])
     evidence = storage.list_learning_evidence(user["id"])
-    today = datetime.now(timezone.utc).date()
-    days = [today - timedelta(days=offset) for offset in range(13, -1, -1)]
-    daily = {day.isoformat(): {"date": day.isoformat(), "minutes": 0, "tasks": 0, "correct": 0} for day in days}
+    now_utc = datetime.now(timezone.utc)
+    today = (now_utc - timedelta(minutes=offset)).date()
+    days = [today - timedelta(days=delta) for delta in range(13, -1, -1)]
+    daily = {
+        day.isoformat(): {"date": day.isoformat(), "minutes": 0.0, "tasks": 0, "correct": 0}
+        for day in days
+    }
+
+    def local_date(raw: str):
+        value = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return (value.astimezone(timezone.utc) - timedelta(minutes=offset)).date()
+
+    dated_sessions = []
     for session in sessions:
         try:
-            day_key = datetime.fromisoformat(session["started_at"]).date().isoformat()
-            if day_key in daily:
-                daily[day_key]["minutes"] += int(session.get("duration_seconds", 0)) / 60
+            day = local_date(session["started_at"])
+            dated_sessions.append((day, session))
+            if day.isoformat() in daily:
+                daily[day.isoformat()]["minutes"] += max(0, int(session.get("duration_seconds", 0))) / 60
         except (KeyError, TypeError, ValueError):
             continue
+
+    skill_weeks: dict[str, dict[str, dict[str, int]]] = {}
     for item in evidence:
         try:
-            day_key = datetime.fromisoformat(item["created_at"]).date().isoformat()
-            if day_key in daily:
-                daily[day_key]["tasks"] += 1
-                daily[day_key]["correct"] += int(bool(item.get("correct")))
+            day = local_date(item["created_at"])
+            if day.isoformat() in daily and item.get("correct") in (True, False):
+                daily[day.isoformat()]["tasks"] += 1
+                daily[day.isoformat()]["correct"] += int(item["correct"])
+            skill = item.get("skill")
+            if skill not in learning_plan.SKILL_NAMES or item.get("correct") not in (True, False):
+                continue
+            if skill in {"speaking", "writing"}:
+                expected = "spoken" if skill == "speaking" else "written"
+                if skill_practice.evidence_modality(item) != expected:
+                    continue
+            age = (today - day).days
+            if not 0 <= age < 28:
+                continue
+            week = (day - timedelta(days=day.weekday())).isoformat()
+            bucket = skill_weeks.setdefault(skill, {}).setdefault(week, {"correct": 0, "total": 0})
+            bucket["total"] += 1
+            bucket["correct"] += int(item["correct"])
         except (KeyError, TypeError, ValueError):
             continue
+
     daily_series = [
         {**item, "minutes": round(item["minutes"], 1)}
         for item in daily.values()
     ]
-    recent_7 = [item for item in daily_series[-7:]]
-    recent_30_sessions = sessions
+    recent_7 = daily_series[-7:]
     last_7_minutes = round(sum(item["minutes"] for item in recent_7), 1)
     last_30_minutes = round(sum(
-        int(item.get("duration_seconds", 0)) / 60
-        for item in recent_30_sessions
-        if (today - datetime.fromisoformat(item["started_at"]).date()).days < 30
-        and (today - datetime.fromisoformat(item["started_at"]).date()).days >= 0
+        max(0, int(session.get("duration_seconds", 0))) / 60
+        for day, session in dated_sessions if 0 <= (today - day).days < 30
     ), 1)
     goal = storage.get_user_preferences(user["id"])["daily_goal_minutes"]
     today_minutes = round(daily_series[-1]["minutes"], 1)
-    skill_weeks: dict[str, dict[str, dict[str, int]]] = {}
-    for item in evidence:
-        try:
-            event_date = datetime.fromisoformat(item["created_at"]).date()
-            if (today - event_date).days > 27 or (today - event_date).days < 0:
-                continue
-            week = (event_date - timedelta(days=event_date.weekday())).isoformat()
-            skill = item.get("skill")
-            if not skill:
-                continue
-            bucket = skill_weeks.setdefault(skill, {}).setdefault(week, {"correct": 0, "total": 0})
-            bucket["total"] += 1
-            bucket["correct"] += int(bool(item.get("correct")))
-        except (KeyError, TypeError, ValueError):
-            continue
     skill_trends = []
     for skill, weeks in skill_weeks.items():
         points = [
             {"week": week, "accuracy": round(values["correct"] / values["total"] * 100), "attempts": values["total"]}
-            for week, values in sorted(weeks.items())
-            if values["total"] >= 2
+            for week, values in sorted(weeks.items()) if values["total"] >= 2
         ]
         if points:
-            skill_trends.append({"skill": skill, "skill_zh": learning_plan.SKILL_NAMES.get(skill, skill), "points": points})
+            change = points[-1]["accuracy"] - points[-2]["accuracy"] if len(points) >= 2 else None
+            skill_trends.append({
+                "skill": skill,
+                "skill_zh": learning_plan.SKILL_NAMES[skill],
+                "change_percentage_points": change,
+                "trend_zh": "提升中" if change is not None and change >= 5 else "需要巩固" if change is not None and change <= -5 else "保持观察",
+                "points": points,
+            })
     return {
-        "today_utc": today.isoformat(),
+        "timezone_offset_minutes": offset,
         "daily_goal_minutes": goal,
         "today_minutes": today_minutes,
         "last_7_days_minutes": last_7_minutes,
         "last_30_days_minutes": last_30_minutes,
         "goal_progress_percent": min(100, round(today_minutes / max(goal, 1) * 100)),
         "active_days_7": sum(1 for item in recent_7 if item["minutes"] >= 1),
-        "session_count_7": sum(1 for item in sessions if 0 <= (today - datetime.fromisoformat(item["started_at"]).date()).days < 7),
+        "session_count_7": sum(1 for day, _ in dated_sessions if 0 <= (today - day).days < 7),
         "daily": daily_series,
         "skill_trends": skill_trends,
-        "note_zh": "只统计前台实际学习时段；切到后台或长时间无心跳不会持续累计。能力趋势只使用可验证的学习证据。",
+        "note_zh": "学习时长只统计前台学习或专项练习会话；切到后台、离开页面或长时间无心跳会暂停。能力趋势只使用可验证的练习证据，证据不足时不画趋势。",
     }
 
 
@@ -615,9 +652,31 @@ def save_profile_preferences(payload: ProfilePreferencesInput, user=Depends(curr
 
 @app.get("/api/learning/plan")
 def get_learning_plan(user=Depends(current_user)):
+    now = datetime.now(timezone.utc)
     preferences = storage.get_user_preferences(user["id"])
+    due_count = 0
+    for item in storage.list_vocabulary_review_states(user["id"]):
+        try:
+            due_at = datetime.fromisoformat(str(item.get("due_at", "")).replace("Z", "+00:00"))
+            if due_at.tzinfo is None:
+                due_at = due_at.replace(tzinfo=timezone.utc)
+            due_count += int(due_at <= now)
+        except (TypeError, ValueError):
+            due_count += 1
+    today_minutes = 0.0
+    for session in storage.list_study_sessions(user["id"]):
+        try:
+            started = datetime.fromisoformat(session["started_at"])
+            if started.tzinfo is None:
+                started = started.replace(tzinfo=timezone.utc)
+            if started.astimezone(timezone.utc).date() == now.date():
+                today_minutes += max(0, int(session.get("duration_seconds", 0))) / 60
+        except (KeyError, TypeError, ValueError):
+            continue
     return learning_plan.build_plan(
         storage.latest_diagnostic_result(user["id"]),
         storage.list_learning_evidence(user["id"]),
         goal_minutes=preferences["daily_goal_minutes"],
+        review_due_count=due_count,
+        study_minutes_today=today_minutes,
     )
