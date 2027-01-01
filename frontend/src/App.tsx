@@ -531,9 +531,9 @@ function JourneyApp() {
       <section className="home-companion" aria-label="学习陪伴者">
         <div className="home-companion-art">
           {avatarGender === "male" ? (
-            <img src="/assets/emma-companion-half.webp" alt="Emma" onError={event => { event.currentTarget.src = "/assets/emma-avatar.jpg"; }} />
+            <img src="/assets/characters/emma/emma-companion-front.webp" alt="Emma" />
           ) : avatarGender === "female" ? (
-            <img src="/assets/leon-companion-half.webp" alt="Leon" onError={event => { event.currentTarget.src = "/assets/leon-avatar.jpg"; }} />
+            <img src="/assets/characters/leon/leon-companion-front.webp" alt="Leon" />
           ) : (
             <div className="home-companion-loading" aria-label="正在准备陪伴者形象" />
           )}
