@@ -115,7 +115,7 @@ def test_every_word_in_all_four_scene_dialogues_has_offline_translation_and_pron
         scene = learning.find_scenario(scene_id)
         for dialogue in scene["dialogues"]:
             for line in dialogue:
-                for word in __import__("re").findall(r"[^\\W\\d_]+(?:['’][^\\W\\d_]+)?", line["text"]):
+                for word in __import__("re").findall(r"[^\W\d_]+(?:['’][^\W\d_]+)?", line["text"]):
                     entry = vocabulary.lookup(word, line.get("translation_zh", ""))
                     assert entry["meaning"] and "还没有可靠的中文词条" not in entry["meaning"], (scene_id, word)
                     assert entry["phonetic"], (scene_id, word)
