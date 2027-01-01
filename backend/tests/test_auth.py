@@ -74,13 +74,16 @@ def test_learning_scenario_hides_answer_key_and_records_owner_evidence():
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         scenario = client.get("/api/learning/scenarios/today", headers=headers)
         assert scenario.status_code == 200
-        assert len(scenario.json()["tasks"]) == 6
+        assert len(scenario.json()["tasks"]) == 8
         task = scenario.json()["tasks"][0]
+        assert task["kind"] == "spoken_response"
         assert "answer" not in task
         assert "feedback_zh" not in task
+        from app.learning import find_scenario
+        expected = find_scenario("cambridge-cafe-01")["tasks"][0]["accepted_answers"][0]
         submitted = client.post(
             "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
-            json={"answer": "a"}, headers=headers,
+            json={"answer": expected}, headers=headers,
         )
         assert submitted.status_code == 200
         assert submitted.json()["correct"] is True
@@ -152,7 +155,10 @@ def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
         assert after.json()["daily_blocks"]
         personalized = client.get("/api/learning/scenarios/today", headers=headers)
         assert personalized.status_code == 200
-        assert personalized.json()["tasks"][0]["skill"] == "grammar"
+        # The learner's authored dialogue and task stay paired; adaptive priorities
+        # are surfaced in the plan instead of silently reordering only the tasks.
+        assert personalized.json()["tasks"][0]["id"] == "cafe-01-choice"
+        assert len(personalized.json()["dialogues"]) == len(personalized.json()["tasks"])
 
 
 def test_learning_overview_counts_unique_tasks_not_retries():
@@ -196,22 +202,29 @@ def test_daily_scenarios_rotate_after_completion():
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         first = client.get("/api/learning/scenarios/today", headers=headers).json()
         assert first["id"] == "cambridge-cafe-01"
-        for task in first["tasks"]:
-            response = client.post(
-                f"/api/learning/scenarios/{first['id']}/tasks/{task['id']}/submit",
-                json={"answer": "a"},
-                headers=headers,
-            )
-            assert response.status_code == 200
+        from app.learning import find_scenario
+
+        def submit_all_valid_answers(public_scenario):
+            authored = find_scenario(public_scenario["id"])
+            authored_tasks = {item["id"]: item for item in authored["tasks"]}
+            for task in public_scenario["tasks"]:
+                source = authored_tasks[task["id"]]
+                if source["kind"] in {"short_text", "spoken_response"}:
+                    answer = source["accepted_answers"][0]
+                else:
+                    answer = source["answer"]
+                response = client.post(
+                    f"/api/learning/scenarios/{public_scenario['id']}/tasks/{task['id']}/submit",
+                    json={"answer": answer},
+                    headers=headers,
+                )
+                assert response.status_code == 200
+                assert response.json()["correct"] is True
+
+        submit_all_valid_answers(first)
         second = client.get("/api/learning/scenarios/today", headers=headers).json()
         assert second["id"] == "cambridge-library-01"
-        for task in second["tasks"]:
-            response = client.post(
-                f"/api/learning/scenarios/{second['id']}/tasks/{task['id']}/submit",
-                json={"answer": "I'd like to borrow this book, please." if task["kind"] == "short_text" else "a"},
-                headers=headers,
-            )
-            assert response.status_code == 200
+        submit_all_valid_answers(second)
         third = client.get("/api/learning/scenarios/today", headers=headers).json()
         assert third["id"] == "cambridge-station-01"
         listening = next(task for task in third["tasks"] if task["skill"] == "listening")
