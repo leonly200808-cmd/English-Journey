@@ -31,6 +31,9 @@ function JourneyApp() {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordFormOpen, setPasswordFormOpen] = useState(false);
+  const [preferenceSaving, setPreferenceSaving] = useState(false);
+  const [preferenceError, setPreferenceError] = useState("");
   const [adminUsers, setAdminUsers] = useState<Array<{id:number;username:string;role:string;is_active:boolean;profile_gender?:string|null;story_identity_confirmed?:boolean}>>([]);
   const [adminUsersLoading, setAdminUsersLoading] = useState(false);
   const [adminUsersError, setAdminUsersError] = useState("");
@@ -316,6 +319,8 @@ function JourneyApp() {
   async function saveDailyGoal(value: number) {
     const previous = goalMinutes;
     setGoalMinutes(value);
+    setPreferenceError("");
+    setPreferenceSaving(true);
     try {
       const response = await fetch("/api/profile/preferences", {
         method: "PUT",
@@ -327,6 +332,9 @@ function JourneyApp() {
       if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
     } catch {
       setGoalMinutes(previous);
+      setPreferenceError("每日目标保存失败，请检查网络后重试。");
+    } finally {
+      setPreferenceSaving(false);
     }
   }
 
@@ -373,6 +381,7 @@ function JourneyApp() {
     setPasswordLoading(true);
     try {
       await changePassword(currentPassword, newPassword);
+      setPasswordFormOpen(false);
       clearLearnerState();
       setCurrentPassword("");
       setNewPassword("");
@@ -570,8 +579,8 @@ function JourneyApp() {
       </section>
       <section className="my-section" id="my-learning-settings">
         <div className="my-section-heading"><div><span className="my-section-number">02</span><div><h2>学习偏好</h2><p>设置适合自己的每日学习节奏</p></div></div></div>
-        <div className="my-preference-card"><div className="my-preference-copy"><span className="my-preference-symbol">◷</span><div><strong>每日学习目标</strong><p>让每天的练习保持稳定、可持续</p></div></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></div>
-        <p className="my-helper-note">当前目标：每天 {goalMinutes} 分钟。你可以随时调整，不影响已有学习记录。</p>
+        <div className="my-preference-card"><div className="my-preference-copy"><span className="my-preference-symbol">◷</span><div><strong>每日学习目标</strong><p>让每天的练习保持稳定、可持续</p></div></div><select value={goalMinutes} disabled={preferenceSaving} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></div>
+        <p className="my-helper-note" role="status">{preferenceSaving ? "正在保存每日目标…" : `当前目标：每天 ${goalMinutes} 分钟。你可以随时调整，不影响已有学习记录。`}</p>{preferenceError && <p className="auth-error" role="alert">{preferenceError}</p>}
       </section>
       {user.role === "super_admin" && <section className="my-section my-admin-section">
         <div className="my-section-heading"><div><span className="my-section-number">03</span><div><h2>管理中心</h2><p>仅超级管理员可见的开发与账号管理工具</p></div></div><span className="my-admin-tag">ADMIN</span></div>
@@ -583,8 +592,8 @@ function JourneyApp() {
       <section className="my-section my-security-section" id="my-account-security">
         <div className="my-section-heading"><div><span className="my-section-number">{user.role === "super_admin" ? "04" : "03"}</span><div><h2>账号与安全</h2><p>保护登录凭据与当前会话</p></div></div><span className="my-security-status">● 已登录</span></div>
         <div className="my-security-account"><span className="my-security-dot" /><div><strong>{user.username}</strong><small>当前登录账号</small></div><span>安全管理</span></div>
-        <section className="password-card my-password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section>
-        <div className="account-security-actions my-security-actions"><button className="security-action-button" type="button" onClick={() => document.querySelector(".my-password-card form input")?.scrollIntoView({behavior:"smooth",block:"center"})}>修改密码</button><button className="security-action-button logout-button" type="button" onClick={() => setLogoutConfirmOpen(true)}>退出登录</button></div>
+        <div className="account-security-actions my-security-actions"><button className="security-action-button" type="button" aria-expanded={passwordFormOpen} onClick={() => { setPasswordFormOpen(value => !value); setPasswordError(""); }}> {passwordFormOpen ? "收起修改密码" : "修改密码"}</button><button className="security-action-button logout-button" type="button" onClick={() => setLogoutConfirmOpen(true)}>退出登录</button></div>
+        {passwordFormOpen && <section className="password-card my-password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section>}
       </section>
       <p className="my-page-footnote">English Journey · 在剑桥故事中，持续积累每一点进步。</p>
     </main>}}
@@ -594,6 +603,6 @@ function JourneyApp() {
     {openingPlaceholder && <div className="opening-placeholder-backdrop" role="dialog" aria-modal="true" aria-labelledby="opening-placeholder-title"><img className="opening-placeholder-image" src="/assets/opening/opening-placeholder-cambridge-riverside.webp" alt="剑桥河畔与学院建筑远景" /><div className="opening-placeholder-shade" /><section className="opening-placeholder-content"><p className="eyebrow">YOUR ENGLISH JOURNEY</p><h1 id="opening-placeholder-title">欢迎来到剑桥</h1><p>你的 English Journey，现在开始。</p><button className="primary-button" type="button" onClick={() => { setOpeningPlaceholder(false); setTab("home"); }}>进入 English Journey <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></section></div>}
     {adminDialogOpen && user?.role === "super_admin" && <div className="admin-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-dialog-title"><section className="admin-dialog"><button className="lookup-close" type="button" aria-label="关闭" onClick={() => setAdminDialogOpen(false)}>×</button><p className="eyebrow">ACCOUNT MANAGEMENT</p><h2 id="admin-dialog-title">账号与权限管理</h2><p className="admin-dialog-note">搜索或选择一个账号，再执行管理操作。Leon 最高管理员账号不可修改。</p><input className="admin-search" value={adminSearch} onChange={event => setAdminSearch(event.target.value)} placeholder="搜索用户名…" aria-label="搜索用户名" /><select className="admin-user-select" value={selectedAdminUserId ?? ""} onChange={event => setSelectedAdminUserId(event.target.value ? Number(event.target.value) : null)}><option value="">请选择账号</option>{adminUsers.filter(item => item.username.toLowerCase().includes(adminSearch.trim().toLowerCase())).map(item => <option key={item.id} value={item.id}>{item.username} · {item.role === "super_admin" ? "最高管理员" : item.role === "admin" ? "管理员" : "普通用户"} · {item.is_active ? "正常" : "已停用"}</option>)}</select>{adminUsersLoading && <p className="muted-note">正在加载账号列表…</p>}{adminUsersError && <p className="auth-error" role="alert">{adminUsersError}</p>}{selectedAdminUserId !== null && (() => { const item = adminUsers.find(entry => entry.id === selectedAdminUserId); if (!item) return null; return <div className="admin-selected-user"><strong>{item.username}</strong><span>账号 #{item.id} · {item.is_active ? "正常使用" : "已停用"}</span>{item.role === "super_admin" ? <span className="admin-role-owner">最高管理员 · 不可修改</span> : <><label>账号权限<select value={item.role} onChange={event => updateAdminUser(item.id,"role",event.target.value)}><option value="learner">普通用户</option><option value="admin">管理员</option></select></label><button className="admin-status-button" type="button" onClick={() => updateAdminUser(item.id,"status",!item.is_active)}>{item.is_active ? "停用账号" : "恢复账号"}</button><label>真实性别<select value={item.profile_gender === "male" || item.profile_gender === "female" ? item.profile_gender : ""} disabled={Boolean(item.story_identity_confirmed)} onChange={event => runAdminUserAction(item.id,"gender",event.target.value)}><option value="" disabled>尚未设置</option><option value="male">男</option><option value="female">女</option></select>{item.story_identity_confirmed && <span>永久故事身份已确认，性别与主角已锁定</span>}</label><label>重置密码<input type="password" minLength={10} value={adminResetPassword} onChange={event => setAdminResetPassword(event.target.value)} placeholder="输入至少 10 位新密码" /></label><button className="admin-status-button" type="button" onClick={() => runAdminUserAction(item.id,"reset-password",adminResetPassword)}>确认重置密码</button><button className="admin-delete-button" type="button" onClick={() => runAdminUserAction(item.id,"delete")}>删除账号及学习记录</button></>}</div>; })()}{adminActionMessage && <p className="auth-notice" role="status">{adminActionMessage}</p>}<div className="admin-dialog-actions"><button className="text-button" type="button" onClick={() => setAdminDialogOpen(false)}>关闭</button></div></section></div>}
     {logoutConfirmOpen && <div className="admin-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title"><section className="logout-confirm-card"><h2 id="logout-confirm-title">是否退出</h2><div className="logout-confirm-actions"><button type="button" onClick={handleLogout}>确认退出</button><button type="button" onClick={() => setLogoutConfirmOpen(false)}>取消退出</button></div></section></div>}
-    <nav className="bottom-nav" aria-label="主导航"><button className={"nav-image-button nav-learn" + (tab === "home" || tab === "learn" || tab === "diagnostic" ? " active" : "")} onClick={() => setTab("home")} aria-label="首页"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-practice" + (tab === "practice" ? " active" : "")} onClick={() => setTab("practice")} aria-label="练习"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-growth" + (tab === "growth" ? " active" : "")} onClick={() => setTab("growth")} aria-label="成长"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-me" + (tab === "me" ? " active" : "")} onClick={() => setTab("me")} aria-label="我的"><span className="nav-image" aria-hidden="true">{storyGender && <img src={storyGender === "male" ? "/assets/leon-avatar.jpg" : "/assets/emma-avatar.jpg"} alt="" />}</span></button></nav>
+    <nav className="bottom-nav" aria-label="主导航"><button className={"nav-image-button nav-learn" + (tab === "home" || tab === "learn" || tab === "diagnostic" ? " active" : "")} onClick={() => setTab("home")} aria-label="首页"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-practice" + (tab === "practice" ? " active" : "")} onClick={() => setTab("practice")} aria-label="练习"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-growth" + (tab === "growth" ? " active" : "")} onClick={() => setTab("growth")} aria-label="成长"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-me" + (tab === "me" ? " active" : "")} onClick={() => setTab("me")} aria-label="我的"><span className="nav-image" aria-hidden="true">{storyGender && <img src={storyGender === "male" ? "/assets/leon-nav-avatar-front.jpg" : "/assets/emma-nav-avatar-front.jpg"} alt="" />}</span></button></nav>
   </div>;
 }
