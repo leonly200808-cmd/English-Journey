@@ -186,3 +186,85 @@ def test_open_ended_speaking_does_not_use_asr_transcript_as_its_own_pronunciatio
         use_transcript_as_reference=True,
     )
     assert reference is None
+
+
+def _mock_local_transcription_pipeline(tmp_path, monkeypatch, transcript):
+    from pathlib import Path
+    from types import SimpleNamespace
+    from app import speech_service
+
+    binary = tmp_path / "whisper-cli"
+    model = tmp_path / "model.bin"
+    binary.touch()
+    model.touch()
+    monkeypatch.setattr(speech_service, "_binary_and_model", lambda: (binary, model))
+
+    def fake_run(command, **kwargs):
+        if Path(command[0]).name == "ffmpeg":
+            Path(command[-1]).write_bytes(b"wav-data")
+        else:
+            output_base = Path(command[command.index("-of") + 1])
+            output_base.with_suffix(".txt").write_text(transcript, encoding="utf-8")
+        return SimpleNamespace(stdout="")
+
+    monkeypatch.setattr(speech_service.subprocess, "run", fake_run)
+
+
+def test_open_speaking_transcription_skips_phoneme_engine_without_a_curated_match(tmp_path, monkeypatch):
+    from io import BytesIO
+    from starlette.datastructures import UploadFile
+    from app import pronunciation_service, speech_service
+
+    _mock_local_transcription_pipeline(tmp_path, monkeypatch, "Would you mind repeating that for me?")
+    calls = []
+    monkeypatch.setattr(
+        pronunciation_service,
+        "assess_wav",
+        lambda *args: calls.append(args) or {"available": True, "score": 1},
+    )
+    upload = UploadFile(
+        filename="answer.wav",
+        file=BytesIO(b"a" * 1024),
+        headers={"content-type": "audio/wav"},
+    )
+
+    result = speech_service.transcribe_upload(
+        upload,
+        ["Could you say that again, please?", "Please say that again."],
+        use_transcript_as_reference=True,
+    )
+
+    assert result["transcript"] == "Would you mind repeating that for me?"
+    assert "pronunciation" not in result
+    assert calls == []
+
+
+def test_fixed_repeat_transcription_still_runs_phoneme_engine(tmp_path, monkeypatch):
+    from io import BytesIO
+    from starlette.datastructures import UploadFile
+    from app import pronunciation_service, speech_service
+
+    _mock_local_transcription_pipeline(tmp_path, monkeypatch, "Hello, Emma.")
+    calls = []
+    expected = {"available": True, "reliable": True, "score": 88, "issues": []}
+    monkeypatch.setattr(
+        pronunciation_service,
+        "assess_wav",
+        lambda wav_path, reference: calls.append((wav_path, reference)) or expected,
+    )
+    upload = UploadFile(
+        filename="repeat.wav",
+        file=BytesIO(b"a" * 1024),
+        headers={"content-type": "audio/wav"},
+    )
+
+    result = speech_service.transcribe_upload(
+        upload,
+        ["Hello, Emma."],
+        use_transcript_as_reference=False,
+    )
+
+    assert result["pronunciation"] == expected
+    assert len(calls) == 1
+    assert calls[0][1] == "Hello, Emma."
+
