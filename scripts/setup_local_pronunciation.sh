@@ -8,6 +8,24 @@ PYTHON="$VENV/bin/python"
 CLI="$VENV/bin/openpronounce"
 
 mkdir -p "$LOCAL" "$CACHE"
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "未找到 python3。请先在 Mac 上安装 Python 3.12 或更新版本。" >&2
+  exit 1
+fi
+if ! command -v say >/dev/null 2>&1; then
+  echo "未找到 macOS say 命令，无法生成本地安装自检语音。" >&2
+  exit 1
+fi
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  if command -v brew >/dev/null 2>&1; then
+    brew install ffmpeg
+  else
+    echo "未找到 FFmpeg。请先安装 Homebrew 和 FFmpeg，再重新运行本脚本。" >&2
+    exit 1
+  fi
+fi
+
 if [ ! -x "$PYTHON" ]; then
   python3 -m venv "$VENV"
 fi
