@@ -498,10 +498,17 @@ def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
             raise ValueError("请输入不超过300个字符的英文表达")
         correct = normalized in accepted
         if task["kind"] == "spoken_response":
+            if not correct:
+                return {
+                    "correct": None,
+                    "needs_review": True,
+                    "correct_option_id": "",
+                    "feedback_zh": "我听到了你的表达，但它和当前题目收录的示范说法不完全一致。自然口语可以有很多正确说法；在没有可靠语义判断前，这次先不判错，也不计入能力评分。你可以查看提示，或换一种说法再试。",
+                }
             return {
-                "correct": correct,
-                "correct_option_id": "spoken-response" if correct else "",
-                "feedback_zh": task["feedback_zh"] if correct else "这次识别到的表达与本题示例不完全一致。你可以再说一次，也可以先查看提示。系统目前按可识别的常见表达进行核对，暂不评价完整语义或发音准确度。",
+                "correct": True,
+                "correct_option_id": "spoken-response",
+                "feedback_zh": task["feedback_zh"],
             }
         return {
             "correct": correct,
