@@ -501,15 +501,25 @@ def learning_growth(timezone_offset_minutes: int = 0, user=Depends(current_user)
     for skill, weeks in skill_weeks.items():
         points = [
             {"week": week, "accuracy": round(values["correct"] / values["total"] * 100), "attempts": values["total"]}
-            for week, values in sorted(weeks.items()) if values["total"] >= 2
+            for week, values in sorted(weeks.items()) if values["total"] >= 3
         ]
         if points:
-            change = points[-1]["accuracy"] - points[-2]["accuracy"] if len(points) >= 2 else None
+            consecutive_weeks = False
+            if len(points) >= 2:
+                previous_week = datetime.fromisoformat(points[-2]["week"]).date()
+                latest_week = datetime.fromisoformat(points[-1]["week"]).date()
+                consecutive_weeks = (latest_week - previous_week).days == 7
+            change = points[-1]["accuracy"] - points[-2]["accuracy"] if consecutive_weeks else None
             skill_trends.append({
                 "skill": skill,
                 "skill_zh": learning_plan.SKILL_NAMES[skill],
                 "change_percentage_points": change,
-                "trend_zh": "提升中" if change is not None and change >= 5 else "需要巩固" if change is not None and change <= -5 else "保持观察",
+                "trend_zh": (
+                    "提升中" if change is not None and change >= 5
+                    else "需要巩固" if change is not None and change <= -5
+                    else "保持观察" if change is not None
+                    else "证据不足，继续观察"
+                ),
                 "points": points,
             })
     return {
