@@ -32,4 +32,4 @@ def test_curated_correct_writing_answer_is_counted_in_initial_diagnostic():
     assert result["correct"] == 9
     assert result["total"] == 9
     assert result["unscored_total"] == 0
-    assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1, "unscored": 0}
+    assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
