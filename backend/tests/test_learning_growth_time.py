@@ -558,6 +558,50 @@ def test_core_learning_loop_connects_focused_practice_to_new_scene_and_back_to_p
 
 
 
+def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypatch, tmp_path):
+    client, headers, learner = _client(monkeypatch, tmp_path, "spoken-modality")
+    storage.save_diagnostic_result(learner["id"], {
+        "estimated_level": "A1",
+        "skill_breakdown": {},
+    })
+
+    manual = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+        json={"answer": "Where can I find the history books?", "modality": "written"},
+        headers=headers,
+    )
+    assert manual.status_code == 200
+    assert manual.json()["correct"] is True
+    manual_evidence = storage.list_learning_evidence(learner["id"])[0]
+    assert manual_evidence["modality"] == "written"
+
+    plan_after_manual = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers).json()
+    assert plan_after_manual["observed_attempts"] == 0
+    assert not any(item["skill"] == "speaking" for item in plan_after_manual["priority_skills"])
+
+    recorded = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+        json={"answer": "Where can I find the history books?", "modality": "spoken"},
+        headers=headers,
+    )
+    assert recorded.status_code == 200
+    assert recorded.json()["correct"] is True
+    evidence = storage.list_learning_evidence(learner["id"])
+    assert evidence[1]["modality"] == "spoken"
+
+    plan_after_recording = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers).json()
+    speaking = next(item for item in plan_after_recording["priority_skills"] if item["skill"] == "speaking")
+    assert speaking["evidence_count"] == 1
+    assert plan_after_recording["observed_attempts"] == 1
+
+    invalid = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+        json={"answer": "Where can I find the history books?", "modality": "guess"},
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+
+
 def test_initial_diagnostic_accepts_natural_equivalent_coffee_orders():
     from app import diagnostic
 
