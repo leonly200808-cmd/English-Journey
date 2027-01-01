@@ -108,6 +108,21 @@ def test_daily_plan_recommends_only_remaining_minutes_after_real_study_time():
     assert sum(block["minutes"] for block in plan["daily_blocks"]) == 15
 
 
+def test_scenario_recommendation_follows_verified_learning_priority():
+    from app.learning_plan import choose_scenario
+
+    scenarios = [
+        {"id": "cafe", "skills": ["speaking", "listening"]},
+        {"id": "library", "skills": ["reading", "writing"]},
+    ]
+    plan = {
+        "focus_skill": "writing",
+        "priority_skills": [{"skill": "writing"}, {"skill": "speaking"}],
+    }
+    assert choose_scenario(scenarios, plan, []) == "library"
+    assert choose_scenario(scenarios, {"focus_skill": "speaking", "priority_skills": []}, []) == "cafe"
+
+
 def test_story_extensions_include_venus_and_clara_with_aligned_tasks():
     for scenario_id, expected in (
         ("cambridge-classroom-01", {"venus", "clara"}),
@@ -140,7 +155,7 @@ def test_character_speech_api_streams_local_audio_and_reports_engine_status(monk
     assert status.json()["local_only"] is True
     assert set(status.json()["characters"]) == {"leon", "emma", "venus", "clara"}
 
-    monkeypatch.setattr(local_tts, "synthesize_wav", lambda text, character: b"RIFF-local-test")
+    monkeypatch.setattr(local_tts, "synthesize_wav", lambda text, character, pace=1.0: b"RIFF-local-test")
     response = client.post(
         "/api/learning/speech/synthesize",
         json={"text": "Hello there.", "character": "venus"},
