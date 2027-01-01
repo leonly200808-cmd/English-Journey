@@ -108,6 +108,7 @@ app.include_router(auth_router)
 
 class TaskSubmission(BaseModel):
     answer: str = Field(min_length=1, max_length=200)
+    submission_id: str | None = Field(default=None, min_length=8, max_length=80)
     speech_evidence_token: str | None = Field(default=None, min_length=20, max_length=100)
 
 
@@ -377,6 +378,7 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
             "user_id": user["id"], "scenario_id": scenario_id, "task_id": task_id,
             "answer": payload.answer, "correct": result["correct"],
             "skill": task_definition["skill"], "modality": modality,
+            "submission_id": payload.submission_id,
             "error_tags": result.get("error_tags", []),
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
