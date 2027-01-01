@@ -786,3 +786,67 @@ def test_super_admin_can_revoke_all_sessions_for_an_ordinary_user_only():
         )
         assert revoked.status_code == 200
         assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
+
+def test_super_admin_can_reset_ordinary_user_password_and_health_advertises_route():
+    username = "adminresetpw"
+    old_password = "OldResetPass123!"
+    new_password = "NewResetPass456!"
+    existing = storage.find_user(username)
+    if existing is None:
+        learner = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(old_password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        learner = storage.update_user(
+            existing["id"],
+            password_hash=hash_password(old_password),
+            role="learner",
+            is_active=True,
+        )
+
+    with TestClient(app) as client:
+        health = client.get("/api/health")
+        assert health.status_code == 200
+        assert "/api/admin/users/{user_id}/reset-password" in health.json()["required_routes"]
+
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+
+        learner_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": old_password},
+        )
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+
+        forbidden = client.post(
+            f"/api/admin/users/{learner['id']}/reset-password",
+            json={"new_password": new_password},
+            headers=learner_headers,
+        )
+        assert forbidden.status_code == 403
+
+        reset = client.post(
+            f"/api/admin/users/{learner['id']}/reset-password",
+            json={"new_password": new_password},
+            headers=owner_headers,
+        )
+        assert reset.status_code == 200
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
+
+        old_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": old_password},
+        )
+        assert old_login.status_code == 401
+        new_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": new_password},
+        )
+        assert new_login.status_code == 200
+
