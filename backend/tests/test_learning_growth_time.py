@@ -748,6 +748,10 @@ def test_initial_diagnostic_accepts_natural_equivalent_coffee_orders():
     }
     result = diagnostic.evaluate(answers)
     assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
+    assert result["assessed_skills"] == ["vocabulary", "grammar", "reading", "writing"]
+    assert result["pending_skills"] == ["listening", "speaking", "pronunciation"]
+    assert all(result["skill_breakdown"][skill]["total"] == 0 for skill in result["pending_skills"])
+    assert "不会用其他能力代替评分" not in result["note_zh"]  # Chinese copy is returned in the assessment description.
 
 
 
