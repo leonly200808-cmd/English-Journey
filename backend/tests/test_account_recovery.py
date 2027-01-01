@@ -146,3 +146,79 @@ def test_local_account_store_endpoint_is_loopback_only(tmp_path, monkeypatch):
         health = local_client.get("/api/health")
     assert health.status_code == 200
     assert "account_store_path" not in health.json()
+
+
+
+def test_login_accepts_case_and_whitespace_normalized_owner_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    storage.create_owner_once(hash_password("NormalizedOwnerPass123!"))
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/auth/login",
+            json={"username": "  lEoN  ", "password": "NormalizedOwnerPass123!"},
+        )
+    assert response.status_code == 200
+    assert response.json()["user"]["username"] == "Leon"
+
+
+def test_login_logs_rejection_reason_without_credentials(tmp_path, monkeypatch, caplog):
+    import logging
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    storage.create_owner_once(hash_password("CorrectOwnerPass123!"))
+    caplog.set_level(logging.INFO, logger="english_journey.auth")
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "WrongOwnerPass123!"},
+        )
+
+    assert response.status_code == 401
+    assert "auth_login_rejected" in caplog.text
+    assert "reason=password_mismatch" in caplog.text
+    assert "WrongOwnerPass123!" not in caplog.text
+    assert "Leon" not in caplog.text
+
+
+def test_malformed_password_hash_is_logged_as_a_distinct_failure(tmp_path, monkeypatch, caplog):
+    import logging
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    owner = storage.create_owner_once(hash_password("CorrectOwnerPass123!"))
+    storage.update_user(owner["id"], password_hash="not-a-supported-password-hash")
+    caplog.set_level(logging.INFO, logger="english_journey.auth")
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "CorrectOwnerPass123!"},
+        )
+
+    assert response.status_code == 401
+    assert "reason=password_hash_error" in caplog.text
+    assert "not-a-supported-password-hash" not in caplog.text
+
+
+def test_admin_account_creation_enforces_case_insensitive_uniqueness(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    storage.create_owner_once(hash_password("OwnerAdminPass123!"))
+    with TestClient(app) as client:
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "OwnerAdminPass123!"},
+        )
+        headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        first = client.post(
+            "/api/admin/users",
+            json={"username": "NewLearner", "password": "NewLearnerPass123!", "role": "learner"},
+            headers=headers,
+        )
+        duplicate = client.post(
+            "/api/admin/users",
+            json={"username": "newlearner", "password": "AnotherLearnerPass123!", "role": "learner"},
+            headers=headers,
+        )
+    assert first.status_code == 200
+    assert duplicate.status_code == 409
+    assert storage.find_user("NewLearner")["id"] == first.json()["id"]

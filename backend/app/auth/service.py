@@ -135,8 +135,7 @@ def bootstrap_owner(password: str) -> dict:
         user = repository.create_owner_once(hash_password(password))
         token = repository.create_session(user["id"])
         full_user = repository.get_user(user["id"])
-        public_user = {key: full_user[key] for key in ("id", "username", "role", "is_active")}
-        return {"access_token": token, "token_type": "bearer", "user": public_user}
+        return {"access_token": token, "token_type": "bearer", "user": full_user}
     except ValueError as exc:
         raise AccountConflict(str(exc)) from exc
     except Exception as exc:
@@ -201,35 +200,23 @@ def create_managed_user(username: str, password: str, role: str):
 
 
 def set_user_role(user_id: int, role: str):
-    try:
-        if role not in {"learner", "admin"}:
-            raise ValueError("只能设置为管理员或学习者，最高管理员身份不可转授")
-        target = repository.get_user(user_id)
-        if target is None:
-            return None
-        if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
-            raise ValueError("Leon 的最高管理员身份不可修改")
-        return repository.update_user(user_id, role=role)
-    except ValueError:
-        raise
-    except Exception as exc:
-        logger.error("auth_store_unavailable operation=set_user_role error_type=%s", type(exc).__name__)
-        raise AccountStoreUnavailable() from exc
+    if role not in {"learner", "admin"}:
+        raise ValueError("只能设置为管理员或学习者，最高管理员身份不可转授")
+    target = repository.get_user(user_id)
+    if target is None:
+        return None
+    if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
+        raise ValueError("Leon 的最高管理员身份不可修改")
+    return repository.update_user(user_id, role=role)
 
 
 def set_user_status(user_id: int, active: bool):
-    try:
-        target = repository.get_user(user_id)
-        if target is None:
-            return None
-        if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
-            raise ValueError("不能停用最高管理员")
-        result = repository.update_user(user_id, is_active=active)
-        if not active:
-            repository.revoke_user_sessions(user_id)
-        return result
-    except ValueError:
-        raise
-    except Exception as exc:
-        logger.error("auth_store_unavailable operation=set_user_status error_type=%s", type(exc).__name__)
-        raise AccountStoreUnavailable() from exc
+    target = repository.get_user(user_id)
+    if target is None:
+        return None
+    if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
+        raise ValueError("不能停用最高管理员")
+    result = repository.update_user(user_id, is_active=active)
+    if not active:
+        repository.revoke_user_sessions(user_id)
+    return result
