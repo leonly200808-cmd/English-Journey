@@ -39,7 +39,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("checking");
       setError("");
       try {
-        const health = await checkBackend();
+        await checkBackend();
         if (!token) {
           if (active) {
             setUser(null);

@@ -17,37 +17,6 @@ def _raise_service_error(exc: Exception):
     raise exc
 
 
-@router.get("/api/auth/setup-status")
-def setup_status():
-    try:
-        return {"setup_required": service.repository.find_user("Leon") is None}
-    except Exception as exc:
-        _raise_service_error(service.AccountStoreUnavailable() if not isinstance(exc, service.AccountStoreUnavailable) else exc)
-
-
-@router.post("/api/auth/bootstrap")
-def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
-    client_host = request.client.host if request.client else None
-    try:
-        host_header = urlsplit(f"//{request.headers.get('host', '')}").hostname
-        origin = request.headers.get("origin")
-        origin_parts = urlsplit(origin) if origin else None
-        origin_host = origin_parts.hostname if origin_parts else None
-        origin_scheme = origin_parts.scheme if origin_parts else None
-    except ValueError:
-        raise HTTPException(status_code=403, detail="首次初始化只能在运行服务的 Mac 本机浏览器完成。")
-    if not _is_loopback_host(client_host) or not _is_loopback_host(host_header) or not (_is_loopback_host(origin_host) and origin_scheme in {"http", "https"}):
-        raise HTTPException(status_code=403, detail="首次初始化只能在运行服务的 Mac 本机浏览器完成。")
-    if payload.password != payload.confirmation:
-        raise HTTPException(status_code=422, detail="两次输入的密码不一致")
-    try:
-        result = service.bootstrap_owner(payload.password)
-        result["user"] = UserOutput.model_validate(result["user"])
-        return result
-    except (service.AccountConflict, service.AccountStoreUnavailable) as exc:
-        _raise_service_error(exc)
-
-
 @router.post("/api/auth/register", response_model=UserOutput, status_code=201)
 def register(payload: RegisterInput):
     try:
