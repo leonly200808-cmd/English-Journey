@@ -522,7 +522,24 @@ def start_study_session(user_id: int, activity: str) -> dict[str, Any]:
     }
     with _LOCK:
         data = _read()
-        data.setdefault("study_sessions", []).append(entry)
+        sessions = data.setdefault("study_sessions", [])
+        # One active foreground session per learner prevents two open tabs from
+        # double-counting the same wall-clock time.
+        for previous_session in sessions:
+            if previous_session.get("user_id") != user_id or not previous_session.get("is_active") or previous_session.get("ended_at"):
+                continue
+            try:
+                previous_at = datetime.fromisoformat(previous_session["last_heartbeat_at"])
+                elapsed = max(0.0, (now - previous_at).total_seconds())
+                previous_session["duration_seconds"] = int(
+                    previous_session.get("duration_seconds", 0) + (min(elapsed, 45.0) if previous_session.get("is_active") else 0)
+                )
+            except (KeyError, TypeError, ValueError):
+                pass
+            previous_session["last_heartbeat_at"] = now.isoformat()
+            previous_session["is_active"] = False
+            previous_session["ended_at"] = now.isoformat()
+        sessions.append(entry)
         _write(data)
     return dict(entry)
 
