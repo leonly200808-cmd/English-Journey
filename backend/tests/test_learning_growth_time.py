@@ -52,6 +52,8 @@ def test_foreground_learning_session_and_growth_api_are_account_scoped(monkeypat
     assert len(body["daily"]) == 14
     assert body["daily_goal_minutes"] == 60
     assert body["last_30_days_minutes"] >= 0
+    assert body["previous_7_days_minutes"] >= 0
+    assert "study_time_trend_zh" in body
     assert "前台学习" in body["note_zh"]
 
     other = storage.save_user({
