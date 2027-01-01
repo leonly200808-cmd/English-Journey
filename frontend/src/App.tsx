@@ -214,8 +214,8 @@ function JourneyApp() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "暂时无法加载今日情境");
       const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
-      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
-        throw new Error(`前后端版本不匹配：当前后端返回版本标识为「${fingerprint || "未提供版本标识"}」，前端要求「english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound」。请更新并重启 English Journey 服务。`);
+      if (fingerprint !== "english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id") {
+        throw new Error(`前后端版本不匹配：当前后端返回版本标识为「${fingerprint || "未提供版本标识"}」，前端要求「english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id」。请更新并重启 English Journey 服务。`);
       }
       if (!isValidScenarioPayload(body)) {
         throw new Error("今日情境数据不完整：任务 ID、人物对话或中英文内容没有正确绑定，已阻止显示冲突课程。");
@@ -475,8 +475,8 @@ function JourneyApp() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "新的故事情境暂时无法加载");
       const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
-      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
-        throw new Error(`前后端版本不匹配：当前后端返回版本标识为「${fingerprint || "未提供版本标识"}」，前端要求「english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound」。请更新并重启 English Journey。`);
+      if (fingerprint !== "english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id") {
+        throw new Error(`前后端版本不匹配：当前后端返回版本标识为「${fingerprint || "未提供版本标识"}」，前端要求「english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id」。请更新并重启 English Journey。`);
       }
       if (!isValidScenarioPayload(body)) {
         throw new Error("新情境内容不完整：任务 ID、人物对话或中英文内容没有正确绑定，本次不会覆盖当前学习进度。");
@@ -837,8 +837,8 @@ function JourneyApp() {
       const apiFingerprint = response.headers.get("X-EJ-API-Fingerprint");
       const returnedScenarioId = response.headers.get("X-EJ-Scenario-ID");
       const acknowledgedScenarioId = response.headers.get("X-EJ-Requested-Scenario-ID");
-      if (apiFingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
-        throw new Error(`前后端版本不匹配：当前后端返回版本标识为「${apiFingerprint || "未提供版本标识"}」，前端要求「english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound」。请使用 English Journey 官方启动脚本更新服务。`);
+      if (apiFingerprint !== "english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id") {
+        throw new Error(`前后端版本不匹配：当前后端返回版本标识为「${apiFingerprint || "未提供版本标识"}」，前端要求「english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id」。请使用 English Journey 官方启动脚本更新服务。`);
       }
       if (acknowledgedScenarioId !== scenarioId || returnedScenarioId !== scenarioId || body.id !== scenarioId) {
         throw new Error(`场景链路校验失败：前端请求 ${scenarioId}，后端确认请求 ${acknowledgedScenarioId || "缺失"}，返回场景 ${returnedScenarioId || "缺失"}，数据内容 ${body.id || "未知"}。本次不会加载错误场景。`);
