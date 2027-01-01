@@ -842,6 +842,7 @@ WORDS = {
     "part": ("/pɑːrt/", "部分；角色", "名词", "part of 表示……的一部分。", "This is part of our project.", "这是我们项目的一部分。"),
     "parts": ("/pɑːrts/", "部分（复数）", "名词复数", "part 的复数形式。", "We will work on different parts.", "我们将负责不同的部分。"),
     "photography": ("/fəˈtɑːɡrəfi/", "摄影；摄影术", "名词", "photography club 表示摄影社团。", "I joined the photography club.", "我加入了摄影社团。"),
+    "presentation": ("/ˌprezənˈteɪʃən/", "展示；报告；演讲", "名词", "make a presentation 表示进行展示或报告；give a presentation 表示作演讲。", "Our group presentation is due on Friday.", "我们小组的展示需要在星期五前完成。"),
     "prepare": ("/prɪˈper/", "准备", "动词", "prepare for 表示为……做准备。", "We need to prepare for the project.", "我们需要为项目做准备。"),
     "project": ("/ˈprɑːdʒekt/", "项目；课题", "名词", "course project 表示课程项目。", "We are working on a project.", "我们正在做一个项目。"),
     "recommend": ("/ˌrekəˈmend/", "推荐；建议", "动词", "recommend a book 表示推荐一本书。", "Can you recommend a book?", "你能推荐一本书吗？"),
