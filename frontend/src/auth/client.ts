@@ -47,18 +47,21 @@ export async function checkBackend(): Promise<void> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 5000);
   let response: Response;
+  let health: Record<string, unknown>;
   try {
     response = await fetch("/api/health", { signal: controller.signal, cache: "no-store" });
+    // Keep the same deadline active while reading the response body, not just
+    // until headers arrive. A stalled body must not leave the UI checking forever.
+    health = await response.json() as Record<string, unknown>;
   } catch (cause) {
     if (cause instanceof Error && cause.name === "AbortError") {
       throw new AuthApiError("连接后端超时（5 秒）。请检查本机服务是否启动；账号数据没有被修改。", 408);
     }
-    throw new AuthApiError("无法连接 English Journey 后端。请确认桌面启动器已启动服务；账号数据没有被修改。", 0);
+    throw new AuthApiError("无法连接或读取 English Journey 后端。请确认桌面启动器已启动服务；账号数据没有被修改。", 0);
   } finally {
     window.clearTimeout(timeout);
   }
 
-  const health = await readJson(response);
   if (!response.ok) {
     throw new AuthApiError(typeof health.detail === "string" ? health.detail : "后端健康检查失败。", response.status);
   }
