@@ -107,7 +107,7 @@ test("all four home learning scenes open the selected lesson and accept an answe
   for (const scene of sceneCases) {
     await page.getByRole("button", { name: scene.label }).click();
     await expect(page.locator(".lesson-heading strong")).toHaveText(scene.title);
-    await expect(page.getByRole("heading", { name: "Choose a natural reply." })).toBeVisible();
+    await expect(page.locator(".task-card h2")).toContainText("Choose a natural reply.");
     await page.getByRole("button", { name: "Yes, that would be lovely." }).click();
     await page.getByRole("button", { name: "确认答案" }).click();
     await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
@@ -123,7 +123,9 @@ test("all four home learning scenes open the selected lesson and accept an answe
 test("tapping an English word shows its Chinese meaning inside the viewport", async ({ page }) => {
   await openAppWithCompletedDiagnostic(page);
   await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
+  const lookupResponse = page.waitForResponse(response => response.url().includes("/api/learning/words/lookup") && response.request().method() === "POST");
   await page.locator(".dialogue-scene .word-inline").first().click();
+  await lookupResponse;
   const card = page.getByRole("dialog", { name: "would 单词释义" });
   await expect(card).toBeVisible();
   await expect(card.getByText("会；愿意")).toBeVisible();
@@ -134,4 +136,23 @@ test("tapping an English word shows its Chinese meaning inside the viewport", as
   expect(viewport).not.toBeNull();
   expect(bounds!.y).toBeGreaterThanOrEqual(0);
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport!.height);
+});
+
+
+test("word definition remains fully visible on a phone-sized viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openAppWithCompletedDiagnostic(page);
+  await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
+  const lookupResponse = page.waitForResponse(response => response.url().includes("/api/learning/words/lookup") && response.request().method() === "POST");
+  await page.locator(".dialogue-scene .word-inline").first().click();
+  await lookupResponse;
+  const card = page.getByRole("dialog");
+  await expect(card).toBeVisible();
+  await expect(card.getByText("会；愿意")).toBeVisible();
+  const bounds = await card.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(844);
 });
