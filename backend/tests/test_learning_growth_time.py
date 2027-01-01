@@ -756,6 +756,42 @@ def test_initial_diagnostic_accepts_natural_equivalent_coffee_orders():
 
 
 
+
+def test_diagnostic_api_persists_seven_skill_coverage_into_adaptive_plan(monkeypatch, tmp_path):
+    client, headers, learner = _client(monkeypatch, tmp_path, "diagnostic-seven-skills")
+    assessment = client.get("/api/learning/diagnostic", headers=headers)
+    assert assessment.status_code == 200
+    assert {item["skill"] for item in assessment.json()["questions"]} == {
+        "vocabulary", "grammar", "reading", "writing",
+    }
+
+    answers = {
+        "vocab-01": "a",
+        "grammar-01": "b",
+        "meaning-01": "a",
+        "grammar-02": "b",
+        "vocab-02": "b",
+        "reading-02": "a",
+        "grammar-03": "b",
+        "meaning-02": "a",
+        "writing-01": "Can I have a hot coffee, please?",
+    }
+    submitted = client.post("/api/learning/diagnostic/submit", json=answers, headers=headers)
+    assert submitted.status_code == 200
+    result = submitted.json()
+    assert result["pending_skills"] == ["listening", "speaking", "pronunciation"]
+    saved = storage.latest_diagnostic_result(learner["id"])
+    assert saved["pending_skills"] == result["pending_skills"]
+
+    plan = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
+    assert plan.status_code == 200
+    mastery = {item["skill"]: item for item in plan.json()["skill_mastery"]}
+    assert set(mastery) == {
+        "vocabulary", "grammar", "listening", "speaking", "reading", "writing", "pronunciation",
+    }
+    assert mastery["pronunciation"]["level"] == "待语音评估"
+    assert "等待这项能力的独立证据" in mastery["speaking"]["status"]
+
 def test_pronunciation_growth_uses_only_reliable_numeric_scores(monkeypatch, tmp_path):
     from datetime import datetime, timedelta, timezone
 
