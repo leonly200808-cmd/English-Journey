@@ -1,8 +1,9 @@
 import Diagnostic from "./Diagnostic";
+import AuthProvider, { useAuth } from "./auth/AuthProvider";
+import AuthScreen from "./auth/AuthScreen";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 type Tab = "home" | "learn" | "growth" | "practice" | "me" | "diagnostic";
-type User = { id: number; username: string; role: string; is_active: boolean };
 type StoryProtagonist = "leon" | "emma";
 type StoryGender = "male" | "female";
 type Option = { id: string; text: string };
@@ -20,31 +21,16 @@ type FocusedPractice = { skill: string; skill_zh: string; level: string; item: {
 type FocusedResult = { correct: boolean; feedback_zh: string; correct_answer: string; mastery: SkillProgress; next_step_zh: string };
 
 export default function App() {
-  const [token, setToken] = useState(() => localStorage.getItem("ej_token") || "");
-  const [user, setUser] = useState<User | null>(null);
-  const [loginName, setLoginName] = useState("Leon");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [registerName, setRegisterName] = useState("");
-  const [registerPassword, setRegisterPassword] = useState("");
-  const [registerConfirmation, setRegisterConfirmation] = useState("");
+  return <AuthProvider><JourneyApp /></AuthProvider>;
+}
+
+function JourneyApp() {
+  const { token, user, status, error: authError, logout, changePassword, retry } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
-  const [authNotice, setAuthNotice] = useState("");
-  const [setupPassword, setSetupPassword] = useState("");
-  const [setupConfirmation, setSetupConfirmation] = useState("");
-  const [setupRequired, setSetupRequired] = useState(false);
-  const [setupChecking, setSetupChecking] = useState(true);
-  const [backendReady, setBackendReady] = useState(false);
-  const [backendRetry, setBackendRetry] = useState(0);
-  const [authError, setAuthError] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(Boolean(token));
-  const [sessionError, setSessionError] = useState("");
-  const [sessionRetry, setSessionRetry] = useState(0);
   const [tab, setTab] = useState<Tab>("home");
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -109,78 +95,8 @@ export default function App() {
   }
 
   useEffect(() => {
-    let active = true;
-    setSetupChecking(true);
-    setBackendReady(false);
-    fetch("/api/health")
-      .then(async response => {
-        const health = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(health.detail || "English Journey 后端健康检查失败，暂时不能安全地进行账号操作。");
-        }
-        if (health.api_fingerprint !== "english-journey-api-0.3.1-auth-recovery-v2") {
-          throw new Error("检测到旧版或不匹配的后端服务。为保护账号，请先关闭旧服务，再用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。");
-        }
-        return health;
-      })
-      .then(() => token ? { setup_required: false } : fetch("/api/auth/setup-status").then(async response => {
-        if (!response.ok) throw new Error("无法检查首次初始化状态");
-        return response.json();
-      }))
-      .then(value => {
-        if (!active) return;
-        setSetupRequired(Boolean(value.setup_required));
-        setBackendReady(true);
-        setAuthError("");
-        setSessionError("");
-      })
-      .catch(error => {
-        if (!active) return;
-        const rawMessage = error instanceof Error ? error.message : "";
-        const message = rawMessage.includes("检测到") || rawMessage.includes("账号数据") || rawMessage.includes("健康检查")
-          ? rawMessage
-          : "无法连接 English Journey 后端。请先确认 Mac 上的服务已启动；本次没有发送登录或注册请求。";
-        setBackendReady(false);
-        if (token) {
-          setSessionError(message);
-          setCheckingSession(false);
-        } else {
-          setAuthError(message);
-        }
-      })
-      .finally(() => { if (active) setSetupChecking(false); });
-    return () => { active = false; };
-  }, [token, backendRetry]);
-
-  useEffect(() => {
-    if (!token) { setUser(null); setSessionError(""); setCheckingSession(false); return; }
-    if (!backendReady) return;
-    let active = true;
-    setCheckingSession(true);
-    setSessionError("");
-    fetch("/api/auth/me", { headers: { Authorization: "Bearer " + token } })
-      .then(async response => {
-        const body = await response.json().catch(() => ({}));
-        if (response.status === 401) throw new Error("SESSION_INVALID");
-        if (!response.ok) throw new Error("SESSION_SERVICE_UNAVAILABLE");
-        return body as User;
-      })
-      .then(account => { if (active) { setUser(account); setSessionError(""); } })
-      .catch(error => {
-        if (!active) return;
-        setUser(null);
-        if (error instanceof Error && error.message === "SESSION_INVALID") {
-          localStorage.removeItem("ej_token");
-          setToken("");
-          clearLearnerState();
-          setSessionError("");
-        } else {
-          setSessionError("暂时无法验证登录状态。你的登录信息已保留，请确认 Mac 上的 English Journey 服务已启动后重试。");
-        }
-      })
-      .finally(() => { if (active) setCheckingSession(false); });
-    return () => { active = false; };
-  }, [token, sessionRetry, backendReady]);
+    if (!user) clearLearnerState();
+  }, [user]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -367,24 +283,6 @@ export default function App() {
     }
   }
 
-  async function handleBootstrap(event: FormEvent) {
-    event.preventDefault(); setAuthLoading(true); setAuthError("");
-    try {
-      const response = await fetch("/api/auth/bootstrap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: setupPassword, confirmation: setupConfirmation })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "首次初始化失败");
-      localStorage.setItem("ej_token", body.access_token);
-      setToken(body.access_token); setUser(body.user);
-      setSetupPassword(""); setSetupConfirmation(""); setSetupRequired(false);
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "初始化失败，请重试");
-    } finally { setAuthLoading(false); }
-  }
-
   async function handleChangePassword(event: FormEvent) {
     event.preventDefault();
     setPasswordError("");
@@ -398,24 +296,11 @@ export default function App() {
     }
     setPasswordLoading(true);
     try {
-      const response = await fetch("/api/auth/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "密码修改失败，请稍后重试。");
-      const username = user?.username || "Leon";
-      localStorage.removeItem("ej_token");
-      setLoginName(username);
-      setLoginPassword("");
-      setToken("");
-      setUser(null);
+      await changePassword(currentPassword, newPassword);
       clearLearnerState();
       setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
-      setAuthNotice("密码修改成功，请使用新密码重新登录。");
     } catch (error) {
       setPasswordError(error instanceof Error ? error.message : "密码修改失败，请稍后重试。");
     } finally {
@@ -423,55 +308,9 @@ export default function App() {
     }
   }
 
-  async function handleRegister(event: FormEvent) {
-    event.preventDefault();
-    setAuthError("");
-    setAuthNotice("");
-    if (registerPassword !== registerConfirmation) { setAuthError("两次输入的密码不一致。"); return; }
-    if (registerPassword.length < 10) { setAuthError("密码至少需要 10 位。"); return; }
-    setAuthLoading(true);
-    try {
-      const response = await fetch("/api/auth/register", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: registerName.trim(), password: registerPassword })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "注册失败，请稍后重试。");
-      setLoginName(registerName.trim());
-      setLoginPassword("");
-      setRegisterName(""); setRegisterPassword(""); setRegisterConfirmation("");
-      setAuthMode("login");
-      setAuthNotice("注册成功！请使用刚创建的账号登录。");
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "注册失败，请稍后重试。");
-    } finally { setAuthLoading(false); }
-  }
-
-  async function handleLogin(event: FormEvent) {
-    event.preventDefault(); setAuthLoading(true); setAuthError("");
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: loginName.trim(), password: loginPassword })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "用户名或密码不正确");
-      localStorage.setItem("ej_token", body.access_token);
-      setToken(body.access_token); setUser(body.user); setLoginPassword("");
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "登录失败，请稍后重试");
-    } finally { setAuthLoading(false); }
-  }
-
   async function handleLogout() {
-    try { await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }); } catch { /* clear local session even when offline */ }
-    localStorage.removeItem("ej_token");
-    setToken("");
-    setUser(null);
+    await logout();
     clearLearnerState();
-    setAuthMode("login");
-    setAuthError("");
-    setAuthNotice("");
   }
 
   const task = scenario?.tasks[taskIndex];
@@ -564,13 +403,9 @@ export default function App() {
     }
   }
 
-  if (checkingSession || setupChecking) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在恢复登录状态…</p></section></main>;
-  if (!user && sessionError) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{sessionError}</p><button className="primary-button" onClick={() => { setCheckingSession(true); setSessionError(""); setBackendReady(false); setBackendRetry(value => value + 1); setSessionRetry(value => value + 1); }}>重新检查服务状态</button><p className="muted-note">不会删除已保存的登录信息，也不需要重新输入密码。</p></section></main>;
-  if (!user) return <main className="auth-screen"><section className="auth-card">
-    <div className="brand-mark">EJ</div><p className="eyebrow">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
-    {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading || !backendReady}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : authMode === "login" ? <><form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>还没有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthNotice(""); }}>注册新账号</button></p></> : <><h2 className="setup-title">创建学习账号</h2><p className="auth-subtitle">注册后即可开始你的 English Journey。新账号默认是普通学习者。</p><form onSubmit={handleRegister}><label>用户名<input value={registerName} onChange={event => setRegisterName(event.target.value)} autoComplete="username" autoCapitalize="none" minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" required /></label><p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p><label>设置密码<input type="password" value={registerPassword} onChange={event => setRegisterPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><label>再次输入密码<input type="password" value={registerConfirmation} onChange={event => setRegisterConfirmation(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在创建账号…" : "注册 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>已经有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>返回登录</button></p></>}
-    {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}{authError && <p className="auth-error" role="alert">{authError}</p>}
-  </section></main>;
+  if (status === "checking") return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在检查账号与登录状态…</p></section></main>;
+  if (status === "unavailable") return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{authError || "暂时无法连接服务。"}</p><button className="primary-button" onClick={retry}>重新检查服务状态</button><p className="muted-note">已保存的登录信息和学习记录均会保留；不会要求你重置密码。</p></section></main>;
+  if (!user) return <AuthScreen />;
 
   return <div className="journey-app">
     <header className="topbar">

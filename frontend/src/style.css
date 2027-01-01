@@ -138,3 +138,14 @@ button:disabled{cursor:not-allowed}
 .opening-placeholder-content .primary-button{min-width:210px;background:#bd9858;color:#fff}
 @media(max-width:620px){.opening-placeholder-image{object-position:center}.opening-placeholder-content{padding-left:22px;padding-right:22px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.opening-placeholder-content *{transition:none!important}}
+
+
+/* Isolated authentication screen controls. */
+.auth-field-row{display:flex;align-items:center;gap:8px}
+.auth-field-row input{min-width:0;flex:1}
+.auth-field-row button{flex:none;border:0;background:#f5f1e8;color:#8d7045;border-radius:9px;padding:9px 11px;font-size:11px;cursor:pointer}
+.auth-card .auth-form-note{font-size:12px;line-height:1.7;color:#7f8c91;margin:12px 0 0}
+.auth-card .auth-form-switch{text-align:center;margin-top:18px;font-size:12px;color:#87919a}
+.auth-card .auth-form-switch button{border:0;background:none;color:#9a7949;font-size:12px;cursor:pointer;padding:0}
+.auth-card .auth-form-error{padding:10px 12px;border-radius:10px;background:#fbf1ee;color:#9c4f43;font-size:12px;line-height:1.6}
+.auth-card .auth-form-success{padding:10px 12px;border-radius:10px;background:#eef6ef;color:#4f7658;font-size:12px;line-height:1.6}

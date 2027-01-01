@@ -15,7 +15,8 @@ from app.security import hash_password
 
 
 def setup_module():
-    storage.provision_owner(hash_password("TestPass123!"))
+    if storage.find_user("Leon") is None:
+        storage.create_owner_once(hash_password("TestPass123!"))
 
 
 def test_login_accepts_valid_credentials_and_returns_owner_role():
@@ -249,95 +250,14 @@ def test_written_response_is_checked_without_exposing_answer_key():
     assert wrong["correct"] is False
 
 
-def test_first_run_owner_setup_is_local_only_and_one_time(tmp_path, monkeypatch):
-    from starlette.requests import Request
-    from fastapi import HTTPException
-    from app.main import BootstrapOwnerInput, bootstrap_owner, setup_status
 
-    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "first-run.json")
-    assert setup_status()["setup_required"] is True
-    local_request = Request({
-        "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
-        "headers": [(b"host", b"localhost:5173"), (b"origin", b"http://localhost:5173")], "query_string": b"", "scheme": "http",
-        "server": ("127.0.0.1", 8000), "client": ("127.0.0.1", 50000),
-    })
-    result = bootstrap_owner(
-        BootstrapOwnerInput(password="1234567890", confirmation="1234567890"),
-        local_request,
-    )
-    assert result["user"].username == "Leon"
-    assert result["user"].role == "super_admin"
-    assert storage.find_user("Leon") is not None
-    assert setup_status()["setup_required"] is False
-    with pytest.raises(HTTPException) as error:
-        bootstrap_owner(
-            BootstrapOwnerInput(password="AnotherPass123", confirmation="AnotherPass123"),
-            local_request,
-        )
-    assert error.value.status_code == 409
-
-
-
-def test_first_run_owner_setup_is_registered_as_http_route(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "http-bootstrap.json")
-    route = next(
-        route for route in app.routes
-        if getattr(route, "path", None) == "/api/auth/bootstrap"
-        and "POST" in getattr(route, "methods", set())
-    )
-    assert route.endpoint.__name__ == "bootstrap_owner"
-
-    with TestClient(app, client=("127.0.0.1", 50000)) as client:
-        response = client.post(
+def test_legacy_first_run_setup_routes_are_not_registered():
+    with TestClient(app) as client:
+        assert client.get("/api/auth/setup-status").status_code == 404
+        assert client.post(
             "/api/auth/bootstrap",
-            headers={"Host": "localhost:8000", "Origin": "http://localhost:8000"},
-            json={"password": "1234567890", "confirmation": "1234567890"},
-        )
-        assert response.status_code == 200
-        assert response.json()["user"]["username"] == "Leon"
-        assert response.json()["user"]["role"] == "super_admin"
-        assert client.get(
-            "/api/auth/me",
-            headers={"Authorization": "Bearer " + response.json()["access_token"]},
-        ).status_code == 200
-
-def test_first_run_owner_setup_requires_a_local_browser_origin(tmp_path, monkeypatch):
-    from starlette.requests import Request
-    from fastapi import HTTPException
-    from app.main import BootstrapOwnerInput, bootstrap_owner
-
-    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "origin.json")
-    payload = BootstrapOwnerInput(password="1234567890", confirmation="1234567890")
-    for headers in (
-        [(b"host", b"localhost:5173")],
-        [(b"host", b"localhost:5173"), (b"origin", b"https://attacker.example")],
-    ):
-        request = Request({
-            "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
-            "headers": headers, "query_string": b"", "scheme": "http",
-            "server": ("127.0.0.1", 8000), "client": ("127.0.0.1", 50000),
-        })
-        with pytest.raises(HTTPException) as error:
-            bootstrap_owner(payload, request)
-        assert error.value.status_code == 403
-
-
-def test_first_run_owner_setup_accepts_ipv6_loopback(tmp_path, monkeypatch):
-    from starlette.requests import Request
-    from app.main import BootstrapOwnerInput, bootstrap_owner
-
-    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "ipv6.json")
-    request = Request({
-        "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
-        "headers": [(b"host", b"[::1]:5173"), (b"origin", b"http://[::1]:5173")],
-        "query_string": b"", "scheme": "http",
-        "server": ("::1", 8000), "client": ("::1", 50000),
-    })
-    result = bootstrap_owner(
-        BootstrapOwnerInput(password="1234567890", confirmation="1234567890"),
-        request,
-    )
-    assert result["user"].username == "Leon"
+            json={"password": "NeverCreateThis123!", "confirmation": "NeverCreateThis123!"},
+        ).status_code == 404
 
 
 def test_change_password_revokes_all_existing_sessions():
@@ -373,25 +293,6 @@ def test_change_password_rejects_wrong_current_password_without_revoking_session
         )
         assert changed.status_code == 400
         assert client.get("/api/auth/me", headers=headers).status_code == 200
-
-
-def test_first_run_owner_setup_rejects_network_clients(tmp_path, monkeypatch):
-    from starlette.requests import Request
-    from fastapi import HTTPException
-    from app.main import BootstrapOwnerInput, bootstrap_owner
-
-    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "remote.json")
-    remote_request = Request({
-        "type": "http", "method": "POST", "path": "/api/auth/bootstrap",
-        "headers": [(b"host", b"192.168.1.9:5173"), (b"origin", b"http://192.168.1.20:5173")], "query_string": b"", "scheme": "http",
-        "server": ("192.168.1.9", 8000), "client": ("192.168.1.20", 50000),
-    })
-    with pytest.raises(HTTPException) as error:
-        bootstrap_owner(
-            BootstrapOwnerInput(password="1234567890", confirmation="1234567890"),
-            remote_request,
-        )
-    assert error.value.status_code == 403
 
 
 def test_diagnostic_includes_private_scored_writing_task():
@@ -716,24 +617,24 @@ def test_bearer_scheme_is_case_insensitive_with_a_valid_session():
 
 
 def test_login_throttles_repeated_failures_and_resets_after_success():
-    from app import main as main_module
+    from app.auth import service as auth_service
 
-    with main_module._LOGIN_FAILURES_LOCK:
-        main_module._LOGIN_FAILURES.clear()
+    with auth_service._LOGIN_FAILURES_LOCK:
+        auth_service._LOGIN_FAILURES.clear()
 
     client_key = "testclient"
     with TestClient(app) as client:
-        main_module._record_login_failure(client_key)
-        main_module._record_login_failure(client_key)
+        auth_service._record_login_failure(client_key)
+        auth_service._record_login_failure(client_key)
         success = client.post("/api/auth/login", json={
             "username": "Leon",
             "password": "TestPass123!",
         })
         assert success.status_code == 200
-        assert not main_module._login_is_limited(client_key)
-        main_module._clear_login_failures(client_key)
+        assert not auth_service._login_is_limited(client_key)
+        auth_service._clear_login_failures(client_key)
 
-        for _ in range(main_module._LOGIN_MAX_FAILURES):
+        for _ in range(auth_service._LOGIN_MAX_FAILURES):
             failed = client.post("/api/auth/login", json={
                 "username": "Leon",
                 "password": "DefinitelyWrong123!",
@@ -746,8 +647,8 @@ def test_login_throttles_repeated_failures_and_resets_after_success():
         })
         assert limited.status_code == 429
 
-    with main_module._LOGIN_FAILURES_LOCK:
-        main_module._LOGIN_FAILURES.clear()
+    with auth_service._LOGIN_FAILURES_LOCK:
+        auth_service._LOGIN_FAILURES.clear()
 
 
 
@@ -807,3 +708,34 @@ def test_female_identity_maps_to_emma_and_preferences_cannot_override_identity()
         )
         assert rejected.status_code == 422
         assert client.get("/api/profile/identity", headers=headers).json()["protagonist"] == "emma"
+
+
+
+def test_authentication_preserves_all_existing_account_and_learning_data():
+    """Login/logout may change sessions, but must not rewrite learner-owned data."""
+    before = storage._read()
+    before_without_sessions = {key: value for key, value in before.items() if key != "sessions"}
+
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+
+        after_login = storage._read()
+        assert {key: value for key, value in after_login.items() if key != "sessions"} == before_without_sessions
+        owner_before = next(item for item in before["users"] if item["username"].casefold() == "leon")
+        owner_after = next(item for item in after_login["users"] if item["username"].casefold() == "leon")
+        assert owner_after["id"] == owner_before["id"]
+        assert owner_after["password_hash"] == owner_before["password_hash"]
+
+        logout = client.post(
+            "/api/auth/logout",
+            headers={"Authorization": "Bearer " + token},
+        )
+        assert logout.status_code == 200
+
+    after_logout = storage._read()
+    assert {key: value for key, value in after_logout.items() if key != "sessions"} == before_without_sessions

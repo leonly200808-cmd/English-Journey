@@ -22,3 +22,15 @@ def test_health_reports_unreadable_account_store_as_unavailable(monkeypatch):
         response = client.get("/api/health")
     assert response.status_code == 503
     assert "账号数据文件暂时无法读取" in response.json()["detail"]
+
+
+
+def test_health_exposes_new_auth_core_fingerprint():
+    with TestClient(app) as client:
+        response = client.get("/api/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["api_version"] == "0.4.0"
+    assert body["api_fingerprint"] == "english-journey-api-0.4.0-auth-core-v1"
+    assert "/api/auth/login" in body["required_routes"]
+    assert "/api/auth/me" in body["required_routes"]

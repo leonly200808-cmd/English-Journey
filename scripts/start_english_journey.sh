@@ -41,9 +41,57 @@ if [ -z "$EXPECTED_STORE_FINGERPRINT" ]; then
   exit 1
 fi
 
+STORE_PATH="$(cd "$BACKEND" && PYTHONPATH="$BACKEND" "$PYTHON" -c 'from app import storage; print(storage.store_path())' 2>/dev/null)" || {
+  echo "无法读取当前账号文件路径；为保护现有数据，本次停止。"
+  exit 1
+}
+if [ -z "$STORE_PATH" ]; then
+  echo "无法读取当前账号文件路径；为保护现有数据，本次停止。"
+  exit 1
+fi
+
+# Back up existing account and learning records before starting the rebuilt backend.
+# The file contains password hashes and session hashes, so keep it private to this Mac.
+if [ -f "$STORE_PATH" ]; then
+  if ! "$PYTHON" -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); assert isinstance(d,dict) and isinstance(d.get("users"),list) and isinstance(d.get("sessions"),list)' "$STORE_PATH" >/dev/null 2>&1; then
+    echo "现有账号文件无法通过 JSON/结构检查；未启动新版服务，也未修改原文件。"
+    exit 1
+  fi
+  BACKUP_DIR="$HOME/Library/Application Support/EnglishJourney/backups"
+  mkdir -p "$BACKUP_DIR" || {
+    echo "无法创建本机账号备份目录；为保护数据，本次停止。"
+    exit 1
+  }
+  chmod 700 "$HOME/Library/Application Support/EnglishJourney" "$BACKUP_DIR" 2>/dev/null || true
+  STORE_HASH="$(shasum -a 256 "$STORE_PATH" | awk '{print $1}')" || exit 1
+  BACKUP_FILE="$BACKUP_DIR/users-$(date +%Y%m%d-%H%M%S)-$STORE_HASH.json"
+  if [ ! -f "$BACKUP_FILE" ]; then
+    BACKUP_TMP="$BACKUP_FILE.tmp"
+    cp -p "$STORE_PATH" "$BACKUP_TMP" || {
+      rm -f "$BACKUP_TMP"
+      echo "账号文件备份失败；新版服务未启动。"
+      exit 1
+    }
+    chmod 600 "$BACKUP_TMP" 2>/dev/null || true
+    if ! cmp -s "$STORE_PATH" "$BACKUP_TMP"; then
+      rm -f "$BACKUP_TMP"
+      echo "账号文件备份校验失败；新版服务未启动。"
+      exit 1
+    fi
+    mv "$BACKUP_TMP" "$BACKUP_FILE" || {
+      rm -f "$BACKUP_TMP"
+      echo "无法保存账号备份；新版服务未启动。"
+      exit 1
+    }
+  fi
+  echo "已验证本机账号备份：$BACKUP_FILE"
+else
+  echo "当前账号文件尚不存在；本次不会创建或初始化账号。"
+fi
+
 health_matches() {
   curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
-    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.3.1-auth-recovery-v2" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
+    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.0-auth-core-v1" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
 if ! health_matches; then
