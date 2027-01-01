@@ -19,7 +19,6 @@ jobs:
           bash -n ../scripts/start_english_journey.sh
           bash -n ../scripts/setup_local_speech.sh
           bash -n ../scripts/setup_local_pronunciation.sh
-          bash -n ../scripts/setup_local_speech.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
