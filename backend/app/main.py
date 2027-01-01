@@ -109,9 +109,7 @@ app.include_router(auth_router)
 
 class TaskSubmission(BaseModel):
     answer: str = Field(min_length=1, max_length=200)
-    # Only an actual recording/transcription may contribute speaking evidence.
-    # Manual text entry on a spoken prompt is retained as written modality instead.
-    modality: Literal["spoken", "written"] = "written"
+    speech_evidence_token: str | None = Field(default=None, min_length=20, max_length=100)
 
 
 class VocabularyLookupInput(BaseModel):
@@ -177,7 +175,13 @@ def synthesize_character_speech(payload: CharacterSpeechInput, user=Depends(curr
 @app.post("/api/learning/speech/transcribe")
 def transcribe_speech(audio: UploadFile = File(...), user=Depends(current_user)):
     try:
-        return speech_service.transcribe_upload(audio)
+        result = speech_service.transcribe_upload(audio)
+        transcript = str(result.get("transcript") or "").strip()
+        if not transcript:
+            raise HTTPException(status_code=422, detail="没有识别到可提交的英语表达")
+        return {**result, "speech_evidence_token": storage.issue_speech_evidence_token(user["id"], transcript)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     finally:
         audio.file.close()
 
@@ -364,28 +368,29 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         task_definition = learning.build_transfer_task(scenario_id, task_id.removeprefix("transfer-"))
     if task_definition is None:
         raise HTTPException(status_code=404, detail="任务不存在")
-    modality = (
-        payload.modality if task_definition["kind"] == "spoken_response"
-        else "written" if task_definition["kind"] == "short_text"
-        else "recognition"
+    is_recorded_speech = task_definition["kind"] == "spoken_response" and bool(payload.speech_evidence_token)
+    modality = "spoken" if is_recorded_speech else (
+        "written" if task_definition["kind"] in {"spoken_response", "short_text"} else "recognition"
     )
     record = None
     if result["correct"] is not None:
-        record = storage.append_learning_evidence({
-            "user_id": user["id"],
-            "scenario_id": scenario_id,
-            "task_id": task_id,
-            "answer": payload.answer,
-            "correct": result["correct"],
-            "skill": task_definition["skill"],
-            "modality": modality,
+        evidence = {
+            "user_id": user["id"], "scenario_id": scenario_id, "task_id": task_id,
+            "answer": payload.answer, "correct": result["correct"],
+            "skill": task_definition["skill"], "modality": modality,
             "error_tags": result.get("error_tags", []),
             "created_at": datetime.now(timezone.utc).isoformat(),
-        })
+        }
+        if is_recorded_speech:
+            evidence["speech_evidence_token"] = payload.speech_evidence_token
+        try:
+            record = storage.append_learning_evidence(evidence)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
     identity = storage.get_user_identity(user["id"])
     if identity and identity["protagonist"] == "emma":
         result["feedback_zh"] = learning.swap_character_names(result["feedback_zh"])
-    return {**result, **({"evidence_id": record["id"]} if record else {})}
+    return {**result, **({"evidence_id": record["id"]} if record else {}), **({"duplicate_submission": True} if record and record.get("_duplicate_submission") else {})}
 
 
 @app.get("/api/learning/overview")
