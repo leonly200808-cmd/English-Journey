@@ -18,7 +18,7 @@ type Submission = { correct: boolean; correct_option_id: string; feedback_zh: st
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
-type WordCard = { word: string; phonetic: string; meaning: string; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
+type WordCard = { word: string; phonetic: string; meaning: string; speaker?: "emma" | "leon"; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[] };
 type SkillProgress = { skill: string; label_zh: string; estimated_level: string; accuracy: number | null; evidence_count: number; practice_attempts: number; status_zh: string; measurement_note_zh?: string };
 type FocusedPractice = { skill: string; skill_zh: string; level: string; item: { id: string; kind: string; prompt: string; options?: string[]; audio_text?: string }; mastery: SkillProgress };
@@ -441,15 +441,12 @@ function JourneyApp() {
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
 
-  async function openWord(word: string, context: string, contextTranslationZh = "") {
+  async function openWord(word: string, context: string, contextTranslationZh = "", speaker?: "emma" | "leon") {
     const normalized = word.toLowerCase();
-    setLookup({ word: normalized, phonetic: "", meaning: "正在查询中文释义…", context_translation_zh: contextTranslationZh, lookup_count: 0 });
+    setLookup({ word: normalized, phonetic: "", meaning: "正在查询中文释义…", context_translation_zh: contextTranslationZh, lookup_count: 0, speaker });
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(normalized);
-      utterance.lang = "en-US";
-      utterance.rate = 0.78;
-      window.speechSynthesis.speak(utterance);
+      speakEnglish(normalized, speaker);
     }
     try {
       const response = await fetch("/api/learning/words/lookup", {
@@ -459,21 +456,21 @@ function JourneyApp() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "暂时无法查询这个单词");
-      setLookup({ ...(body as WordCard), context_translation_zh: contextTranslationZh });
+      setLookup({ ...(body as WordCard), context_translation_zh: contextTranslationZh, speaker });
       const reviewResponse = await fetch("/api/learning/review", { headers: { Authorization: "Bearer " + token } });
       if (reviewResponse.ok) {
         const review = await reviewResponse.json();
         setReviewWords(review.items ?? []);
       }
     } catch (error) {
-      setLookup({ word: normalized, phonetic: "", meaning: error instanceof Error ? error.message : "查询失败", context_translation_zh: contextTranslationZh, lookup_count: 0 });
+      setLookup({ word: normalized, phonetic: "", meaning: error instanceof Error ? error.message : "查询失败", context_translation_zh: contextTranslationZh, lookup_count: 0, speaker });
     }
   }
 
-  function renderWordText(text: string, context: string, contextTranslationZh = "") {
+  function renderWordText(text: string, context: string, contextTranslationZh = "", speaker?: "emma" | "leon") {
     return text.split(/([\p{L}]+(?:['’][\p{L}]+)?)/gu).map((part, index) =>
       /^[\p{L}]/u.test(part)
-        ? <button type="button" className="word-inline" key={index} onClick={() => openWord(part, context, contextTranslationZh)}>{part}</button>
+        ? <button type="button" className="word-inline" key={index} onClick={() => openWord(part, context, contextTranslationZh, speaker)}>{part}</button>
         : part
     );
   }
@@ -713,11 +710,11 @@ function JourneyApp() {
       </section>}
       <section className="dialogue-scene"><div className="scene-topline"><span>{scenario?.location_zh || ("CAMBRIDGE · " + (scenario?.title ?? "情境对话"))}</span><span>第 {taskIndex + 1} 段互动</span></div>
         {currentDialogue.map((line, index) => line.speaker === (storyProtagonist ?? "leon") ? (
-          <div className="dialogue-row learner-row" key={index}><div className="bubble-wrap"><span className="speaker">我</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听一听</button></div></div><img src={(storyProtagonist ?? "leon") === "emma" ? "/assets/emma-avatar.jpg" : "/assets/leon-avatar.jpg"} alt="我" /></div>
+          <div className="dialogue-row learner-row" key={index}><div className="bubble-wrap"><span className="speaker">我</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh, storyProtagonist === "emma" ? "emma" : "leon")}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听一听</button></div></div><img src={(storyProtagonist ?? "leon") === "emma" ? "/assets/emma-avatar.jpg" : "/assets/leon-avatar.jpg"} alt="我" /></div>
         ) : line.speaker === "emma" ? (
-          <div className="dialogue-row npc-row" key={index}><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "emma")}>▶ 听 Emma 说</button></div></div></div>
+          <div className="dialogue-row npc-row" key={index}><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh, "emma")}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "emma")}>▶ 听 Emma 说</button></div></div></div>
         ) : line.speaker === "leon" ? (
-          <div className="dialogue-row npc-row" key={index}><img src="/assets/leon-avatar.jpg" alt="Leon" /><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "leon")}>▶ 听 Leon 说</button></div></div></div>
+          <div className="dialogue-row npc-row" key={index}><img src="/assets/leon-avatar.jpg" alt="Leon" /><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh, "leon")}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "leon")}>▶ 听 Leon 说</button></div></div></div>
         ) : (
           <div className="dialogue-row npc-row" key={index}><div className="npc-avatar" aria-hidden="true">{(line.speaker_name || "访").slice(0, 1)}</div><div className="bubble-wrap"><span className="speaker">{line.speaker_name || "校园人物"}{line.speaker_role_zh ? " · " + line.speaker_role_zh : ""}</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听一听</button></div></div></div>
         ))}
@@ -732,7 +729,7 @@ function JourneyApp() {
         </> : <p className="task-chinese">{lessonError || "正在加载学习内容…"}</p>}
         {lessonError && <p className="auth-error" role="alert">{lessonError}</p>}
       </section>
-      {lookup && createPortal(<div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" role="dialog" aria-modal="true" aria-label={`${lookup.word} 单词释义`} onClick={event => event.stopPropagation()}><h2>{lookup.word}</h2><div className="lookup-pronunciation"><p className="phonetic">{lookup.phonetic || "发音信息暂未收录"}</p><button type="button" className="lookup-speak-button" onClick={() => speakEnglish(lookup.word)} aria-label={`播放 ${lookup.word} 的发音`}>▶ 听发音</button></div><section className="lookup-definition"><strong>中文释义</strong><p className="lookup-meaning" aria-live="polite">{lookup.meaning}</p></section>{lookup.part_of_speech && <p className="lookup-pos">词性：{lookup.part_of_speech}</p>}{lookup.part_of_speech === "暂未收录" ? <><section className="lookup-usage"><strong>原句参考译文</strong><p>{lookup.context_translation_zh || "这句话暂时没有中文参考译文。"}</p></section><p className="lookup-note">这个单词尚未收录经过核对的离线释义。我们不会猜测词义；本句参考译文可帮助你先理解上下文。</p></> : <><section className="lookup-usage"><strong>怎么用</strong><p>{lookup.usage || "结合当前句子理解这个词的意思和用法。"}</p></section>{lookup.example && <section className="lookup-example"><strong>例句</strong><p>{lookup.example}</p><p className="lookup-example-zh">{lookup.example_zh}</p></section>}{lookup.context_translation_zh && <section className="lookup-context-translation"><strong>本句中文</strong><p>{lookup.context_translation_zh}</p></section>}</>}</section></div>, document.body)}
+      {lookup && createPortal(<div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" role="dialog" aria-modal="true" aria-label={`${lookup.word} 单词释义`} onClick={event => event.stopPropagation()}><h2>{lookup.word}</h2><div className="lookup-pronunciation"><p className="phonetic">{lookup.phonetic || "发音信息暂未收录"}</p><button type="button" className="lookup-speak-button" onClick={() => speakEnglish(lookup.word, lookup.speaker)} aria-label={`播放 ${lookup.word} 的发音`}>▶ 听发音</button></div><section className="lookup-definition"><strong>中文释义</strong><p className="lookup-meaning" aria-live="polite">{lookup.meaning}</p></section>{lookup.part_of_speech && <p className="lookup-pos">词性：{lookup.part_of_speech}</p>}{lookup.part_of_speech === "暂未收录" ? <><section className="lookup-usage"><strong>原句参考译文</strong><p>{lookup.context_translation_zh || "这句话暂时没有中文参考译文。"}</p></section><p className="lookup-note">这个单词尚未收录经过核对的离线释义。我们不会猜测词义；本句参考译文可帮助你先理解上下文。</p></> : <><section className="lookup-usage"><strong>怎么用</strong><p>{lookup.usage || "结合当前句子理解这个词的意思和用法。"}</p></section>{lookup.example && <section className="lookup-example"><strong>例句</strong><p>{lookup.example}</p><p className="lookup-example-zh">{lookup.example_zh}</p></section>}{lookup.context_translation_zh && <section className="lookup-context-translation"><strong>本句中文</strong><p>{lookup.context_translation_zh}</p></section>}</>}</section></div>, document.body)}
     </main>}
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
