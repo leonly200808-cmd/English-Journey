@@ -4,10 +4,12 @@ Model files are installed separately under backend/.local/tts and never committe
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import threading
 import wave
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,8 @@ VOICE_PROFILES: dict[str, dict[str, Any]] = {
 }
 _LOCK = threading.RLock()
 _ENGINE: Any = None
+_AUDIO_CACHE: OrderedDict[str, bytes] = OrderedDict()
+_MAX_AUDIO_CACHE_ITEMS = 128
 
 
 def _model_paths() -> tuple[Path, Path]:
@@ -35,7 +39,7 @@ def engine_status() -> dict[str, Any]:
     try:
         import kokoro_onnx  # noqa: F401
         package_ready = True
-    except ImportError:
+    except Exception:
         package_ready = False
     ready = package_ready and model.is_file() and voices.is_file()
     return {
@@ -59,34 +63,45 @@ def _get_engine() -> Any:
                 raise RuntimeError("本机 Kokoro 模型文件尚未安装")
             try:
                 from kokoro_onnx import Kokoro
-            except ImportError as exc:
-                raise RuntimeError("本机 Kokoro 运行组件尚未安装") from exc
+            except Exception as exc:
+                raise RuntimeError("本机 Kokoro 运行组件无法加载") from exc
             _ENGINE = Kokoro(str(model), str(voices))
         return _ENGINE
 
 
-def synthesize_wav(text: str, character: str, pace: float = 1.0) -> bytes:
+def synthesize_wav(text: str, character: str) -> bytes:
     cleaned = " ".join(text.split())
     if not cleaned or len(cleaned) > 400:
         raise ValueError("朗读文本不能为空，且不能超过 400 个字符")
     if character not in VOICE_PROFILES:
         raise ValueError("没有找到对应的人物声音")
-    profile = VOICE_PROFILES[character]
+    cache_key = hashlib.sha256((character + "\\0" + cleaned).encode("utf-8")).hexdigest()
     with _LOCK:
-        engine = _get_engine()
-        samples, sample_rate = engine.create(
-            cleaned,
-            voice=profile["voice"],
-            speed=max(0.75, min(1.20, profile["speed"] * max(0.80, min(1.15, float(pace))))),
-            lang=profile["lang"],
-        )
-    # Write mono PCM16 WAV without an extra audio dependency.
-    import numpy as np
-    pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype(np.int16)
-    output = io.BytesIO()
-    with wave.open(output, "wb") as wav:
-        wav.setnchannels(1)
-        wav.setsampwidth(2)
-        wav.setframerate(int(sample_rate))
-        wav.writeframes(pcm.tobytes())
-    return output.getvalue()
+        cached = _AUDIO_CACHE.get(cache_key)
+        if cached is not None:
+            _AUDIO_CACHE.move_to_end(cache_key)
+            return cached
+        profile = VOICE_PROFILES[character]
+        try:
+            engine = _get_engine()
+            samples, sample_rate = engine.create(
+                cleaned,
+                voice=profile["voice"],
+                speed=profile["speed"],
+                lang=profile["lang"],
+            )
+            import numpy as np
+            pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype(np.int16)
+            output = io.BytesIO()
+            with wave.open(output, "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(int(sample_rate))
+                wav.writeframes(pcm.tobytes())
+            result = output.getvalue()
+        except Exception as exc:
+            raise RuntimeError("本机人物语音暂时无法生成，请检查 Kokoro 模型安装。") from exc
+        _AUDIO_CACHE[cache_key] = result
+        if len(_AUDIO_CACHE) > _MAX_AUDIO_CACHE_ITEMS:
+            _AUDIO_CACHE.popitem(last=False)
+        return result
