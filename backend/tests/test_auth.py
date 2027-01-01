@@ -173,7 +173,7 @@ def test_learning_overview_counts_unique_tasks_not_retries():
         before = client.get("/api/learning/overview", headers=headers).json()
         endpoint = "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-05-grammar/submit"
         for index, answer in enumerate(("a", "b")):
-            assert client.post(endpoint, json={"answer": answer, "submission_id": f"auth-retry-{index:02d}"}, headers=headers).status_code == 200
+            assert client.post(endpoint, json={"answer": answer, "submission_id": f"auth-retry-submission-{index:02d}"}, headers=headers).status_code == 200
         overview = client.get("/api/learning/overview", headers=headers).json()
         assert overview["completed_tasks"] - before["completed_tasks"] == 1
         assert overview["total_attempts"] - before["total_attempts"] == 2
