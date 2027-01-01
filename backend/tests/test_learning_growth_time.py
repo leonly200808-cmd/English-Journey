@@ -658,6 +658,28 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     assert len(storage.list_learning_evidence(learner["id"])) == 2
 
 
+def test_written_scene_submission_id_prevents_duplicate_evidence_and_rejects_reuse(monkeypatch, tmp_path):
+    client, headers, learner = _client(monkeypatch, tmp_path, "idempotent-scene")
+    endpoint = "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit"
+    submission_id = "lesson-submit-0001"
+    first_answer = "Where can I find the history books?"
+    payload = {"answer": first_answer, "submission_id": submission_id}
+    first = client.post(endpoint, json=payload, headers=headers)
+    assert first.status_code == 200
+    replay = client.post(endpoint, json=payload, headers=headers)
+    assert replay.status_code == 200
+    assert replay.json()["duplicate_submission"] is True
+    assert replay.json()["evidence_id"] == first.json()["evidence_id"]
+    assert len(storage.list_learning_evidence(learner["id"])) == 1
+
+    reused = client.post(endpoint, json={
+        "answer": "Could you tell me where the history section is?",
+        "submission_id": submission_id,
+    }, headers=headers)
+    assert reused.status_code == 422
+    assert len(storage.list_learning_evidence(learner["id"])) == 1
+
+
 def test_focused_speaking_text_fallback_is_not_counted_as_speaking_evidence(monkeypatch, tmp_path):
     client, headers, learner = _client(monkeypatch, tmp_path, "focused-spoken-modality")
     response = client.post(
