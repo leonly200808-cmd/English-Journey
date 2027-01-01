@@ -83,7 +83,7 @@ def test_learning_scenario_hides_answer_key_and_records_owner_evidence():
         expected = find_scenario("cambridge-cafe-01")["tasks"][0]["accepted_answers"][0]
         submitted = client.post(
             "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
-            json={"answer": expected}, headers=headers,
+            json={"answer": expected, "submission_id": "auth-learning-scene-0001"}, headers=headers,
         )
         assert submitted.status_code == 200
         assert submitted.json()["correct"] is True
@@ -172,8 +172,8 @@ def test_learning_overview_counts_unique_tasks_not_retries():
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         before = client.get("/api/learning/overview", headers=headers).json()
         endpoint = "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-05-grammar/submit"
-        for answer in ("a", "b"):
-            assert client.post(endpoint, json={"answer": answer}, headers=headers).status_code == 200
+        for index, answer in enumerate(("a", "b")):
+            assert client.post(endpoint, json={"answer": answer, "submission_id": f"auth-retry-{index:02d}"}, headers=headers).status_code == 200
         overview = client.get("/api/learning/overview", headers=headers).json()
         assert overview["completed_tasks"] - before["completed_tasks"] == 1
         assert overview["total_attempts"] - before["total_attempts"] == 2
@@ -219,7 +219,7 @@ def test_daily_scenarios_rotate_without_repeating_completed_scenes(monkeypatch, 
                 answer = source["accepted_answers"][0] if source["kind"] in {"short_text", "spoken_response"} else source["answer"]
                 response = client.post(
                     f"/api/learning/scenarios/{public_scenario['id']}/tasks/{task['id']}/submit",
-                    json={"answer": answer},
+                    json={"answer": answer, "submission_id": f"auth-scene-{public_scenario['id']}-{task['id']}"},
                     headers=headers,
                 )
                 assert response.status_code == 200
@@ -425,7 +425,7 @@ def test_learning_records_are_isolated_between_authenticated_users():
         # User A creates learning evidence and a vocabulary review record.
         submitted = client.post(
             "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
-            json={"answer": "a"},
+            json={"answer": "a", "submission_id": "auth-owner-learning-0001"},
             headers=owner_headers,
         )
         assert submitted.status_code == 200
@@ -1056,7 +1056,7 @@ def test_all_four_home_scene_entries_load_and_accept_a_valid_first_task():
             expected = (task.get("accepted_answers") or [task.get("answer")])[0]
             submitted = client.post(
                 f"/api/learning/scenarios/{scene_id}/tasks/{task['id']}/submit",
-                json={"answer": expected},
+                json={"answer": expected, "submission_id": f"auth-scene-{scene_id}-first-task"},
                 headers=headers,
             )
             assert submitted.status_code == 200
