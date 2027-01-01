@@ -592,7 +592,7 @@ function JourneyApp() {
       <div className="my-page-heading"><div><p className="eyebrow">MY ENGLISH JOURNEY</p><h1>我的旅程</h1><p>管理个人资料、学习习惯与账号设置。</p></div><span className="my-page-seal">EJ</span></div>
       <section className="my-profile-hero my-profile-hero-combined">
         <div className="my-profile-identity">
-          <div className="my-profile-avatar">{avatarGender && <img src={avatarGender === "male" ? "/assets/leon-avatar.jpg" : "/assets/emma-avatar.jpg"} alt={avatarGender === "male" ? "Leon" : "Emma"} />}</div>
+          <div className="my-profile-avatar">{avatarGender && <img src={avatarGender === "male" ? "/assets/leon-nav-avatar-front.jpg" : "/assets/emma-nav-avatar-front.jpg"} alt={avatarGender === "male" ? "Leon" : "Emma"} />}</div>
           <div className="my-profile-copy"><span className="my-profile-kicker">YOUR CAMPUS ID</span><h2>{user.username}</h2><p>{user.role === "super_admin" ? "超级管理员" : user.role === "admin" ? "管理员" : "学习者"} · {storyProtagonist ? (storyProtagonist === "leon" ? "Leon 故事线" : "Emma 故事线") : "尚未确认故事身份"}</p></div>
           {storyProtagonist ? <span className="my-profile-status">身份已确认</span> : <button type="button" className="my-profile-status my-identity-setup-button" onClick={() => { setIdentityPromptDismissed(false); setProtagonistChoice(null); setProtagonistConfirm(false); setProtagonistError(""); }}>确认故事身份</button>}
         </div>
