@@ -381,7 +381,12 @@ function JourneyApp() {
         response = await fetch(`/api/admin/users/${userId}`, { method: "DELETE", headers: { Authorization: "Bearer " + token } });
       }
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "管理员操作失败");
+      if (!response.ok) {
+        if (action === "reset-password" && response.status === 404) {
+          throw new Error("当前运行的后端没有加载密码重置接口。请完全退出 English Journey，再启动最新版；本次密码没有修改。");
+        }
+        throw new Error(body.detail || "管理员操作失败");
+      }
       if (action === "delete") { setAdminUsers(items => items.filter(item => item.id !== userId)); setSelectedAdminUserId(null); }
       if (action === "reset-password") setAdminResetPassword("");
       setAdminActionMessage(action === "reset-password" ? "密码已重置，旧登录会话已全部失效。" : action === "revoke-sessions" ? "该账号的所有登录会话已撤销。" : action === "delete" ? "账号及关联学习数据已删除。" : "账号性别已更新。");
