@@ -13,6 +13,38 @@ SKILL_NAMES = {
 }
 
 
+def choose_scenario(
+    scenarios: list[dict[str, Any]],
+    plan: dict[str, Any],
+    evidence: list[dict[str, Any]],
+) -> str | None:
+    """Choose an unfinished scene that practises current priorities without repeating blindly."""
+    if not scenarios:
+        return None
+    focus = str(plan.get("focus_skill") or "")
+    priority = {
+        str(item.get("skill")): index
+        for index, item in enumerate(plan.get("priority_skills", []))
+        if item.get("skill") in SKILL_NAMES
+    }
+    usage: dict[str, int] = {}
+    last_seen: dict[str, int] = {}
+    for index, item in enumerate(evidence):
+        scene_id = str(item.get("scenario_id") or "")
+        usage[scene_id] = usage.get(scene_id, 0) + 1
+        last_seen[scene_id] = index
+
+    def rank(scene: dict[str, Any]) -> tuple[int, int, int, str]:
+        scene_id = str(scene.get("id") or "")
+        skills = set(scene.get("skills") or [])
+        focus_match = 1 if focus and focus in skills else 0
+        priority_score = sum(max(0, 4 - priority[skill]) for skill in skills if skill in priority)
+        # Prefer less-used scenes; when equally used, prefer the one not seen recently.
+        return (-focus_match, -priority_score, usage.get(scene_id, 0), -last_seen.get(scene_id, -1), scene_id)
+
+    return str(sorted(scenarios, key=rank)[0]["id"])
+
+
 def _age_weight(item: dict[str, Any], now: datetime) -> float:
     """Recent evidence matters more, but older evidence fades gradually rather than vanishing."""
     raw = item.get("created_at")
