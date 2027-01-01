@@ -261,6 +261,7 @@ def test_written_response_is_checked_without_exposing_answer_key():
     assert result["correct"] is True
     wrong = evaluate("cambridge-library-01", "library-05-writing", "I want borrow book")
     assert wrong["correct"] is False
+    assert wrong["error_tags"] == ["writing-want-to-infinitive"]
 
 
 
