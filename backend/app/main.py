@@ -62,7 +62,7 @@ def health():
             "/api/auth/register",
             "/api/auth/login", "/api/auth/me", "/api/auth/logout",
             "/api/auth/change-password", "/api/admin/users",
-            "/api/admin/users/{user_id}/reset-password",
+            "/api/admin/users/{user_id}/gender",\n            "/api/admin/users/{user_id}/reset-password",
             "/api/admin/users/{user_id}/revoke-sessions", "/_local/account-store",
         ],
         "persistence": "json-file-development-store",
