@@ -50,3 +50,20 @@ def test_spoken_response_rejects_unmatched_transcription_without_exposing_answer
     result = evaluate("cambridge-library-01", "library-01-find", "I want a cup of coffee")
     assert result["correct"] is False
     assert "暂不评价完整语义或发音准确度" in result["feedback_zh"]
+
+
+def test_each_core_campus_scenario_has_at_least_one_open_spoken_response():
+    from app.learning import SCENARIOS
+
+    core_ids = {
+        "cambridge-library-01",
+        "cambridge-cafe-01",
+        "cambridge-classroom-01",
+        "cambridge-campus-01",
+    }
+    scenarios = [item for item in SCENARIOS if item["id"] in core_ids]
+    assert {item["id"] for item in scenarios} == core_ids
+    for scenario in scenarios:
+        spoken = [task for task in scenario["tasks"] if task["kind"] == "spoken_response"]
+        assert spoken, scenario["id"]
+        assert all(task["skill"] == "speaking" and task.get("accepted_answers") for task in spoken)
