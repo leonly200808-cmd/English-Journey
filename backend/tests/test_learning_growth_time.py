@@ -7,6 +7,23 @@ from app.main import app
 from app.security import hash_password
 
 
+def _recorded_speech_token(monkeypatch, client, headers, scenario_id, task_id, transcript):
+    from app import speech_service
+
+    monkeypatch.setattr(
+        speech_service, "transcribe_upload",
+        lambda *args, **kwargs: {"transcript": transcript, "engine": "test-local"},
+    )
+    response = client.post(
+        "/api/learning/speech/transcribe",
+        files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+        data={"scenario_id": scenario_id, "task_id": task_id},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["speech_evidence_token"]
+
+
 def _client(monkeypatch, tmp_path, username="timelearner"):
     monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / f"{username}.json")
     storage._write(storage._empty())
@@ -398,9 +415,16 @@ def test_verified_scenario_submission_updates_the_adaptive_plan(monkeypatch, tmp
         "skill_breakdown": {},
     })
 
+    token = _recorded_speech_token(
+        monkeypatch, client, headers, "cambridge-library-01", "library-01-find",
+        "Where can I find the history books?",
+    )
     submitted = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-        json={"answer": "Where can I find the history books?", "modality": "spoken"},
+        json={
+            "answer": "Where can I find the history books?",
+            "speech_evidence_token": token,
+        },
         headers=headers,
     )
     assert submitted.status_code == 200
@@ -541,12 +565,14 @@ def test_core_learning_loop_connects_focused_practice_to_new_scene_and_back_to_p
         if first_task["kind"] in {"spoken_response", "short_text"}
         else first_task["answer"]
     )
+    migrated_payload = {"answer": answer}
+    if first_task["kind"] == "spoken_response":
+        migrated_payload["speech_evidence_token"] = _recorded_speech_token(
+            monkeypatch, client, headers, next_scene["id"], first_task["id"], answer,
+        )
     migrated = client.post(
         f"/api/learning/scenarios/{next_scene['id']}/tasks/{first_task['id']}/submit",
-        json={
-            "answer": answer,
-            **({"modality": "spoken"} if first_task["kind"] == "spoken_response" else {}),
-        },
+        json=migrated_payload,
         headers=headers,
     )
     assert migrated.status_code == 200, migrated.text
