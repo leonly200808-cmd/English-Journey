@@ -450,8 +450,10 @@ def test_error_insights_only_promote_repeated_verified_evidence():
     }
     reliable_pronunciation = {
         "correct": True,
+        "skill": "pronunciation",
         "pronunciation": {
             "reliable": True,
+            "score": 82,
             "issues": [{"word": "think", "expected_phone": "θ", "tip_zh": "注意舌尖轻触齿间。"}],
         },
         "created_at": "2027-01-01T11:00:00+00:00",
