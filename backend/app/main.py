@@ -57,7 +57,7 @@ def health():
         "status": "ok",
         "app": "English Journey",
         "api_version": app.version,
-        "api_fingerprint": "english-journey-api-0.4.1-admin-reset-v2",
+        "api_fingerprint": "english-journey-api-0.4.2-scene-routing-v1",
         "required_routes": [
             "/api/auth/register",
             "/api/auth/login", "/api/auth/me", "/api/auth/logout",
