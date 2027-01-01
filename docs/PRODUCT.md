@@ -46,7 +46,8 @@ English Journey is a free, open-source, mobile-first English-learning applicatio
 
 ## Learning evidence and progress
 - Record task attempts, answers, corrections, response patterns, and voluntary word lookups.
-- A word lookup retains the word, surrounding context, and lookup frequency, and can add the word to a review queue.
+- A word lookup retains the word, surrounding context, and lookup frequency, and returns it to the not-yet-mastered review queue.
+- Vocabulary review uses account-scoped spaced repetition: an unsuccessful recall schedules a short retry; successful recall progressively extends the interval; repeated voluntary lookups reset the schedule.
 - Progress emphasizes learning history, trends, goals, and demonstrated ability.
 
 ## Beginner support
