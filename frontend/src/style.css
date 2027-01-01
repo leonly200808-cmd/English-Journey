@@ -476,3 +476,10 @@ button:disabled{cursor:not-allowed}
  .lookup-card{width:100%;max-height:calc(100vh - 40px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:18px 16px 16px;border-radius:20px;}
  .lookup-definition .lookup-meaning{font-size:17px!important;}
 }
+
+
+/* Approved front-facing companion portraits beside each story dialogue bubble. */
+.dialogue-portrait{display:block;width:clamp(76px,11vw,112px);height:clamp(112px,16vw,158px);flex:0 0 auto;object-fit:contain;object-position:center bottom;border:0;border-radius:0;background:transparent;box-shadow:none;align-self:flex-end;}
+.npc-row .bubble-wrap{max-width:min(74%,620px);}
+.learner-row .bubble-wrap{max-width:min(74%,620px);}
+@media(max-width:600px){.dialogue-row{gap:7px;}.dialogue-portrait{width:clamp(58px,19vw,78px);height:clamp(92px,29vw,116px);}.npc-row .bubble-wrap,.learner-row .bubble-wrap{max-width:calc(100% - 66px);}.dialogue-scene{overflow:hidden;}}
