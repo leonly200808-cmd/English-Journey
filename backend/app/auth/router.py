@@ -106,3 +106,50 @@ def set_user_status(user_id: int, active: bool, _admin=Depends(require_super_adm
     if result is None:
         raise HTTPException(status_code=404, detail="账号不存在")
     return result
+
+
+class AdminPasswordResetInput(BaseModel):
+    new_password: str = Field(min_length=10, max_length=128)
+
+
+class AdminGenderInput(BaseModel):
+    gender: str = Field(pattern="^(male|female|unset)$")
+
+
+@router.patch("/api/admin/users/{user_id}/gender", response_model=UserOutput)
+def admin_set_user_gender(user_id: int, payload: AdminGenderInput, _admin=Depends(require_super_admin)):
+    try:
+        result = service.admin_set_user_gender(user_id, payload.gender)
+    except service.AccountStoreUnavailable as exc:
+        _raise_service_error(exc)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if result is None:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    return result
+
+
+@router.post("/api/admin/users/{user_id}/reset-password")
+def admin_reset_user_password(user_id: int, payload: AdminPasswordResetInput, _admin=Depends(require_super_admin)):
+    try:
+        result = service.admin_reset_password(user_id, payload.new_password)
+    except service.AccountStoreUnavailable as exc:
+        _raise_service_error(exc)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not result:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    return {"ok": True, "message": "密码已重置，该账号的所有旧登录会话已失效。"}
+
+
+@router.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: int, _admin=Depends(require_super_admin)):
+    try:
+        result = service.admin_delete_user(user_id)
+    except service.AccountStoreUnavailable as exc:
+        _raise_service_error(exc)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not result:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    return {"ok": True, "message": "账号及其关联学习数据已删除。"}
