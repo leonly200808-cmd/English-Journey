@@ -67,7 +67,10 @@ def build_feedback(result: dict[str, Any]) -> dict[str, Any]:
     differences = result.get("differences") or {}
     raw_errors = differences.get("errors") or []
     issues: list[dict[str, Any]] = []
-    for error in raw_errors:
+    # OpenPronounce's word confidence is the estimated probability that human raters
+    # would reject the word, not ASR certainty. Surface the strongest candidates first.
+    ranked_errors = sorted(raw_errors, key=lambda error: float(error.get("confidence") or 0), reverse=True)
+    for error in ranked_errors:
         confidence = float(error.get("confidence") or 0)
         if confidence < MIN_WORD_CONFIDENCE:
             continue
