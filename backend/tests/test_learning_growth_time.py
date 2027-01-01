@@ -206,3 +206,16 @@ def test_adaptive_plan_does_not_assign_another_full_hour_after_goal_is_met():
     assert plan["daily_blocks"] == []
     assert plan["planned_minutes_today"] == 0
     assert "目标已完成" in plan["next_step_zh"]
+
+
+def test_remaining_goal_rounds_up_until_the_target_is_really_reached():
+    from app import learning_plan
+
+    plan = learning_plan.build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {}},
+        [],
+        goal_minutes=60,
+        study_minutes_today=59.5,
+    )
+    assert plan["remaining_minutes_today"] == 1
+    assert plan["planned_minutes_today"] == 1
