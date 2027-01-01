@@ -90,8 +90,8 @@ def login(payload: LoginInput, request: Request):
         raise HTTPException(status_code=429, detail="登录尝试次数过多，请 15 分钟后再试。")
     except service.InvalidCredentials:
         raise HTTPException(status_code=401, detail="用户名或密码不正确")
-    except service.AccountStoreUnavailable as exc:
-        _raise_service_error(exc)
+    except service.AccountStoreUnavailable:
+        raise HTTPException(status_code=503, detail="账号数据暂时无法读取或创建登录会话。没有重置密码，请检查服务日志后再试。")
 
 
 @router.get("/api/auth/me", response_model=UserOutput)
