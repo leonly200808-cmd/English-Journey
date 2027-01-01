@@ -739,3 +739,50 @@ def test_authentication_preserves_all_existing_account_and_learning_data():
 
     after_logout = storage._read()
     assert {key: value for key, value in after_logout.items() if key != "sessions"} == before_without_sessions
+
+
+
+def test_super_admin_can_revoke_all_sessions_for_an_ordinary_user_only():
+    username = "adminrevokesessions"
+    password = "AdminRevokeSessions123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        learner = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        learner = storage.update_user(
+            existing["id"],
+            password_hash=hash_password(password),
+            role="learner",
+            is_active=True,
+        )
+
+    with TestClient(app) as client:
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        learner_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 200
+
+        revoked = client.post(
+            f"/api/admin/users/{learner['id']}/revoke-sessions",
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
+
+        forbidden = client.post(
+            f"/api/admin/users/{learner['id']}/revoke-sessions",
+            headers=learner_headers,
+        )
+        assert forbidden.status_code == 403
