@@ -822,9 +822,10 @@ function JourneyApp() {
       startLesson();
       return;
     }
-    const skill = block.skills.includes(studyPlan?.focus_skill || "")
-      ? (studyPlan?.focus_skill || block.skills[0])
-      : block.skills[0];
+    // For a multi-skill block, choose the weakest skill inside that block,
+    // not an unrelated global focus or simply the first hard-coded skill.
+    const prioritizedSkill = studyPlan?.priority_skills.find(item => block.skills.includes(item.skill))?.skill;
+    const skill = prioritizedSkill || block.skills[0];
     if (!skill) return;
     void loadFocusedPractice(skill);
     setTab("practice");
