@@ -14,7 +14,7 @@ type Task = { id: string; kind: string; skill: string; prompt: string; instructi
 type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; location_zh?: string; episode_title?: string; story_goal_zh?: string; story_arc_zh?: string; scene_image?: string; dialogues: DialogueLine[][]; tasks: Task[] };
 type Submission = { correct: boolean | null; needs_review?: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
-type StudyPlan = { daily_goal_minutes: number; estimated_level: string; focus_skill_zh?: string; explanation_zh?: string; next_step_zh?: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
+type StudyPlan = { daily_goal_minutes: number; estimated_level: string; focus_skill_zh?: string; explanation_zh?: string; next_step_zh?: string; study_minutes_today?: number; review_due_count?: number; focus_skill?: string; focus_accuracy?: number | null; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
 type GrowthSummary = {
   daily_goal_minutes: number;
   today_minutes: number;
