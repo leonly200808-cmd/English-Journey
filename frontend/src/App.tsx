@@ -67,6 +67,7 @@ function JourneyApp() {
   const [lookup, setLookup] = useState<WordCard | null>(null);
   const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
   const [reviewActionWord, setReviewActionWord] = useState<string | null>(null);
+  const [revealedReviewWord, setRevealedReviewWord] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showChineseHelp, setShowChineseHelp] = useState(false);
   const [dialogueTranslations, setDialogueTranslations] = useState<Record<number, boolean>>({});
@@ -109,6 +110,7 @@ function JourneyApp() {
     setLookup(null);
     setReviewWords([]);
     setReviewActionWord(null);
+    setRevealedReviewWord(null);
     setGoalMinutes(60);
     setShowHint(false);
     setShowChineseHelp(false);
@@ -835,7 +837,7 @@ function JourneyApp() {
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
       {studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>初始综合参考 {studyPlan.estimated_level}</h2><p className="task-chinese">七项能力分别评估，强项不会掩盖薄弱项。选择一项能力，开始有针对性的强化。</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
       <section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>故事情境学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section>
-      {reviewWords.length > 0 && <section className="task-card"><span className="pill">间隔复习 · 到期词汇</span><h2>今天有 {reviewWords.length} 个词需要回顾</h2><p className="task-chinese">先回忆意思，再诚实选择记忆情况。答不出来不会惩罚，只会更早安排下一次复习。</p><div className="answer-list">{reviewWords.slice(0,12).map(item => <article className="setting-card" key={item.word}><div><strong>{item.word}</strong><span>{item.phonetic} · 查询 {item.lookup_count} 次</span><small>{item.meaning}</small><button type="button" className="text-button" onClick={() => openWord(item.word, item.contexts.join("；"))}>查看释义与例句</button></div><div className="review-actions"><button type="button" className="text-button" disabled={Boolean(reviewActionWord)} onClick={() => gradeReviewWord(item.word, "again")}>{reviewActionWord === item.word ? "保存中…" : "还不熟"}</button><button type="button" className="text-button" disabled={Boolean(reviewActionWord)} onClick={() => gradeReviewWord(item.word, "remember")}>记住了</button></div></article>)}</div></section>}
+      {reviewWords.length > 0 && <section className="task-card"><span className="pill">间隔复习 · 到期词汇</span><h2>今天有 {reviewWords.length} 个词需要回顾</h2><p className="task-chinese">先回忆意思，再诚实选择记忆情况。答不出来不会惩罚，只会更早安排下一次复习。</p><div className="answer-list">{reviewWords.slice(0,12).map(item => <article className="setting-card" key={item.word}><div><strong>{item.word}</strong><span>{item.phonetic} · 查询 {item.lookup_count} 次</span><button type="button" className="text-button" onClick={() => setRevealedReviewWord(current => current === item.word ? null : item.word)}>{revealedReviewWord === item.word ? "收起释义" : "回忆后查看释义"}</button>{revealedReviewWord === item.word && <><small>{item.meaning}</small>{item.contexts[0] && <small className="review-context">曾在此处遇到：{item.contexts[0]}</small>}</></>}</div><div className="review-actions"><button type="button" className="text-button" disabled={Boolean(reviewActionWord)} onClick={() => gradeReviewWord(item.word, "again")}>{reviewActionWord === item.word ? "保存中…" : "还不熟"}</button><button type="button" className="text-button" disabled={Boolean(reviewActionWord)} onClick={() => gradeReviewWord(item.word, "remember")}>记住了</button></div></article>)}</div></section>}
       <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></main>}
 
     {tab === "practice" && <main className="page simple-page"><p className="eyebrow">PRACTICE STUDIO</p><h1>把学到的，练成自己的。</h1>
