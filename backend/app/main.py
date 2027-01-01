@@ -126,7 +126,7 @@ class SkillPracticeSubmission(BaseModel):
 @app.post("/api/learning/words/lookup")
 def lookup_vocabulary(payload: VocabularyLookupInput, user=Depends(current_user)):
     try:
-        definition = vocabulary.lookup(payload.word)
+        definition = vocabulary.lookup(payload.word, payload.context)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     record = storage.append_vocabulary_lookup(user["id"], definition["word"], payload.context)
