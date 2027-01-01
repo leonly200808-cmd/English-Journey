@@ -70,6 +70,24 @@ def test_each_core_campus_scenario_has_at_least_one_open_spoken_response():
         assert all(task["skill"] == "speaking" and task.get("accepted_answers") for task in spoken)
 
 
+def test_existing_core_scenarios_have_sufficient_depth_and_realistic_duration_estimates():
+    from app.learning import find_scenario
+
+    for scenario_id in (
+        "cambridge-cafe-01",
+        "cambridge-library-01",
+        "cambridge-station-01",
+        "cambridge-classroom-01",
+        "cambridge-campus-01",
+    ):
+        scenario = find_scenario(scenario_id)
+        assert scenario is not None
+        assert len(scenario["tasks"]) >= 6
+        assert len({task["kind"] for task in scenario["tasks"]}) >= 3
+        assert len(scenario["dialogues"]) == len(scenario["tasks"])
+        assert scenario["estimated_minutes"] >= len(scenario["tasks"]) * 2
+
+
 def test_campus_story_includes_claras_research_and_aligned_follow_up_tasks():
     from app.learning import find_scenario
 
