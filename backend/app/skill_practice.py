@@ -157,6 +157,27 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
     }
 
 
+def get_item(skill: str, item_id: str) -> dict[str, Any]:
+    if skill not in BANK:
+        raise KeyError("不支持的专项能力")
+    item = get_item(skill, item_id)
+    return dict(item)
+
+
+def expected_speech_texts(skill: str, item_id: str) -> list[str]:
+    item = get_item(skill, item_id)
+    primary = item.get("audio_text") if item["kind"] == "repeat" else item.get("answer")
+    primary = str(primary or item.get("answer") or item.get("audio_text") or "")
+    candidates = [primary, *[str(value) for value in item.get("accepted", [])]]
+    return list(dict.fromkeys(value.strip() for value in candidates if value.strip()))
+
+
+def normalize_spoken_answer(value: str) -> str:
+    import re
+    value = value.casefold().replace("’", "'").replace("'", "")
+    value = re.sub(r"[^a-z0-9\s]", " ", value)
+    return " ".join(value.split())
+
 def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
     if skill not in BANK:
         raise KeyError("不支持的专项能力")
@@ -172,22 +193,15 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
         else:
             words = normalized.split()
             correct = len(words) >= int(item.get("min_words", 1)) and all(term in words for term in item.get("required_terms", []))
-    elif item["kind"] == "repeat":
-        # The client must explicitly submit the completed repeat action.
-        correct = normalized in {"completed", "done", "已跟读"}
-    elif item["kind"] == "speak_response":
-        import re
-        def spoken_normalize(value: str) -> str:
-            value = value.casefold().replace("’", "'").replace("'", "")
-            value = re.sub(r"[^a-z0-9\\s]", " ", value)
-            return " ".join(value.split())
-        accepted = [item["answer"], *item.get("accepted", [])]
-        correct = spoken_normalize(answer) in {spoken_normalize(value) for value in accepted}
+    elif item["kind"] in {"repeat", "speak_response"}:
+        primary = item.get("audio_text") if item["kind"] == "repeat" else item.get("answer")
+        accepted = [primary or item.get("answer", ""), *item.get("accepted", [])]
+        correct = normalize_spoken_answer(answer) in {normalize_spoken_answer(str(value)) for value in accepted if value}
     else:
         correct = normalized == item["answer"].casefold()
     return {
         "correct": correct,
         "feedback_zh": item["feedback_zh"] if correct else ("这次识别到的表达与目标意思不太一致。可以再想一想，换一种自然说法。" if item["kind"] == "speak_response" else "没关系，我们再试一次。先看清题目中的关键词，再慢慢完成。"),
-        "correct_answer": item.get("answer", item.get("accepted", [""])[0] if item["kind"] == "write_text" else ""),
+        "correct_answer": item.get("answer", item.get("audio_text", item.get("accepted", [""])[0] if item["kind"] == "write_text" else "")),
         "skill": skill,
     }
