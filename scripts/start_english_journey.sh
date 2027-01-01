@@ -225,6 +225,7 @@ if [ -f "$FRONTEND/.cert/localhost.pem" ]; then
 else
   open -a Safari "http://localhost:8000/"
   echo "English Journey 手机统一入口已就绪（HTTP 8000），后端仅监听本机 8001。"
+  [ -z "$LAN_IP" ] || echo "iPhone 同一 Wi-Fi 访问：http://$LAN_IP:8000/（HTTP 模式下麦克风录音不可用）"
 fi
 echo "后端日志：$LOG_DIR/backend.log"
 echo "前端日志：$LOG_DIR/frontend.log"
