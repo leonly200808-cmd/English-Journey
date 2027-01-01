@@ -787,3 +787,40 @@ def test_pronunciation_mastery_counts_only_reliable_scored_assessments():
     assert snapshot["practice_attempts"] == 1
     assert snapshot["accuracy"] == 82
     assert "已积累 1 次可靠发音分析" in snapshot["status_zh"]
+
+
+def test_focused_practice_submission_is_idempotent_and_rejects_reused_id_with_changed_answer():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+
+    username = "focusedidempotency20270102"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password("FocusedIdempotencyPass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+    submission_id = "focused-practice-idempotency-20270102"
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "FocusedIdempotencyPass123!",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        practice = client.get("/api/learning/practice/vocabulary", headers=headers)
+        item_id = practice.json()["item"]["id"]
+        payload = {"item_id": item_id, "answer": "coffee", "submission_id": submission_id}
+        first = client.post("/api/learning/practice/vocabulary/submit", json=payload, headers=headers)
+        repeated = client.post("/api/learning/practice/vocabulary/submit", json=payload, headers=headers)
+        assert first.status_code == 200
+        assert repeated.status_code == 200
+        assert first.json()["evidence_id"] == repeated.json()["evidence_id"]
+        assert repeated.json()["mastery"]["practice_attempts"] == 1
+
+        changed = {**payload, "answer": "window"}
+        rejected = client.post("/api/learning/practice/vocabulary/submit", json=changed, headers=headers)
+        assert rejected.status_code == 422
