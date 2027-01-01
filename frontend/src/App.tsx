@@ -244,7 +244,12 @@ function JourneyApp() {
     let lastActivityAt = Date.now();
     const headers = { "Content-Type": "application/json", Authorization: "Bearer " + token };
     const markActivity = () => { lastActivityAt = Date.now(); };
-    const isActivelyVisible = () => document.visibilityState === "visible" && Date.now() - lastActivityAt < 180000;
+    const isAudioPlaying = () =>
+      Boolean(speechAudioRef.current && !speechAudioRef.current.paused && !speechAudioRef.current.ended) ||
+      ("speechSynthesis" in window && window.speechSynthesis.speaking);
+    const isActivelyVisible = () =>
+      document.visibilityState === "visible" &&
+      (Date.now() - lastActivityAt < 180000 || isAudioPlaying());
     const heartbeat = (active: boolean) => {
       if (!sessionId || disposed) return;
       void fetch(`/api/learning/time/sessions/${sessionId}/heartbeat`, {
