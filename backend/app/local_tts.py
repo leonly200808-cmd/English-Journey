@@ -85,7 +85,8 @@ def synthesize_wav(text: str, character: str, speed_factor: float = 0.88) -> byt
         raise ValueError("朗读文本不能为空，且不能超过 400 个字符")
     if character not in VOICE_PROFILES:
         raise ValueError("没有找到对应的人物声音")
-    effective_factor = max(0.78, min(1.12, float(speed_factor)))\n    cache_key = hashlib.sha256((character + "\\0" + str(effective_factor) + "\\0" + cleaned).encode("utf-8")).hexdigest()
+    effective_factor = max(0.78, min(1.12, float(speed_factor)))
+    cache_key = hashlib.sha256((character + "\\0" + str(effective_factor) + "\\0" + cleaned).encode("utf-8")).hexdigest()
     with _LOCK:
         cached = _AUDIO_CACHE.get(cache_key)
         if cached is not None:
