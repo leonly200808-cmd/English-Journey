@@ -436,3 +436,14 @@ button:disabled{cursor:not-allowed}
 .learner-row .bubble-wrap{align-items:flex-end;}
 .learner-row .speaker{color:#738c80;}
 .learner-row .learner-bubble{background:#edf3ec;border:1px solid #d7e2d5;border-radius:18px 18px 5px 18px;}
+
+/* Fourth home tile is a deliberate, non-interactive coming-soon destination. */
+.home-scene-coming{cursor:default;background:linear-gradient(145deg,#f3f0e8,#e9eee9);border:1px dashed #c9c5b8;box-shadow:none;}
+.home-scene-coming:hover{transform:none;box-shadow:none;border-color:#c9c5b8;}
+.home-scene-coming-art{height:clamp(112px,13vw,166px);display:grid;place-items:center;background:radial-gradient(circle at 50% 48%,#fff8e7 0,#e9eee8 70%);}
+.home-scene-coming-art span{width:56px;height:56px;display:grid;place-items:center;border-radius:18px;background:#ffffffa8;color:#b18c54;font-size:30px;}
+.home-scene-coming-label{display:inline-block;margin-top:9px;color:#9b8057;font-size:10px;letter-spacing:.08em;}
+.lookup-pronunciation{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.lookup-speak-button{border:1px solid #e8dfcf;border-radius:999px;background:#faf7f0;color:#8b7048;padding:7px 12px;font-size:11px;cursor:pointer;}
+.lookup-speak-button:hover{background:#f3ead8;}
+@media(max-width:600px){.home-scene-coming-art{height:112px;}}
