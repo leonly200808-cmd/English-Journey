@@ -52,12 +52,22 @@ def test_foreground_learning_session_and_growth_api_are_account_scoped(monkeypat
     assert body["last_30_days_minutes"] >= 0
     assert "前台学习" in body["note_zh"]
 
-    missing = client.post(
+    other = storage.save_user({
+        "username": "other-timelearner",
+        "password_hash": hash_password("OtherTimePass123!"),
+        "role": "learner",
+        "is_active": True,
+    })
+    other_login = client.post("/api/auth/login", json={
+        "username": "other-timelearner", "password": "OtherTimePass123!"
+    })
+    other_headers = {"Authorization": "Bearer " + other_login.json()["access_token"]}
+    foreign = client.post(
         f"/api/learning/time/sessions/{session_id}/heartbeat",
         json={"active": True},
-        headers={"Authorization": "Bearer invalid"},
+        headers=other_headers,
     )
-    assert missing.status_code == 401
+    assert foreign.status_code == 404
 
 
 def test_adaptive_plan_prioritises_due_vocabulary_and_uses_verified_evidence(monkeypatch, tmp_path):
@@ -100,3 +110,24 @@ def test_four_character_local_voice_profiles_are_distinct_and_british():
     voices = {profile["voice"] for profile in local_tts.VOICE_PROFILES.values()}
     assert len(voices) == 4
     assert all(profile["lang"] == "en-gb" for profile in local_tts.VOICE_PROFILES.values())
+
+
+def test_character_speech_api_streams_local_audio_and_reports_engine_status(monkeypatch, tmp_path):
+    from app import local_tts
+
+    client, headers, _ = _client(monkeypatch, tmp_path, "voicelearner")
+    status = client.get("/api/learning/speech/engine", headers=headers)
+    assert status.status_code == 200
+    assert status.json()["local_only"] is True
+    assert set(status.json()["characters"]) == {"leon", "emma", "venus", "clara"}
+
+    monkeypatch.setattr(local_tts, "synthesize_wav", lambda text, character: b"RIFF-local-test")
+    response = client.post(
+        "/api/learning/speech/synthesize",
+        json={"text": "Hello there.", "character": "venus"},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    assert response.headers["x-ej-voice-engine"] == "kokoro-local"
+    assert response.content == b"RIFF-local-test"
