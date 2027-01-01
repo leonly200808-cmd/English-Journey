@@ -26,10 +26,6 @@ def create_managed_user(username: str, password_hash: str, role: str):
     return storage.create_managed_user(username, password_hash, role)
 
 
-def create_owner_once(password_hash: str):
-    return storage.create_owner_once(password_hash)
-
-
 def create_session(user_id: int):
     return storage.create_session(user_id)
 

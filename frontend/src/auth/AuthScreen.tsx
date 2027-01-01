@@ -3,15 +3,13 @@ import { AuthApiError } from "./client";
 import { useAuth } from "./AuthProvider";
 
 export default function AuthScreen() {
-  const { setupRequired, busy, notice, login, register, bootstrap, clearNotice } = useAuth();
+  const { busy, notice, login, register, clearNotice } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("Leon");
   const [password, setPassword] = useState("");
   const [registerUsername, setRegisterUsername] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
   const [registerConfirmation, setRegisterConfirmation] = useState("");
-  const [setupPassword, setSetupPassword] = useState("");
-  const [setupConfirmation, setSetupConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState("");
   const [formNotice, setFormNotice] = useState("");
@@ -63,38 +61,12 @@ export default function AuthScreen() {
     }
   }
 
-  async function submitBootstrap(event: FormEvent) {
-    event.preventDefault();
-    setFormError("");
-    if (setupPassword !== setupConfirmation) {
-      setFormError("两次输入的密码不一致。");
-      return;
-    }
-    try {
-      await bootstrap(setupPassword, setupConfirmation);
-      setSetupPassword("");
-      setSetupConfirmation("");
-    } catch (error) {
-      setFormError(errorText(error, "首次初始化失败，请检查后重试。"));
-    }
-  }
-
   return <main className="auth-screen"><section className="auth-card">
     <div className="brand-mark">EJ</div>
     <p className="eyebrow">A NEW CHAPTER BEGINS</p>
     <h1>English Journey</h1>
     <p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
-    {setupRequired ? <>
-      <h2 className="setup-title">首次初始化</h2>
-      <p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码会安全加密保存。</p>
-      <form onSubmit={submitBootstrap}>
-        <label>管理员用户名<input value="Leon" readOnly /></label>
-        <label>设置初始密码<div className="auth-field-row"><input type={showPassword ? "text" : "password"} value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /><button type="button" onClick={() => setShowPassword(value => !value)}>{showPassword ? "隐藏" : "显示"}</button></div></label>
-        <label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label>
-        <button className="primary-button" disabled={busy}>{busy ? "正在初始化…" : "创建 Leon 管理员账号"}</button>
-      </form>
-      <p className="muted-note">首次初始化只允许在运行服务的 Mac 本机浏览器完成。</p>
-    </> : mode === "login" ? <>
+    {mode === "login" ? <>
       <form onSubmit={submitLogin}>
         <label>用户名<input value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label>
         <label>密码<div className="auth-field-row"><input type={showPassword ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword(value => !value)}>{showPassword ? "隐藏" : "显示"}</button></div></label>

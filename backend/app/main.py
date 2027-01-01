@@ -13,7 +13,7 @@ from . import learning_plan
 from . import vocabulary
 from . import skill_practice
 from .dependencies import current_user
-from .auth.router import router as auth_router, BootstrapOwnerInput, bootstrap_owner, setup_status
+from .auth.router import router as auth_router
 from .auth.service import _LOGIN_FAILURES, _LOGIN_FAILURES_LOCK, _LOGIN_MAX_FAILURES, _record_login_failure, _login_is_limited, _clear_login_failures
 from .logging_config import configure_logging
 
@@ -60,7 +60,7 @@ def health():
         "api_version": app.version,
         "api_fingerprint": "english-journey-api-0.4.0-auth-core-v1",
         "required_routes": [
-            "/api/auth/setup-status", "/api/auth/bootstrap", "/api/auth/register",
+            "/api/auth/register",
             "/api/auth/login", "/api/auth/me", "/api/auth/logout",
             "/api/auth/change-password", "/api/admin/users", "/_local/account-store",
         ],

@@ -43,7 +43,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-export async function checkBackend(): Promise<{ setupRequired: boolean }> {
+export async function checkBackend(): Promise<void> {
   const response = await fetch("/api/health");
   const health = await readJson(response);
   if (!response.ok) {
@@ -52,8 +52,6 @@ export async function checkBackend(): Promise<{ setupRequired: boolean }> {
   if (health.api_fingerprint !== AUTH_API_FINGERPRINT) {
     throw new AuthApiError("检测到旧版或不匹配的后端服务。请使用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。", 409);
   }
-  const setup = await request<{ setup_required: boolean }>("/api/auth/setup-status");
-  return { setupRequired: Boolean(setup.setup_required) };
 }
 
 export function login(username: string, password: string): Promise<AuthResponse> {
@@ -67,13 +65,6 @@ export function register(username: string, password: string): Promise<AuthUser> 
   return request<AuthUser>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ username, password })
-  });
-}
-
-export function bootstrap(password: string, confirmation: string): Promise<AuthResponse> {
-  return request<AuthResponse>("/api/auth/bootstrap", {
-    method: "POST",
-    body: JSON.stringify({ password, confirmation })
   });
 }
 

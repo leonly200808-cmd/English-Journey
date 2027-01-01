@@ -130,20 +130,6 @@ def register_learner(username: str, password: str) -> dict:
         raise AccountStoreUnavailable() from exc
 
 
-def bootstrap_owner(password: str) -> dict:
-    try:
-        user = repository.create_owner_once(hash_password(password))
-        token = repository.create_session(user["id"])
-        full_user = repository.get_user(user["id"])
-        public_user = {key: full_user[key] for key in ("id", "username", "role", "is_active")}
-        return {"access_token": token, "token_type": "bearer", "user": public_user}
-    except ValueError as exc:
-        raise AccountConflict(str(exc)) from exc
-    except Exception as exc:
-        logger.error("auth_store_unavailable operation=bootstrap_owner error_type=%s", type(exc).__name__)
-        raise AccountStoreUnavailable() from exc
-
-
 def resolve_session(token: str):
     try:
         return repository.resolve_session(token)

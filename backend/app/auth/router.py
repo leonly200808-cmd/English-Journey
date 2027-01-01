@@ -1,34 +1,12 @@
 """HTTP boundary for the isolated authentication core."""
 from __future__ import annotations
 
-import ipaddress
-from urllib.parse import urlsplit
-
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
-
 from ..dependencies import bearer_token, current_user, require_super_admin
 from ..schemas import ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
 from . import service
 
 router = APIRouter()
-
-
-class BootstrapOwnerInput(BaseModel):
-    password: str = Field(min_length=10, max_length=128)
-    confirmation: str = Field(min_length=10, max_length=128)
-
-
-def _is_loopback_host(host: str | None) -> bool:
-    if not host:
-        return False
-    normalized = host.casefold().rstrip(".")
-    if normalized == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(normalized).is_loopback
-    except ValueError:
-        return False
 
 
 def _raise_service_error(exc: Exception):

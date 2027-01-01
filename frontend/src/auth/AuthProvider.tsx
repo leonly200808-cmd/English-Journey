@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  AuthApiError, bootstrap as bootstrapRequest, changePassword as changePasswordRequest,
+  AuthApiError, changePassword as changePasswordRequest,
   checkBackend, clearStoredToken, getCurrentUser, login as loginRequest,
   logout as logoutRequest, readStoredToken, register as registerRequest, saveStoredToken,
   type AuthUser
@@ -13,11 +13,9 @@ type AuthContextValue = {
   status: AuthStatus;
   error: string;
   notice: string;
-  setupRequired: boolean;
   busy: boolean;
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, password: string) => Promise<void>;
-  bootstrap: (password: string, confirmation: string) => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   retry: () => void;
@@ -32,7 +30,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("checking");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [setupRequired, setSetupRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -45,7 +42,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         const health = await checkBackend();
         if (!token) {
           if (active) {
-            setSetupRequired(health.setupRequired);
             setUser(null);
             setStatus("unauthenticated");
           }
@@ -105,21 +101,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const bootstrap = useCallback(async (password: string, confirmation: string) => {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await bootstrapRequest(password, confirmation);
-      saveStoredToken(result.access_token);
-      setToken(result.access_token);
-      setUser(result.user);
-      setStatus("authenticated");
-      setNotice("");
-    } finally {
-      setBusy(false);
-    }
-  }, []);
-
   const logout = useCallback(async () => {
     const activeToken = token;
     try {
@@ -153,9 +134,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const retry = useCallback(() => setRetryCount(value => value + 1), []);
   const clearNotice = useCallback(() => setNotice(""), []);
   const value = useMemo(() => ({
-    token, user, status, error, notice, setupRequired, busy,
-    login, register, bootstrap, logout, changePassword, retry, clearNotice
-  }), [token, user, status, error, notice, setupRequired, busy, login, register, bootstrap, logout, changePassword, retry, clearNotice]);
+    token, user, status, error, notice, busy,
+    login, register, logout, changePassword, retry, clearNotice
+  }), [token, user, status, error, notice, busy, login, register, logout, changePassword, retry, clearNotice]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
