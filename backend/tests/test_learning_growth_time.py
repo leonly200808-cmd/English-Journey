@@ -348,3 +348,40 @@ def test_learning_plan_api_passes_fractional_session_time_to_plan_builder(monkey
 
     assert response.status_code == 200
     assert captured["study_minutes_today"] == 62.75 / 60
+
+
+def test_plan_requires_diagnostic_before_showing_adaptive_blocks():
+    from app.learning_plan import build_plan
+
+    plan = build_plan(
+        None,
+        [],
+        goal_minutes=60,
+        review_due_count=6,
+        study_minutes_today=0,
+    )
+    assert plan["has_diagnostic"] is False
+    assert plan["daily_blocks"] == []
+    assert plan["planned_minutes_today"] == 0
+    assert plan["next_step_zh"] == "完成起点诊断"
+
+
+def test_daily_goal_uses_unrounded_time_for_completion_boundary():
+    from app.learning_plan import build_plan
+
+    almost = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {}},
+        [],
+        goal_minutes=60,
+        study_minutes_today=59.99,
+    )
+    complete = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {}},
+        [],
+        goal_minutes=60,
+        study_minutes_today=60.0,
+    )
+    assert almost["remaining_minutes_today"] == 1
+    assert almost["study_minutes_today"] == 59.9
+    assert complete["remaining_minutes_today"] == 0
+    assert complete["daily_blocks"] == []
