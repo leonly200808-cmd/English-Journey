@@ -67,7 +67,7 @@ BANK: dict[str, list[dict[str, Any]]] = {
         {"id": "write-c1-01", "level": "C1", "kind": "write_text", "prompt": "Write one sentence that presents a balanced contrast using “whereas”.", "required_terms": ["whereas"], "min_words": 10, "feedback_zh": "whereas 可用于清晰对照两个观点或事实，注意句子结构完整。"},
     ],
     "pronunciation": [
-        {"id": "pron-a1-01", "level": "A1", "kind": "repeat", "prompt": "Listen, then repeat: “Hello, Emma.”", "audio_text": "Hello, Emma.", "answer": "Hello, Emma.", "feedback_zh": "先听清 Hello，再自然地说出 Emma。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
+        {"id": "pron-a1-01", "level": "A1", "kind": "repeat", "prompt": "Listen, then repeat: “Hello, Emma.”", "audio_text": "Hello, Emma.", "answer": "Hello, Emma.", "feedback_zh": "先听清 Hello，再自然地说出 Emma。Emma 会根据这次录音分析英语音素，并用中文提示值得优先练习的声音。"},
         {"id": "pron-a1-02", "level": "A1", "kind": "repeat", "prompt": "Listen, then repeat: “Thank you very much.”", "audio_text": "Thank you very much.", "answer": "Thank you very much.", "feedback_zh": "注意 thank you 的连读和 very 的重音。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
         {"id": "pron-a2-01", "level": "A2", "kind": "repeat", "prompt": "Listen, then repeat: “Could I have a cup of tea?”", "audio_text": "Could I have a cup of tea?", "answer": "Could I have a cup of tea?", "feedback_zh": "注意 Could I 的连读，以及 tea 的清晰收尾。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
         {"id": "pron-b1-01", "level": "B1", "kind": "repeat", "prompt": "Listen, then repeat: “I'd rather meet a little later.”", "audio_text": "I'd rather meet a little later.", "answer": "I'd rather meet a little later.", "feedback_zh": "注意 rather 和 later 的重音与节奏。当前版本记录跟读完成情况，尚不对音素准确度打分。"},
@@ -114,12 +114,20 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
         status = "建议重点练习"
     measurement_note = ""
     if skill == "pronunciation":
-        # Self-reported repetition is completion evidence, not pronunciation accuracy.
+        # Only reliable model assessments contribute to the pronunciation trend.
+        pronunciation_scores = [
+            float(item["pronunciation"]["score"])
+            for item in attempts
+            if isinstance(item.get("pronunciation"), dict)
+            and item["pronunciation"].get("reliable")
+            and item["pronunciation"].get("score") is not None
+        ]
         placement_level = (diagnostic or {}).get("estimated_level", "")
         level = placement_level if placement_level in {"A1", "A2", "B1", "B2", "C1"} else "待语音评估"
-        accuracy = None
-        status = "尚未进行真实语音准确度评估"
-        measurement_note = "跟读会录音并进行本地音素分析；只提示置信度较高的发音问题，证据不足时不显示评分。"
+        accuracy = (sum(pronunciation_scores) / len(pronunciation_scores)) / 100 if pronunciation_scores else None
+        total = recent_total
+        status = f"已积累 {len(pronunciation_scores)} 次可靠发音分析，继续观察趋势" if pronunciation_scores else "尚未获得可靠的发音分析记录"
+        measurement_note = "跟读会录音并进行本地音素分析；只提示置信度较高的发音问题，证据不足时不显示评分；不会把完成跟读当成发音掌握。"
     elif skill == "speaking":
         measurement_note = "录音会同时进行本地语音转写和音素级发音分析；Emma 会用中文指出最值得优先练习的声音。"
     return {
