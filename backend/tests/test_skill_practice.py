@@ -649,3 +649,79 @@ def test_transfer_task_accepts_clear_target_usage_and_keeps_ambiguous_text_unsco
     assert accepted["correct"] is True
     assert uncertain["correct"] is None
     assert uncertain["needs_review"] is True
+
+
+def test_api_adds_transfer_challenge_to_another_scene_and_persists_its_evidence(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+
+    username = "transferloopcheck"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password("TransferPass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+
+    evidence = [
+        {
+            "user_id": 1,
+            "scenario_id": "cambridge-library-01",
+            "task_id": "library-05-writing",
+            "skill": "writing",
+            "modality": "written",
+            "correct": False,
+            "error_tags": ["writing-want-to-infinitive"],
+            "created_at": "2027-01-01T10:00:00+00:00",
+        },
+        {
+            "user_id": 1,
+            "scenario_id": "cambridge-library-01",
+            "task_id": "library-05-writing",
+            "skill": "writing",
+            "modality": "written",
+            "correct": False,
+            "error_tags": ["writing-want-to-infinitive"],
+            "created_at": "2027-01-02T10:00:00+00:00",
+        },
+    ]
+    saved = []
+    monkeypatch.setattr(storage, "list_learning_evidence", lambda user_id: list(evidence))
+    monkeypatch.setattr(
+        storage,
+        "append_learning_evidence",
+        lambda record: saved.append(record) or {"id": "transfer-evidence"},
+    )
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "TransferPass123!",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.get("/api/learning/scenarios/today", headers=headers)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["id"] != "cambridge-library-01"
+        transfer = next(
+            item for item in payload["tasks"]
+            if item["id"] == "transfer-writing-want-to-infinitive"
+        )
+        assert "answer" not in transfer
+
+        submitted = client.post(
+            f"/api/learning/scenarios/{payload['id']}/tasks/{transfer['id']}/submit",
+            json={"answer": "I want to explore the garden."},
+            headers=headers,
+        )
+        assert submitted.status_code == 200
+        assert submitted.json()["correct"] is True
+
+    assert len(saved) == 1
+    assert saved[0]["skill"] == "writing"
+    assert saved[0]["modality"] == "written"
+    assert saved[0]["scenario_id"] == payload["id"]
