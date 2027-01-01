@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+SKILL_NAMES = ("vocabulary", "grammar", "listening", "speaking", "reading", "writing", "pronunciation")
+
 QUESTIONS: list[dict[str, Any]] = [
     {"id":"vocab-01","skill":"vocabulary","prompt":"What does “usually” mean?","instruction_zh":"选择 usually 的正确意思。","options":[{"id":"a","text":"通常"},{"id":"b","text":"昨天"},{"id":"c","text":"从不"}],"answer":"a"},
     {"id":"grammar-01","skill":"grammar","prompt":"She _____ to work every day.","instruction_zh":"选择正确的动词形式。","options":[{"id":"a","text":"go"},{"id":"b","text":"goes"},{"id":"c","text":"going"}],"answer":"b"},
@@ -16,7 +18,7 @@ QUESTIONS: list[dict[str, Any]] = [
 ]
 
 def public_assessment() -> dict[str, Any]:
-    return {"id":"initial-placement-01","title":"英语起点诊断","description":"通过词汇、基础语法和阅读理解，初步了解当前水平。结果会结合后续真实练习持续修正。","estimated_minutes":10,"questions":[{key:value for key,value in question.items() if key not in {"answer", "accepted_answers"}} for question in QUESTIONS]}
+    return {"id":"initial-placement-01","title":"英语起点诊断","description":"本轮先测词汇、语法、阅读与基础写作；听力、口语和发音会在对应练习中独立收集证据，不会用其他能力代替评分。","estimated_minutes":10,"questions":[{key:value for key,value in question.items() if key not in {"answer", "accepted_answers"}} for question in QUESTIONS]}
 
 def evaluate(answers: dict[str, str]) -> dict[str, Any]:
     if set(answers) != {question["id"] for question in QUESTIONS}:
@@ -53,12 +55,17 @@ def evaluate(answers: dict[str, str]) -> dict[str, Any]:
         if len(group) > len(scored):
             skill_result["unscored"] = len(group) - len(scored)
         by_skill[skill] = skill_result
-    note = "这是初步估测，不是最终定级。系统会根据后续情境练习、表达表现和复习情况动态调整。"
+    for skill in SKILL_NAMES:
+        by_skill.setdefault(skill, {"correct": 0, "total": 0})
+    assessed_skills = [skill for skill in SKILL_NAMES if by_skill[skill]["total"] > 0]
+    pending_skills = [skill for skill in SKILL_NAMES if by_skill[skill]["total"] == 0]
+    note = "这是初步估测，不是最终定级。听力、口语和发音尚未在本轮独立测评，系统会在对应练习中收集可靠证据，再逐步校准这三项能力。"
     if unscored_total:
         note += " 开放式写作答案未命中示范句时不会直接判错，本次暂不计分，后续通过更多写作证据评估。"
     return {
         "assessment_id": "initial-placement-01", "score": score, "correct": correct,
         "total": scored_total, "question_count": len(QUESTIONS), "unscored_total": unscored_total,
-        "estimated_level": level, "skill_breakdown": by_skill, "note_zh": note,
+        "estimated_level": level, "skill_breakdown": by_skill,
+        "assessed_skills": assessed_skills, "pending_skills": pending_skills, "note_zh": note,
     }
 
