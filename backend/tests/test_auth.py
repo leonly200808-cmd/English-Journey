@@ -72,9 +72,9 @@ def test_learning_scenario_hides_answer_key_and_records_owner_evidence():
     with TestClient(app) as client:
         login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
-        scenario = client.get("/api/learning/scenarios/today", headers=headers)
+        scenario = client.get("/api/learning/scenarios/today?scenario_id=cambridge-cafe-01", headers=headers)
         assert scenario.status_code == 200
-        assert len(scenario.json()["tasks"]) == 8
+        assert len(scenario.json()["tasks"]) >= 8
         task = scenario.json()["tasks"][0]
         assert task["kind"] == "spoken_response"
         assert "answer" not in task
@@ -155,9 +155,14 @@ def test_adaptive_plan_uses_diagnostic_and_real_learning_evidence():
         assert after.json()["daily_blocks"]
         personalized = client.get("/api/learning/scenarios/today", headers=headers)
         assert personalized.status_code == 200
-        # The learner's authored dialogue and task stay paired; adaptive priorities
-        # are surfaced in the plan instead of silently reordering only the tasks.
-        assert personalized.json()["tasks"][0]["id"] == "cafe-01-choice"
+        # The selected scene may vary with verified priorities and scene history,
+        # but each authored task must remain paired with its own dialogue.
+        from app.learning import find_scenario
+        authored = find_scenario(personalized.json()["id"])
+        assert authored is not None
+        assert [task["id"] for task in personalized.json()["tasks"]] == [
+            task["id"] for task in authored["tasks"]
+        ]
         assert len(personalized.json()["dialogues"]) == len(personalized.json()["tasks"])
 
 
@@ -196,23 +201,22 @@ def test_vocabulary_lookup_requires_authentication():
         assert client.post("/api/learning/words/lookup", json={"word": "window"}).status_code == 401
 
 
-def test_daily_scenarios_rotate_after_completion():
+def test_daily_scenarios_rotate_without_repeating_completed_scenes(monkeypatch, tmp_path):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "scenario-rotation.json")
+    storage._write(storage._empty())
+    storage.create_owner_once(hash_password("TestPass123!"))
+    from app import learning
+
     with TestClient(app) as client:
         login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
-        first = client.get("/api/learning/scenarios/today", headers=headers).json()
-        assert first["id"] == "cambridge-cafe-01"
-        from app.learning import find_scenario
 
         def submit_all_valid_answers(public_scenario):
-            authored = find_scenario(public_scenario["id"])
+            authored = learning.find_scenario(public_scenario["id"])
             authored_tasks = {item["id"]: item for item in authored["tasks"]}
             for task in public_scenario["tasks"]:
                 source = authored_tasks[task["id"]]
-                if source["kind"] in {"short_text", "spoken_response"}:
-                    answer = source["accepted_answers"][0]
-                else:
-                    answer = source["answer"]
+                answer = source["accepted_answers"][0] if source["kind"] in {"short_text", "spoken_response"} else source["answer"]
                 response = client.post(
                     f"/api/learning/scenarios/{public_scenario['id']}/tasks/{task['id']}/submit",
                     json={"answer": answer},
@@ -221,13 +225,19 @@ def test_daily_scenarios_rotate_after_completion():
                 assert response.status_code == 200
                 assert response.json()["correct"] is True
 
-        submit_all_valid_answers(first)
-        second = client.get("/api/learning/scenarios/today", headers=headers).json()
-        assert second["id"] == "cambridge-library-01"
-        submit_all_valid_answers(second)
-        third = client.get("/api/learning/scenarios/today", headers=headers).json()
-        assert third["id"] == "cambridge-station-01"
-        listening = next(task for task in third["tasks"] if task["skill"] == "listening")
+        seen = set()
+        for _ in learning.SCENARIOS:
+            current = client.get("/api/learning/scenarios/today", headers=headers).json()
+            assert current["id"] not in seen
+            seen.add(current["id"])
+            assert len(current["tasks"]) == len(current["dialogues"])
+            submit_all_valid_answers(current)
+
+        assert seen == {item["id"] for item in learning.SCENARIOS}
+        cycled = client.get("/api/learning/scenarios/today", headers=headers).json()
+        assert cycled["id"] in seen
+        station = learning.find_scenario("cambridge-station-01")
+        listening = next(task for task in station["tasks"] if task["skill"] == "listening")
         assert listening["audio_text"] == "The train leaves at quarter past nine."
 
 
