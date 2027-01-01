@@ -114,7 +114,7 @@ class AdminPasswordResetInput(BaseModel):
 
 
 class AdminGenderInput(BaseModel):
-    gender: str = Field(pattern="^(male|female|unset)$")
+    gender: str = Field(pattern="^(male|female)$")
 
 
 @router.patch("/api/admin/users/{user_id}/gender", response_model=UserOutput)

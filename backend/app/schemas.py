@@ -23,3 +23,5 @@ class UserOutput(BaseModel):
     username: str
     role: str
     is_active: bool
+    profile_gender: str | None = None
+    story_identity_confirmed: bool = False
