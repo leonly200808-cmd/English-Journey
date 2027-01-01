@@ -87,7 +87,9 @@ SCENARIOS: list[dict[str, Any]] = [
                                       "translation_zh": "我可以刷卡付款吗？"
                             }
                   ]
-        ],
+        ,
+            [{"speaker":"emma","text":"Would you like me to bring the bill?","translation_zh":"需要我把账单拿过来吗？"},{"speaker":"leon","text":"Yes, could we have the bill, please?","translation_zh":"好的，可以麻烦你把账单拿来吗？"}],
+            [{"speaker":"emma","text":"Would you like to take the rest of your coffee away?","translation_zh":"你想把剩下的咖啡打包带走吗？"},{"speaker":"leon","text":"No, thank you. I'll finish it here.","translation_zh":"不用了，谢谢。我就在这里喝完。"}]],
         "tasks": [
             {"id":"cafe-01-choice","kind":"spoken_response","skill":"speaking","prompt":"Reply to Emma's invitation to sit by the window.","instruction_zh":"Emma 邀请你坐在窗边。请开口回答，表达你愿意接受邀请。","accepted_answers":["Yes, that would be lovely.","Yes, please.","That sounds lovely.","Sure, I'd love to."],"answer":"Yes, that would be lovely.","feedback_zh":"你完成了接受邀请的口语表达。可以用 Yes, that would be lovely. 礼貌地表示愿意。"},
             {
@@ -160,7 +162,9 @@ SCENARIOS: list[dict[str, Any]] = [
                 "answer": "a",
                 "feedback_zh": "“Can I pay by card, please?” 是询问能否刷卡的自然表达。"
             }
-        ]
+        ,
+            {"id":"cafe-07-bill","kind":"spoken_response","skill":"speaking","prompt":"Ask Emma politely to bring the bill.","instruction_zh":"你已经喝完咖啡，请用英文礼貌地请服务员拿账单。","accepted_answers":["Could we have the bill, please?","Could I have the bill, please?","Can we have the bill, please?","May I have the bill, please?"],"answer":"Could we have the bill, please?","feedback_zh":"Could we have…? 可以礼貌地提出请求。"},
+            {"id":"cafe-08-finish","kind":"short_text","skill":"writing","prompt":"Write a short sentence to say you will finish your coffee here.","instruction_zh":"服务员问你是否需要打包。请写一句英文，表示你会在这里喝完。","accepted_answers":["I'll finish it here.","I will finish my coffee here.","No, thank you. I'll finish it here."],"answer":"I'll finish it here.","feedback_zh":"I'll finish it here. 表示“我会在这里喝完”。"}]
     },
     {
         "id": "cambridge-library-01",
@@ -229,14 +233,18 @@ SCENARIOS: list[dict[str, Any]] = [
                                       "translation_zh": "我想借阅它，谢谢。"
                             }
                   ]
-        ],
+        ,
+            [{"speaker":"emma","text":"You can renew the book online before it is due.","translation_zh":"你可以在到期前在线续借这本书。"},{"speaker":"leon","text":"Can I renew it if I need another week?","translation_zh":"如果我还需要一周，可以续借吗？"}],
+            [{"speaker":"emma","text":"Please return the book to the desk by Friday.","translation_zh":"请在星期五之前把书还到服务台。"},{"speaker":"leon","text":"All right. I'll bring it back before Friday.","translation_zh":"好的，我会在星期五之前还回来。"}]],
         "tasks": [
             {"id":"library-01-find","kind":"spoken_response","skill":"speaking","prompt":"Ask the librarian where the history section is.","instruction_zh":"你找不到历史书区。请直接开口向图书管理员询问，不要从选项中挑答案。可以先试着说完整句子。","accepted_answers":["Could you tell me where the history section is?","Where can I find the history books?","Excuse me, where is the history section?","Where is the history section?"],"answer":"Could you tell me where the history section is?","feedback_zh":"你完成了向图书管理员问路的口语表达。可以使用 Could you tell me where…? 礼貌地询问地点。"},
             {"id":"library-02-rule","kind":"single_choice","skill":"reading","prompt":"Books can be borrowed for two weeks. What does this mean?","instruction_zh":"理解图书馆规则：书可以借多久？","options":[{"id":"a","text":"Two days"},{"id":"b","text":"Two weeks"},{"id":"c","text":"Two months"}],"answer":"b","feedback_zh":"“for two weeks” 表示借阅期限为两周。"},
             {"id":"library-03-quiet","kind":"single_choice","skill":"vocabulary","prompt":"Please keep your voice _____ in the library.","instruction_zh":"图书馆需要保持安静，选择合适的词。","options":[{"id":"a","text":"quiet"},{"id":"b","text":"hungry"},{"id":"c","text":"expensive"}],"answer":"a","feedback_zh":"quiet 是“安静的”，常用于提醒大家保持安静。"},
             {"id":"library-04-plan","kind":"single_choice","skill":"grammar","prompt":"Emma usually _____ in the library after class.","instruction_zh":"usually 表示通常发生的习惯，选择正确形式。","options":[{"id":"a","text":"study"},{"id":"b","text":"studies"},{"id":"c","text":"studying"}],"answer":"b","feedback_zh":"主语 Emma 是第三人称单数，一般现在时动词通常加 -s。"},
             {"id":"library-05-writing","kind":"short_text","skill":"writing","prompt":"Write a polite sentence to tell the librarian what you would like to do.","instruction_zh":"你想告诉图书管理员：我想借这本书。试着用英文写出来。可以使用 I'd like to... 这个礼貌句型。","accepted_answers":["I'd like to borrow this book, please.","I would like to borrow this book, please."],"answer":"I'd like to borrow this book, please.","feedback_zh":"“I'd like to borrow this book, please.” 意思是“我想借这本书”，是礼貌、自然的表达。"},
-        ]
+        
+            {"id":"library-06-renew","kind":"spoken_response","skill":"speaking","prompt":"Ask whether you can renew the book for another week.","instruction_zh":"你还需要多读一周。请用英文询问能否续借。","accepted_answers":["Can I renew it for another week?","Could I renew this book for another week?","Can I keep it for another week?"],"answer":"Can I renew it for another week?","feedback_zh":"Can I renew…? 可以询问能否续借。"},
+            {"id":"library-07-return","kind":"short_text","skill":"writing","prompt":"Write a sentence saying when you will return the book.","instruction_zh":"请写一句英文，告诉图书管理员你会在星期五之前还书。","accepted_answers":["I'll return the book before Friday.","I will bring the book back before Friday.","I'll bring it back before Friday."],"answer":"I'll return the book before Friday.","feedback_zh":"before Friday 表示“星期五之前”。"}]
     },
     {
         "id": "cambridge-station-01",
@@ -293,13 +301,17 @@ SCENARIOS: list[dict[str, Any]] = [
                                       "translation_zh": "所以我们会晚二十分钟出发吗？"
                             }
                   ]
-        ],
+        ,
+            [{"speaker":"emma","text":"The departure board shows platform four.","translation_zh":"出发信息屏显示在四号站台。"},{"speaker":"leon","text":"Excuse me, could you confirm that this is platform four?","translation_zh":"不好意思，你能确认这里是四号站台吗？"}],
+            [{"speaker":"emma","text":"The announcement says the train will arrive twenty minutes late.","translation_zh":"广播说火车会晚到二十分钟。"},{"speaker":"leon","text":"I'll send a message to let my friend know.","translation_zh":"我给朋友发条消息告诉他。"}]],
         "tasks": [
             {"id":"station-01-platform","kind":"single_choice","skill":"speaking","prompt":"You need the platform number. What should you ask?","instruction_zh":"你想知道火车在哪个站台出发，选择自然的问法。","options":[{"id":"a","text":"Which platform does the train leave from?"},{"id":"b","text":"Where train yesterday?"},{"id":"c","text":"I platform number."}],"answer":"a","feedback_zh":"“Which platform …?” 可以用来询问站台。"},
             {"id":"station-02-time","kind":"single_choice","skill":"listening","prompt":"The announcement says: “The train leaves at quarter past nine.” What time is it?","instruction_zh":"先点击“听一听”听清句子，再选择发车时间。","audio_text":"The train leaves at quarter past nine.","options":[{"id":"a","text":"9:15"},{"id":"b","text":"9:45"},{"id":"c","text":"9:05"}],"answer":"a","feedback_zh":"quarter past nine 是九点一刻，也就是 9:15。"},
             {"id":"station-03-ticket","kind":"single_choice","skill":"vocabulary","prompt":"A return ticket lets you travel there and _____.","instruction_zh":"return ticket 是往返票，选择与 there 相对应的词。","options":[{"id":"a","text":"back"},{"id":"b","text":"quiet"},{"id":"c","text":"early"}],"answer":"a","feedback_zh":"there and back 表示往返。"},
             {"id":"station-04-delay","kind":"single_choice","skill":"reading","prompt":"“The train is delayed by 20 minutes.” What should passengers expect?","instruction_zh":"理解车站通知：列车会怎样？","options":[{"id":"a","text":"It will arrive or leave 20 minutes later."},{"id":"b","text":"It is cancelled."},{"id":"c","text":"It is 20 minutes early."}],"answer":"a","feedback_zh":"delayed by 20 minutes 表示延误 20 分钟。"}
-        ]
+        ,
+            {"id":"station-05-confirm","kind":"spoken_response","skill":"speaking","prompt":"Ask a member of staff to confirm the platform number.","instruction_zh":"你不确定站台是否正确。请用英文礼貌地向工作人员确认。","accepted_answers":["Could you confirm the platform number, please?","Is this platform four?","Could you tell me if this is platform four?","Can you confirm that this is platform four?"],"answer":"Could you confirm the platform number, please?","feedback_zh":"Could you confirm…? 可以礼貌地请对方确认信息。"},
+            {"id":"station-06-message","kind":"short_text","skill":"writing","prompt":"Write a short message telling your friend that the train is twenty minutes late.","instruction_zh":"请给朋友写一句英文，告诉他火车晚点二十分钟。","accepted_answers":["The train is twenty minutes late.","My train is delayed by twenty minutes.","The train has been delayed by twenty minutes."],"answer":"The train is delayed by twenty minutes.","feedback_zh":"be delayed by twenty minutes 表示“晚点二十分钟”。"}]
     },
 
     {
@@ -314,14 +326,18 @@ SCENARIOS: list[dict[str, Any]] = [
             [{"speaker":"emma","text":"Work with a partner and discuss the question.","translation_zh":"和一位同伴一起讨论这个问题。"},{"speaker":"leon","text":"Shall we work together?","translation_zh":"我们一起完成吧？"}],
             [{"speaker":"emma","text":"What do you think about this idea?","translation_zh":"你怎么看这个想法？"},{"speaker":"leon","text":"I think it's interesting because it is useful.","translation_zh":"我觉得很有趣，因为它很实用。"}],
             [{"speaker":"emma","text":"Would you like to share your answer with the class?","translation_zh":"你愿意和全班分享你的答案吗？"},{"speaker":"leon","text":"Yes. I can explain my idea.","translation_zh":"愿意。我可以解释我的想法。"}]
-        ],
+        ,
+            [{"speaker":"emma","text":"I didn't understand the last part of the assignment.","translation_zh":"我没有理解作业的最后一部分。"},{"speaker":"leon","text":"Could you explain what we need to do next?","translation_zh":"你能解释一下我们接下来需要做什么吗？"}],
+            [{"speaker":"emma","text":"Our group presentation is due on Friday.","translation_zh":"我们小组的展示需要在星期五前完成。"},{"speaker":"leon","text":"Let's finish the slides together after class.","translation_zh":"我们下课后一起完成幻灯片吧。"}]],
         "tasks": [
             {"id":"classroom-01-ready","kind":"spoken_response","skill":"speaking","prompt":"Tell your classmate that you are ready for today's lesson.","instruction_zh":"同学问你是否准备好上课。请开口回答，告诉对方你准备好了。","accepted_answers":["Yes, I'm ready.","Yes, I am ready.","I'm ready for today's lesson.","I'm ready."],"answer":"Yes, I'm ready.","feedback_zh":"你完成了课堂回应。Yes, I'm ready. 是简洁自然的回答。"},
             {"id":"classroom-02-repeat","kind":"single_choice","skill":"listening","prompt":"You didn't hear the teacher clearly. What should you say?","instruction_zh":"没听清老师的话，选择礼貌地请对方重复的表达。","options":[{"id":"a","text":"Could you say that again?"},{"id":"b","text":"You speak wrong."},{"id":"c","text":"I don't classroom."}],"answer":"a","feedback_zh":"“Could you say that again?” 是礼貌请求重复的常用表达。"},
             {"id":"classroom-03-partner","kind":"single_choice","skill":"vocabulary","prompt":"Work with a _____.","instruction_zh":"课堂上两人合作，选择合适的单词。","options":[{"id":"a","text":"partner"},{"id":"b","text":"window"},{"id":"c","text":"ticket"}],"answer":"a","feedback_zh":"partner 是“搭档、伙伴”。"},
             {"id":"classroom-04-think","kind":"single_choice","skill":"grammar","prompt":"I _____ this idea is useful.","instruction_zh":"表达自己的看法，选择正确的动词。","options":[{"id":"a","text":"thinking"},{"id":"b","text":"think"},{"id":"c","text":"thinks"}],"answer":"b","feedback_zh":"主语 I 搭配动词原形 think。"},
             {"id":"classroom-05-writing","kind":"short_text","skill":"writing","prompt":"Write one sentence to say you are ready for class.","instruction_zh":"请用英文写一句“我准备好上课了”。","accepted_answers":["I'm ready for class.","I am ready for class."],"answer":"I'm ready for class.","feedback_zh":"“I'm ready for class.” 表示“我准备好上课了”。"}
-        ]
+        ,
+            {"id":"classroom-06-clarify","kind":"spoken_response","skill":"speaking","prompt":"Ask your classmate to explain the next step of the assignment.","instruction_zh":"你不清楚作业接下来要做什么。请用英文礼貌地请求对方解释。","accepted_answers":["Could you explain what we need to do next?","Can you explain the next step, please?","What do we need to do next?","Could you tell me what to do next?"],"answer":"Could you explain what we need to do next?","feedback_zh":"Could you explain…? 可以礼貌地请求对方解释。"},
+            {"id":"classroom-07-deadline","kind":"short_text","skill":"writing","prompt":"Write a sentence saying the group presentation is due on Friday.","instruction_zh":"请写一句英文，说明小组展示需要在星期五前完成。","accepted_answers":["Our group presentation is due on Friday.","The group presentation is due on Friday.","We need to finish our group presentation by Friday."],"answer":"Our group presentation is due on Friday.","feedback_zh":"be due on Friday 表示“星期五到期/需要在星期五前完成”。"}]
     },
     {
         "id": "cambridge-campus-01",
