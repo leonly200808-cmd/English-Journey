@@ -593,20 +593,20 @@ def evaluate_transfer(task: dict[str, Any], answer: str) -> dict[str, Any]:
             }
     else:
         keyword = "although" if tag == "writing-although-contrast" else "whereas"
-        if not re.search(r"\\b" + keyword + r"\\b", normalized):
+        if not re.search(r"\b" + keyword + r"\b", normalized):
             correct = False
         else:
             # Conservative check: only credit a transfer when both clauses have
             # an explicit subject and a recognisable finite verb.
             clause = re.compile(
-                r"\\b(?:i|you|we|they|he|she|it|there|this|that|these|those|"
-                r"(?:the|a|an|my|our|their)\\s+[a-z]+(?:\\s+[a-z]+){0,2}|"
+                r"\b(?:i|you|we|they|he|she|it|there|this|that|these|those|"
+                r"(?:the|a|an|my|our|their)\s+[a-z]+(?:\s+[a-z]+){0,2}|"
                 r"students|people|books|weather|library|cafe|café|train|journey|class|teacher|friend)"
-                r"\\s+(?:am|is|are|was|were|be|been|being|have|has|had|do|does|did|"
+                r"\s+(?:am|is|are|was|were|be|been|being|have|has|had|do|does|did|"
                 r"can|could|will|would|should|may|might|must|go|goes|went|work|works|worked|"
                 r"learn|learns|learned|enjoy|enjoys|enjoyed|like|likes|liked|need|needs|needed|"
                 r"cost|costs|prefer|prefers|preferred|take|takes|took|make|makes|made|"
-                r"help|helps|helped|feel|feels|felt|seem|seems|seemed)\\b",
+                r"help|helps|helped|feel|feels|felt|seem|seems|seemed)\b",
                 re.IGNORECASE,
             )
             before, after = normalized.split(keyword, 1)
