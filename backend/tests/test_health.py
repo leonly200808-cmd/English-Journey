@@ -34,7 +34,8 @@ def test_health_exposes_new_auth_core_fingerprint():
     assert body["api_fingerprint"] == "english-journey-api-0.4.1-admin-reset-v2"
     assert "/api/auth/login" in body["required_routes"]
     assert "/api/auth/me" in body["required_routes"]
-    assert "/api/admin/users/{user_id}/gender" in body["required_routes"]\n    assert "/api/admin/users/{user_id}/reset-password" in body["required_routes"]
+    assert "/api/admin/users/{user_id}/gender" in body["required_routes"]
+    assert "/api/admin/users/{user_id}/reset-password" in body["required_routes"]
 
 
 def test_health_ignores_unrelated_incomplete_legacy_user_rows(tmp_path, monkeypatch):
