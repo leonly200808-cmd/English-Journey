@@ -531,8 +531,10 @@ def start_study_session(user_id: int, activity: str) -> dict[str, Any]:
             try:
                 previous_at = datetime.fromisoformat(previous_session["last_heartbeat_at"])
                 elapsed = max(0.0, (now - previous_at).total_seconds())
-                previous_session["duration_seconds"] = int(
-                    previous_session.get("duration_seconds", 0) + (min(elapsed, 45.0) if previous_session.get("is_active") else 0)
+                previous_session["duration_seconds"] = max(
+                    0.0,
+                    float(previous_session.get("duration_seconds", 0.0))
+                    + (min(elapsed, 45.0) if previous_session.get("is_active") else 0.0),
                 )
             except (KeyError, TypeError, ValueError):
                 pass
@@ -556,7 +558,10 @@ def heartbeat_study_session(user_id: int, session_id: str, active: bool = True) 
         previous = datetime.fromisoformat(entry["last_heartbeat_at"])
         if entry.get("is_active"):
             elapsed = max(0.0, (now - previous).total_seconds())
-            entry["duration_seconds"] = int(entry.get("duration_seconds", 0) + min(elapsed, 45.0))
+            entry["duration_seconds"] = max(
+                0.0,
+                float(entry.get("duration_seconds", 0.0)) + min(elapsed, 45.0),
+            )
         entry["last_heartbeat_at"] = now.isoformat()
         entry["is_active"] = bool(active)
         _write(data)
