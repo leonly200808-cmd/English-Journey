@@ -236,19 +236,21 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         raise HTTPException(status_code=404, detail=str(exc).strip("'"))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    record = storage.append_learning_evidence({
-        "user_id": user["id"],
-        "scenario_id": scenario_id,
-        "task_id": task_id,
-        "answer": payload.answer,
-        "correct": result["correct"],
-        "skill": next(task["skill"] for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id),
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    })
+    record = None
+    if result["correct"] is not None:
+        record = storage.append_learning_evidence({
+            "user_id": user["id"],
+            "scenario_id": scenario_id,
+            "task_id": task_id,
+            "answer": payload.answer,
+            "correct": result["correct"],
+            "skill": next(task["skill"] for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
     identity = storage.get_user_identity(user["id"])
     if identity and identity["protagonist"] == "emma":
         result["feedback_zh"] = learning.swap_character_names(result["feedback_zh"])
-    return {**result, "evidence_id": record["id"]}
+    return {**result, **({"evidence_id": record["id"]} if record else {})}
 
 
 @app.get("/api/learning/overview")
