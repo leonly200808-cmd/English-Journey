@@ -70,7 +70,7 @@ def health():
             "/api/auth/change-password", "/api/admin/users",
             "/api/admin/users/{user_id}/gender",
             "/api/admin/users/{user_id}/reset-password",
-            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/review", "/api/learning/review/{word}/grade", "/api/learning/time/sessions", "/api/learning/time/sessions/{session_id}/heartbeat", "/api/learning/time/sessions/{session_id}/finish", "/api/learning/growth", "/_local/account-store",
+            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/review", "/api/learning/review/{word}/grade", "/api/learning/time/sessions", "/api/learning/time/sessions/{session_id}/heartbeat", "/api/learning/time/sessions/{session_id}/finish", "/api/learning/growth", "/api/learning/speech/engine", "/api/learning/speech/synthesize", "/api/learning/plan", "/_local/account-store",
         ],
         "persistence": "json-file-development-store",
         "account_store": "ready",
