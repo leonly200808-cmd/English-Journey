@@ -21,7 +21,33 @@ def _binary_and_model() -> tuple[Path, Path]:
         raise HTTPException(status_code=503, detail="本机英语识别模型尚未准备好。请先完成首次语音组件安装。")
     return binary, model
 
-def transcribe_upload(upload: UploadFile, expected_texts: list[str] | None = None) -> dict[str, object]:
+def _select_pronunciation_reference(
+    transcript: str,
+    expected_texts: list[str],
+    use_transcript_as_reference: bool = False,
+) -> str:
+    import re
+
+    def normalize(value: str) -> str:
+        value = value.casefold().replace("’", "'").replace("'", "")
+        return " ".join(re.sub(r"[^a-z0-9\s]", " ", value).split())
+
+    normalized_transcript = normalize(transcript)
+    for candidate in expected_texts:
+        if normalize(candidate) == normalized_transcript:
+            return candidate
+    # Open-ended speaking accepts natural responses. When none of the curated
+    # variants matches, assess the words actually recognized instead of
+    # treating a different valid sentence as a pronunciation error.
+    return transcript if use_transcript_as_reference else expected_texts[0]
+
+
+def transcribe_upload(
+    upload: UploadFile,
+    expected_texts: list[str] | None = None,
+    *,
+    use_transcript_as_reference: bool = False,
+) -> dict[str, object]:
     content_type = (upload.content_type or "").lower()
     if not (content_type.startswith("audio/") or content_type in {"application/octet-stream", "video/mp4"}):
         raise HTTPException(status_code=415, detail="录音格式不受支持，请重新录制。")
@@ -59,13 +85,10 @@ def transcribe_upload(upload: UploadFile, expected_texts: list[str] | None = Non
             raise HTTPException(status_code=422, detail="没有识别到清晰的英语语音，请再试一次。")
         response: dict[str, object] = {"transcript": transcript, "engine": "whisper.cpp-small.en-local"}
         if expected_texts:
-            normalized_transcript = " ".join(transcript.casefold().replace("’", "'").replace("'", "").split())
-            reference_text = next(
-                (
-                    candidate for candidate in expected_texts
-                    if " ".join(candidate.casefold().replace("’", "'").replace("'", "").split()) == normalized_transcript
-                ),
-                expected_texts[0],
+            reference_text = _select_pronunciation_reference(
+                transcript,
+                expected_texts,
+                use_transcript_as_reference=use_transcript_as_reference,
             )
             response["pronunciation"] = pronunciation_service.assess_wav(converted, reference_text)
         return response
