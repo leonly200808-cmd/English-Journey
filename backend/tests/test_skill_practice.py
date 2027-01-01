@@ -152,7 +152,8 @@ def test_writing_practice_checks_required_language_without_exact_sentence_match(
     )
     assert result["correct"] is True
     incomplete = skill_practice.evaluate("writing", "write-b2-01", "Although it was hard.")
-    assert incomplete["correct"] is False
+    assert incomplete["correct"] is None
+    assert incomplete["needs_review"] is True
 
 
 def test_pronunciation_completion_never_becomes_an_accuracy_score():
