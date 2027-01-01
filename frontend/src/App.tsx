@@ -545,7 +545,7 @@ function JourneyApp() {
       </section>
 
       <section className="home-library-card" aria-label="学院图书馆学习入口">
-        <img className="home-library-background" src="/assets/cambridge-library.webp" alt="" />
+        <img className="home-library-background" src="/assets/cambridge-library.webp" alt="" onError={event => { event.currentTarget.style.display = "none"; }} />
         <div className="home-library-overlay" />
         <div className="home-library-content">
           <p className="eyebrow">CAMBRIDGE COLLEGE</p>
