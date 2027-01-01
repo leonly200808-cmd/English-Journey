@@ -821,6 +821,12 @@ def _word_form_candidates(word: str) -> list[tuple[str, str]]:
     "i'll": ("/aɪl/", "我将；我会（I will 的缩写）", "缩写", "表示将来或当下决定。", "I'll see you at three.", "我们三点见。"),
     "let's": ("/lets/", "我们……吧（let us 的缩写）", "缩写", "用于提出建议或邀请，后接动词原形。", "Let's explore the campus.", "我们一起探索校园吧。"),
     "we'll": ("/wiːl/", "我们将；我们会（we will 的缩写）", "缩写", "表示将来或当下决定。", "We'll meet at the gate.", "我们会在大门见面。"),
+    "back": ("/bæk/", "回来；向后；背面", "副词 / 名词", "come back 表示回来；go back 表示回去。", "I'll come back later.", "我稍后会回来。"),
+    "cancelled": ("/ˈkænsəld/", "取消了", "动词过去式 / 过去分词", "cancel 的过去式和过去分词。", "The meeting was cancelled.", "会议被取消了。"),
+    "delayed": ("/dɪˈleɪd/", "延误的；被推迟的", "形容词 / 动词过去式", "表示事情比原计划晚发生。", "The train is delayed.", "火车晚点了。"),
+    "exactly": ("/ɪɡˈzæktli/", "确切地；正是", "副词", "用于强调信息准确或完全一致。", "That's exactly right.", "那完全正确。"),
+    "today's": ("/təˈdeɪz/", "今天的", "所有格形式", "today's + 名词表示“今天的……”。", "Today's lesson is about travel.", "今天的课程是关于出行的。"),
+    "two": ("/tuː/", "二；两个", "数词", "数字 2；two people 表示两个人。", "A table for two, please.", "请给我们一张双人桌。"),
 
 def lookup(word: str, context: str = "") -> dict:
     normalized = word.strip().casefold()
