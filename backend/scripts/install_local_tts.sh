@@ -34,6 +34,19 @@ download_file() {
 download_file "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx" "$MODEL_DIR/kokoro-v1.0.int8.onnx"
 download_file "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin" "$MODEL_DIR/voices-v1.0.bin"
 
+verify_file() {
+  local file="$1" expected_size="$2" expected_sha="$3"
+  local actual_size actual_sha
+  actual_size="$(wc -c < "$file" | tr -d ' ')"
+  actual_sha="$(shasum -a 256 "$file" | awk '{print $1}')"
+  if [[ "$actual_size" != "$expected_size" || "$actual_sha" != "$expected_sha" ]]; then
+    echo "模型文件校验失败：$(basename "$file")。为避免使用损坏或被替换的模型，已停止安装。" >&2
+    exit 1
+  fi
+}
+verify_file "$MODEL_DIR/kokoro-v1.0.int8.onnx" "114119327" "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c"
+verify_file "$MODEL_DIR/voices-v1.0.bin" "28214398" "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+
 EJ_TTS_MODEL_DIR="$MODEL_DIR" "$PYTHON_BIN" - <<'PY'
 import os
 from pathlib import Path
