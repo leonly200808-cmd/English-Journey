@@ -85,6 +85,9 @@ test("My page controls and nested account dialog", async ({ page }) => {
   page.once("dialog", dialog => dialog.dismiss());
   await selected.locator(".admin-delete-button").click();
   await expect(selected).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await selected.locator(".admin-delete-button").click();
+  await expect(page.locator(".admin-selected-user")).toHaveCount(0);
   await page.locator(".admin-dialog button[aria-label='关闭']").click();
   await page.getByRole("button", { name: "退出登录" }).click();
   await page.getByRole("button", { name: "取消退出" }).click();
@@ -96,6 +99,9 @@ test("My page controls and nested account dialog", async ({ page }) => {
 
 test("Password form validates confirmation and submits", async ({ page }) => {
   await enterAsOwner(page);
+  await page.getByRole("button", { name: "修改密码" }).click();
+  await page.getByRole("button", { name: "收起修改密码" }).click();
+  await expect(page.locator(".my-password-card")).toHaveCount(0);
   await page.getByRole("button", { name: "修改密码" }).click();
   const fields = page.locator(".my-password-card input");
   await fields.nth(0).fill("CurrentPass123!");
@@ -117,6 +123,12 @@ test("未确认身份的用户可以从我的页面重新进入并完成永久�
   await page.getByRole("button", { name: "男性" }).click();
   await page.getByRole("button", { name: "确认选择" }).click();
   await expect(page.getByRole("heading", { name: "确定选择男性身份吗？" })).toBeVisible();
+  await page.getByRole("button", { name: "返回修改" }).click();
+  await page.getByRole("button", { name: "稍后再选，先进入软件" }).click();
+  await expect(page.getByRole("button", { name: "确认故事身份" })).toBeVisible();
+  await page.getByRole("button", { name: "确认故事身份" }).click();
+  await page.getByRole("button", { name: "男性" }).click();
+  await page.getByRole("button", { name: "确认选择" }).click();
   await page.getByRole("button", { name: "确定，开始旅程" }).click();
   await page.getByRole("button", { name: "进入 English Journey" }).click();
   await page.getByRole("button", { name: "我的" }).click();
