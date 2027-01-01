@@ -34,10 +34,11 @@ download_file() {
 download_file "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.int8.onnx" "$MODEL_DIR/kokoro-v1.0.int8.onnx"
 download_file "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin" "$MODEL_DIR/voices-v1.0.bin"
 
-"$PYTHON_BIN" - <<'PY'
+EJ_TTS_MODEL_DIR="$MODEL_DIR" "$PYTHON_BIN" - <<'PY'
+import os
 from pathlib import Path
 from kokoro_onnx import Kokoro
-root = Path(__file__).resolve().parents[1] / ".local" / "tts"
+root = Path(os.environ["EJ_TTS_MODEL_DIR"])
 engine = Kokoro(str(root / "kokoro-v1.0.int8.onnx"), str(root / "voices-v1.0.bin"))
 available = set(engine.get_voices())
 required = {"bm_lewis", "bf_emma", "bf_isabella", "bf_alice"}
