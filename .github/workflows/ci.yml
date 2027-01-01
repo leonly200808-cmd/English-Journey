@@ -146,6 +146,22 @@ jobs:
           me, _ = request("/api/auth/me", token=token)
           assert me["username"] == "ci_learning_loop", me
 
+          assessment, _ = request("/api/learning/diagnostic", token=token)
+          assert {item["skill"] for item in assessment["questions"]} == {"vocabulary", "grammar", "reading", "writing"}
+          answers = {
+              "vocab-01": "a", "grammar-01": "b", "meaning-01": "a",
+              "grammar-02": "b", "vocab-02": "b", "reading-02": "a",
+              "grammar-03": "b", "meaning-02": "a",
+              "writing-01": "Can I have a hot coffee, please?",
+          }
+          diagnostic, _ = request("/api/learning/diagnostic/submit", "POST", answers, token=token)
+          assert diagnostic["pending_skills"] == ["listening", "speaking", "pronunciation"], diagnostic
+          saved_diagnostic, _ = request("/api/learning/diagnostic/result", token=token)
+          assert saved_diagnostic["pending_skills"] == diagnostic["pending_skills"], saved_diagnostic
+          initial_plan, _ = request("/api/learning/plan?timezone_offset_minutes=0", token=token)
+          mastery = {item["skill"]: item for item in initial_plan["skill_mastery"]}
+          assert len(mastery) == 7 and mastery["pronunciation"]["estimated_level"] == "待语音评估", mastery
+
           scene, headers = request(
               "/api/learning/scenarios/today?scenario_id=cambridge-library-01",
               token=token
@@ -163,6 +179,13 @@ jobs:
               token=token
           )
           assert submitted["correct"] is True and submitted.get("evidence_id"), submitted
+          replay, _ = request(
+              "/api/learning/scenarios/cambridge-library-01/tasks/library-05-writing/submit",
+              "POST",
+              {"answer": "I'd like to borrow this book, please.", "submission_id": "ci-learning-loop-00000001"},
+              token=token
+          )
+          assert replay.get("duplicate_submission") is True and replay["evidence_id"] == submitted["evidence_id"], replay
 
           overview, _ = request("/api/learning/overview", token=token)
           assert overview["total_attempts"] == 1 and len(overview["evidence"]) == 1, overview
@@ -172,8 +195,10 @@ jobs:
           assert isinstance(skills.get("skills"), list) and skills["skills"], skills
           weak_points, _ = request("/api/learning/weak-points", token=token)
           assert "recurring_errors" in weak_points and "watching" in weak_points, weak_points
+          growth, _ = request("/api/learning/growth?timezone_offset_minutes=0", token=token)
+          assert len(growth["daily"]) == 14 and growth["daily_goal_minutes"] == 60, growth
           request("/api/auth/logout", "POST", {}, token=token)
-          print("Authenticated scenario -> evidence -> overview/plan proxy smoke passed.")
+          print("Diagnostic -> plan -> scenario -> idempotent submission -> evidence/growth proxy smoke passed.")
           PY
 
           grep -q "English Journey 手机统一入口已就绪" "$RUNNER_TEMP/launcher.log"
