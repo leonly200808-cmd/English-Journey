@@ -400,3 +400,6 @@ button:disabled{cursor:not-allowed}
 .home-library-content>p:not(.eyebrow){margin-bottom:9px;}
 .home-library-hint{display:inline-flex;align-items:center;gap:6px;color:#f4dcae;font-size:12px;font-weight:650;}
 @media(max-width:640px){.home-library-card{min-height:184px;border-radius:20px;}.home-library-content{padding:17px 18px 16px;}}
+
+/* Context-aware vocabulary learning card */
+.lookup-card{max-height:min(82vh,720px);overflow-y:auto;text-align:left}.lookup-card>.eyebrow{display:block}.lookup-card h2{margin-top:8px}.lookup-card .phonetic{margin-bottom:8px}.lookup-meaning{font-size:17px!important;font-weight:650;color:#34495a!important;margin:12px 0 6px!important}.lookup-pos{font-size:11px!important;color:#9a7949!important;margin:0 0 14px!important}.lookup-usage,.lookup-example{padding:13px 14px;border-radius:13px;background:#f7f5ef;margin-top:11px}.lookup-usage strong,.lookup-example strong{font-size:12px;color:#8b7047}.lookup-usage p,.lookup-example p{font-size:13px!important;line-height:1.75;color:#536473!important;margin:6px 0 0!important}.lookup-example-zh{color:#87939a!important;font-size:12px!important}
