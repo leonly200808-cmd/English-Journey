@@ -187,13 +187,19 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
     # prioritize a task that directly rehearses that pattern before generic drills.
     recurring_tags: dict[str, int] = {}
     for record in evidence:
-        if record.get("correct") is False and record.get("skill") == skill:
+        if record.get("correct") is False and record.get("skill") == skill\n            and (skill != "writing" or evidence_modality(record) == "written"):
             for tag in record.get("error_tags", []):
                 recurring_tags[str(tag)] = recurring_tags.get(str(tag), 0) + 1
+    level_order = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5}
     targeted = [
         item for item in BANK[skill]
-        if item.get("target_error_tag") and recurring_tags.get(str(item["target_error_tag"]), 0) >= 2
+        if item.get("target_error_tag")
+        and recurring_tags.get(str(item["target_error_tag"]), 0) >= 2
+        and level_order.get(item["level"], 99) <= level_order.get(level, 1)
     ]
+    # Prefer the most challenging targeted task that remains within the learner's
+    # independently estimated level; never jump to advanced material because of a tag. 
+    targeted.sort(key=lambda item: level_order.get(item["level"], 0), reverse=True)
     candidates = [item for item in BANK[skill] if item["level"] == level]
     item = targeted[0] if targeted else (candidates[snapshot.get("practice_attempts", 0) % len(candidates)] if candidates else BANK[skill][0])
     public = {key: value for key, value in item.items() if key not in {"answer", "accepted", "target_error_tag"}}
