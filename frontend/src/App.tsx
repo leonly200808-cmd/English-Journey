@@ -503,9 +503,9 @@ function JourneyApp() {
         fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } }).catch(() => null),
         fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } }).catch(() => null)
       ]);
-      if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
-      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
-      if (weakPointsResponse.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
+      if (skillsResponse?.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
+      if (planResponse?.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+      if (weakPointsResponse?.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
     } catch (error) {
       setFocusedError(error instanceof Error ? error.message : "提交失败，请稍后再试");
     } finally {
@@ -526,12 +526,12 @@ function JourneyApp() {
       if (!response.ok) throw new Error(body.detail || "复习结果保存失败");
       setRevealedReviewWord(null);
       const refreshed = await fetch("/api/learning/review", { headers: { Authorization: "Bearer " + token } });
-      if (refreshed.ok) {
+      if (refreshed?.ok) {
         const review = await refreshed.json();
         setReviewWords(review.items ?? []);
       }
       const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
-      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+      if (planResponse?.ok) setStudyPlan(await planResponse.json() as StudyPlan);
       if (tab === "growth") {
         const growthResponse = await fetch("/api/learning/growth?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
         if (growthResponse.ok) setGrowthSummary(await growthResponse.json() as GrowthSummary);
@@ -590,7 +590,7 @@ function JourneyApp() {
     // the selector back to a value that no longer matches the server.
     try {
       const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
-      if (planResponse.ok) {
+      if (planResponse?.ok) {
         setStudyPlan(await planResponse.json() as StudyPlan);
       } else {
         setPreferenceError("每日目标已保存，学习计划将在下次刷新时更新。");
@@ -699,7 +699,7 @@ function JourneyApp() {
         setReviewWords(review.items ?? []);
       }
       const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
-      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+      if (planResponse?.ok) setStudyPlan(await planResponse.json() as StudyPlan);
     } catch (error) {
       setLookup({ word: normalized, phonetic: "", meaning: error instanceof Error ? error.message : "查询失败", context_translation_zh: contextTranslationZh, lookup_count: 0, speaker });
     }
@@ -900,9 +900,9 @@ function JourneyApp() {
           fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } }),
           fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
         ]);
-        if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
-        if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
-        if (weakPointsResponse.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
+        if (skillsResponse?.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
+        if (planResponse?.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+        if (weakPointsResponse?.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
       } else {
         updateSelectedAnswer(transcript);
         await submit(transcript, String(body.speech_evidence_token || ""));
@@ -977,10 +977,10 @@ function JourneyApp() {
         fetch("/api/learning/skills", { headers }).catch(() => null),
         fetch("/api/learning/weak-points", { headers }).catch(() => null),
       ]);
-      if (refreshed.ok) setOverview(await refreshed.json() as Overview);
-      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
-      if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
-      if (weakPointsResponse.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
+      if (refreshed?.ok) setOverview(await refreshed.json() as Overview);
+      if (planResponse?.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+      if (skillsResponse?.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
+      if (weakPointsResponse?.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
     } catch (error) {
       setLessonError(error instanceof Error ? error.message : "提交失败，请检查网络");
     } finally { setSubmitting(false); }
