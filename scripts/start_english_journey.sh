@@ -32,9 +32,18 @@ if [ -z "$PYTHON" ] || ! "$PYTHON" -c "import fastapi, uvicorn, pwdlib" >/dev/nu
   exit 1
 fi
 
+EXPECTED_STORE_FINGERPRINT="$(cd "$BACKEND" && PYTHONPATH="$BACKEND" "$PYTHON" -c 'from app import storage; print(storage.store_path_fingerprint())' 2>/dev/null)" || {
+  echo "无法确认当前项目的账号存储位置；为保护现有数据，本次停止。"
+  exit 1
+}
+if [ -z "$EXPECTED_STORE_FINGERPRINT" ]; then
+  echo "无法确认当前项目的账号存储位置；为保护现有数据，本次停止。"
+  exit 1
+fi
+
 health_matches() {
   curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
-    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.3.1-auth-recovery-v2" else 1)' >/dev/null 2>&1
+    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.3.1-auth-recovery-v2" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
 if ! health_matches; then
