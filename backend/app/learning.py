@@ -532,10 +532,13 @@ def public_scenario(scenario: dict[str, Any], protagonist: str = "leon") -> dict
                     public_task[field] = swap_character_names(public_task[field])
         tasks.append(public_task)
     return {
-        **{key: value for key, value in scenario.items() if key != "tasks"},
+        **{key: value for key, value in scenario.items() if key not in {"tasks", "dialogue_task_ids"}},
         "dialogues": dialogues,
         "tasks": tasks,
+        # Stable, explicit linkage consumed by the frontend.
+        "dialogue_task_ids": [str(task["id"]) for task in scenario["tasks"]],
     }
+
 
 TRANSFER_PATTERNS: dict[str, dict[str, str]] = {
     "writing-want-to-infinitive": {
@@ -554,6 +557,61 @@ TRANSFER_PATTERNS: dict[str, dict[str, str]] = {
         "feedback_zh": "这次成功把 whereas 对比结构迁移到了新的情境中。",
     },
 }
+
+
+def build_transfer_dialogue(tag: str) -> list[dict[str, str]]:
+    """Return a complete, context-specific exchange for a transfer task."""
+    exchanges = {
+        "writing-want-to-infinitive": [
+            {"speaker": "emma", "text": "We have some free time before the seminar.", "translation_zh": "研讨课开始前，我们还有一点空闲时间。"},
+            {"speaker": "leon", "text": "What would you like to do?", "translation_zh": "你想做点什么？"},
+        ],
+        "writing-although-contrast": [
+            {"speaker": "emma", "text": "The weather is poor, but the campus tour is still going ahead.", "translation_zh": "天气不太好，但校园参观仍会照常进行。"},
+            {"speaker": "leon", "text": "How could you describe both ideas in one sentence?", "translation_zh": "你怎样用一个句子把这两层意思表达出来？"},
+        ],
+        "writing-whereas-contrast": [
+            {"speaker": "emma", "text": "The library is quiet, while the café is busy.", "translation_zh": "图书馆很安静，而咖啡馆则很热闹。"},
+            {"speaker": "leon", "text": "How could you compare the two places?", "translation_zh": "你怎样比较这两个地方？"},
+        ],
+    }
+    return [dict(line) for line in exchanges.get(tag, [])]
+
+
+def scenario_content_issues(scenario: dict[str, Any]) -> list[str]:
+    """Validate the task/dialogue contract before content reaches a learner."""
+    tasks = scenario.get("tasks")
+    dialogues = scenario.get("dialogues")
+    issues: list[str] = []
+    if not isinstance(tasks, list) or not tasks:
+        return ["情境没有可学习的任务"]
+    if not isinstance(dialogues, list) or len(dialogues) != len(tasks):
+        return ["任务数量与对话段落数量不一致"]
+    task_ids = [str(task.get("id") or "") for task in tasks if isinstance(task, dict)]
+    if len(task_ids) != len(tasks) or any(not task_id for task_id in task_ids):
+        issues.append("存在缺少 ID 的学习任务")
+    elif len(set(task_ids)) != len(task_ids):
+        issues.append("学习任务 ID 重复")
+    for index, (task, dialogue) in enumerate(zip(tasks, dialogues, strict=True)):
+        task_id = str(task.get("id") or f"index-{index}")
+        if not isinstance(dialogue, list) or len(dialogue) < 2:
+            issues.append(f"任务 {task_id} 的人物对话不足两句")
+            continue
+        speakers = set()
+        for line in dialogue:
+            if not isinstance(line, dict):
+                issues.append(f"任务 {task_id} 含有无效对话行")
+                continue
+            speaker = str(line.get("speaker") or "").strip()
+            if speaker:
+                speakers.add(speaker)
+            if not str(line.get("text") or "").strip():
+                issues.append(f"任务 {task_id} 有空白英文对话")
+            if not str(line.get("translation_zh") or "").strip():
+                issues.append(f"任务 {task_id} 有缺失的中文翻译")
+        if len(speakers) < 2:
+            issues.append(f"任务 {task_id} 的对话没有形成双向交流")
+    return issues
 
 
 def build_transfer_task(scenario_id: str, tag: str) -> dict[str, Any] | None:
