@@ -53,3 +53,11 @@ def update_password_and_revoke_sessions(user_id: int, password_hash: str):
 
 def update_user_status(user_id: int, active: bool):
     return storage.update_user_status(user_id, active)
+
+
+def admin_set_user_gender(user_id: int, gender: str):
+    return storage.admin_set_user_gender(user_id, gender)
+
+
+def delete_user_and_learning_data(user_id: int) -> bool:
+    return storage.delete_user_and_learning_data(user_id)
