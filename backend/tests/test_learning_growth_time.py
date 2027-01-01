@@ -452,3 +452,22 @@ def test_adaptive_plan_uses_only_reliable_pronunciation_scores():
     assert pronunciation["evidence_count"] == 1
     assert pronunciation["estimated_accuracy"] == 82
     assert plan["observed_attempts"] == 1
+
+
+def test_due_vocabulary_reviews_do_not_replace_the_observed_weak_skill_focus():
+    from app.learning_plan import build_plan
+
+    plan = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {"grammar": {"correct": 0, "total": 2}}},
+        [],
+        goal_minutes=60,
+        review_due_count=8,
+    )
+    assert plan["focus_skill"] == "grammar"
+    assert plan["focus_skill_zh"] == "语法"
+    assert plan["daily_blocks"][0] == {
+        "minutes": 15,
+        "focus": "到期词汇回忆",
+        "skills": ["vocabulary"],
+    }
+    assert sum(block["minutes"] for block in plan["daily_blocks"]) == 60
