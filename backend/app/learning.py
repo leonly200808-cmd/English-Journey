@@ -484,11 +484,85 @@ def public_scenario(scenario: dict[str, Any], protagonist: str = "leon") -> dict
         "tasks": tasks,
     }
 
+TRANSFER_PATTERNS: dict[str, dict[str, str]] = {
+    "writing-want-to-infinitive": {
+        "prompt": "In this new situation, write one sentence about something you want to do. Use “want to + verb”.",
+        "instruction_zh": "换一个故事场景，写一句你现在想做的事。请使用 want to + 动词原形，不要照抄上一题。",
+        "feedback_zh": "这次成功把刚练习的 want to 结构带到了新的情境中。",
+    },
+    "writing-although-contrast": {
+        "prompt": "In this new situation, write a complete sentence using “although” to connect a difficulty with a result.",
+        "instruction_zh": "换一个故事场景，用 although 把一个困难和结果连接成完整句子。",
+        "feedback_zh": "这次成功把 although 让步结构迁移到了新的情境中。",
+    },
+    "writing-whereas-contrast": {
+        "prompt": "In this new situation, compare two details using “whereas” in one complete sentence.",
+        "instruction_zh": "换一个故事场景，用 whereas 在一个完整句子中对比两个事实。",
+        "feedback_zh": "这次成功把 whereas 对比结构迁移到了新的情境中。",
+    },
+}
+
+
+def build_transfer_task(scenario_id: str, tag: str) -> dict[str, Any] | None:
+    scenario = find_scenario(scenario_id)
+    pattern = TRANSFER_PATTERNS.get(tag)
+    if scenario is None or pattern is None:
+        return None
+    return {
+        "id": "transfer-" + tag,
+        "kind": "short_text",
+        "skill": "writing",
+        "prompt": pattern["prompt"],
+        "instruction_zh": pattern["instruction_zh"],
+        "answer": "",
+        "feedback_zh": pattern["feedback_zh"],
+        "transfer_tag": tag,
+    }
+
+
+def evaluate_transfer(task: dict[str, Any], answer: str) -> dict[str, Any]:
+    import re
+    normalized = " ".join(answer.casefold().strip().split())
+    if not normalized or len(normalized) > 300:
+        raise ValueError("请输入不超过300个字符的英文表达")
+    tag = str(task["transfer_tag"])
+    if tag == "writing-want-to-infinitive":
+        missing_to = bool(re.search(r"\\bwant\\s+(?!to\\b)[a-z]+\\b", normalized))
+        has_target = bool(re.search(r"\\bwant\\s+to\\s+[a-z]+\\b", normalized))
+        if missing_to:
+            correct = False
+        elif has_target:
+            correct = True
+        else:
+            return {
+                "correct": None, "needs_review": True, "correct_option_id": "",
+                "feedback_zh": "这句话没有出现足够明确的 want to 结构，暂时无法验证迁移；这次不判错，也不计入评分。",
+            }
+    else:
+        keyword = "although" if tag == "writing-although-contrast" else "whereas"
+        correct = bool(re.search(r"\\b" + keyword + r"\\b", normalized)) and len(normalized.split()) >= (8 if keyword == "although" else 10)
+    if not correct:
+        return {
+            "correct": False, "correct_option_id": "",
+            "feedback_zh": "这次还没有在新情境中完整使用目标结构。回想刚才的提示，再试着组织一个完整句子。",
+            "error_tags": [tag],
+        }
+    return {
+        "correct": True, "correct_option_id": "written-response",
+        "feedback_zh": task["feedback_zh"],
+    }
+
+
 def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
     scenario = find_scenario(scenario_id)
     if scenario is None:
         raise KeyError("情境不存在")
     task = next((item for item in scenario["tasks"] if item["id"] == task_id), None)
+    if task is None and task_id.startswith("transfer-"):
+        tag = task_id.removeprefix("transfer-")
+        task = build_transfer_task(scenario_id, tag)
+        if task is not None:
+            return evaluate_transfer(task, answer)
     if task is None:
         raise KeyError("任务不存在")
     if task["kind"] in {"short_text", "spoken_response"}:
