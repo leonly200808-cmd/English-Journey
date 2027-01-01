@@ -347,3 +347,34 @@ button:disabled{cursor:not-allowed}
 /* Keep the College Library entry card visually intact if its image asset is unavailable. */
 .home-library-card{background-color:#d8d5c8;background-image:linear-gradient(180deg,rgba(224,228,219,.3),rgba(44,60,65,.74)),linear-gradient(90deg,#c7c9bd 0%,#e2d7c3 48%,#b7c2bd 100%);}
 .home-library-background{display:block;}
+
+
+/* Supporting campus scene cards below the main College Library feature. */
+.home-scenes{margin-top:28px;padding:0 1px 18px;}
+.home-scenes-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 2px 14px;}
+.home-scenes-heading .eyebrow{margin:0 0 5px;color:#a17d49;font-size:9px;letter-spacing:.19em;}
+.home-scenes-heading h2{margin:0;color:#34495b;font:500 clamp(19px,3vw,23px)/1.35 "Noto Serif SC",serif;}
+.home-scenes-heading>span{padding-bottom:3px;color:#9a927f;font-size:11px;white-space:nowrap;}
+.home-scenes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;}
+.home-scene-card{position:relative;min-width:0;min-height:178px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:15px 15px 14px;border:1px solid rgba(190,168,130,.35);border-radius:19px;background:#f4efe4;box-shadow:0 7px 22px rgba(53,69,80,.055);}
+.home-scene-card:before,.home-scene-card:after{content:"";position:absolute;pointer-events:none;border-radius:50%;}
+.home-scene-card:before{width:138px;height:138px;right:-35px;top:-48px;background:rgba(255,255,255,.36);}
+.home-scene-card:after{width:92px;height:92px;right:24px;top:32px;border:1px solid rgba(255,255,255,.35);}
+.home-scene-cafe{background:linear-gradient(145deg,#f4e9d6 0%,#e9d5b7 100%);}
+.home-scene-classroom{background:linear-gradient(145deg,#e9eee8 0%,#cbd9d0 100%);}
+.home-scene-campus{background:linear-gradient(145deg,#e8edf0 0%,#cbd8dc 100%);}
+.home-scene-art{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:1px solid rgba(255,255,255,.7);border-radius:15px;background:rgba(255,255,255,.58);box-shadow:0 4px 12px rgba(61,73,71,.06);}
+.home-scene-art span{color:#796c58;font:400 25px/1 Georgia,serif;}
+.home-scene-copy{position:relative;z-index:1;}
+.home-scene-copy>p{margin:0 0 5px;color:#9a805c;font-size:8px;font-weight:600;letter-spacing:.15em;}
+.home-scene-copy h3{margin:0 0 4px;color:#34495b;font:500 17px/1.4 "Noto Serif SC",serif;}
+.home-scene-copy>span{display:block;color:#687681;font-size:10px;line-height:1.5;}
+@media(max-width:600px){
+ .home-scenes{margin-top:23px;}
+ .home-scenes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+ .home-scene-card{min-height:160px;padding:12px;border-radius:16px;}
+ .home-scene-card:last-child{grid-column:1/-1;min-height:135px;}
+ .home-scene-card:last-child .home-scene-art{width:42px;height:42px;}
+ .home-scene-copy h3{font-size:16px;}
+ .home-scene-copy>span{font-size:10px;}
+}
