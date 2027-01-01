@@ -18,7 +18,7 @@ from app.security import hash_password, verify_password
 from reset_owner_password import reset_owner_password
 
 
-def test_password_reset_uses_active_store_and_preserves_everything_else(tmp_path, monkeypatch):
+def test_password_reset_uses_active_store_revokes_owner_sessions_and_preserves_other_data(tmp_path, monkeypatch):
     active_store = tmp_path / "configured-store" / "users.json"
     monkeypatch.setattr(storage, "_STORE_PATH", active_store)
 
@@ -35,11 +35,8 @@ def test_password_reset_uses_active_store_and_preserves_everything_else(tmp_path
         data["learning_evidence"].append({
             "id": 1, "user_id": owner["id"], "task_id": "preserve-me"
         })
-        data["sessions"].append({
-            "user_id": owner["id"], "token_hash": "existing-session-hash",
-            "expires_at": "2999-01-01T00:00:00+00:00",
-        })
         storage._write(data)
+    existing_token = storage.create_session(owner["id"])
 
     before = json.loads(active_store.read_text(encoding="utf-8"))
     backup = reset_owner_password("NewOwnerPass123!")
@@ -49,7 +46,8 @@ def test_password_reset_uses_active_store_and_preserves_everything_else(tmp_path
     assert json.loads(backup.read_text(encoding="utf-8")) == before
     assert active_store != tmp_path / "users.json"
     assert after["learning_evidence"] == before["learning_evidence"]
-    assert after["sessions"] == before["sessions"]
+    assert after["sessions"] == []
+    assert storage.resolve_session(existing_token) is None
 
     before_users = {user["username"]: user for user in before["users"]}
     after_users = {user["username"]: user for user in after["users"]}
