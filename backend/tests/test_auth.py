@@ -774,15 +774,15 @@ def test_super_admin_can_revoke_all_sessions_for_an_ordinary_user_only():
         learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
         assert client.get("/api/auth/me", headers=learner_headers).status_code == 200
 
+        forbidden = client.post(
+            f"/api/admin/users/{learner['id']}/revoke-sessions",
+            headers=learner_headers,
+        )
+        assert forbidden.status_code == 403
+
         revoked = client.post(
             f"/api/admin/users/{learner['id']}/revoke-sessions",
             headers=owner_headers,
         )
         assert revoked.status_code == 200
         assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
-
-        forbidden = client.post(
-            f"/api/admin/users/{learner['id']}/revoke-sessions",
-            headers=learner_headers,
-        )
-        assert forbidden.status_code == 403
