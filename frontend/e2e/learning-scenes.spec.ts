@@ -27,7 +27,7 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     if (path === "/api/health") return json({
       app: "English Journey",
       api_fingerprint: "english-journey-api-0.4.4-frontend-backend-contract-v1",
-      required_routes: ["/api/admin/users/{user_id}/reset-password"],
+      required_routes: ["/api/admin/users/{user_id}/reset-password", "/api/learning/scenarios/today"],
     });
     if (path === "/api/auth/me") return json({
       id: 1, username: "Leon", role: "learner", is_active: true,
@@ -119,7 +119,7 @@ test("rejects a backend response for a different scene instead of showing the wr
     body: JSON.stringify({ id: "cambridge-library-01", title: "在学院图书馆" }),
   }));
   await page.getByRole("button", { name: "进入学院咖啡馆学习" }).click();
-  await expect(page.getByText(/场景链路校验失败/)).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "场景链路校验失败" })).toBeVisible();
   await expect(page.locator(".lesson-heading strong")).not.toHaveText("在学院图书馆");
 });
 
@@ -151,7 +151,7 @@ test("tapping an English word shows its Chinese meaning inside the viewport", as
   const card = page.getByRole("dialog", { name: "where 单词释义" });
   await expect(card).toBeVisible();
   await expect(card.getByText("哪里；在哪里")).toBeVisible();
-  await expect(card.getByText("中文释义")).toBeVisible();
+  await expect(card.getByText("中文释义", { exact: true })).toBeVisible();
   const bounds = await card.boundingBox();
   const viewport = page.viewportSize();
   expect(bounds).not.toBeNull();
@@ -166,11 +166,11 @@ test("word definition remains fully visible on a phone-sized viewport", async ({
   await openAppWithCompletedDiagnostic(page);
   await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
   const lookupResponse = page.waitForResponse(response => response.url().includes("/api/learning/words/lookup") && response.request().method() === "POST");
-  await page.locator(".dialogue-scene .word-inline").first().click();
+  await page.getByRole("button", { name: "where", exact: true }).first().click();
   await lookupResponse;
   const card = page.getByRole("dialog");
   await expect(card).toBeVisible();
-  await expect(card.getByText("会；愿意")).toBeVisible();
+  await expect(card.getByText("哪里；在哪里", { exact: true })).toBeVisible();
   const bounds = await card.boundingBox();
   expect(bounds).not.toBeNull();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
