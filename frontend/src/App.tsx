@@ -675,10 +675,12 @@ function JourneyApp() {
     // Prefer the four distinct, offline neural character voices when installed.
     if (speaker) {
       try {
+        const level = String(studyPlan?.estimated_level || "").toUpperCase();
+        const learnerPace = /A1|PRE-A1/.test(level) ? 0.84 : /A2/.test(level) ? 0.90 : /B1/.test(level) ? 0.96 : 1.0;
         const response = await fetch("/api/learning/speech/synthesize", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ text, character: speaker })
+          body: JSON.stringify({ text, character: speaker, pace: learnerPace })
         });
         if (response.ok) {
           const blob = await response.blob();
@@ -743,7 +745,9 @@ function JourneyApp() {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = selectedVoice.lang || "en-GB";
     utterance.voice = selectedVoice;
-    utterance.rate = profile?.rate ?? 0.98;
+    const level = String(studyPlan?.estimated_level || "").toUpperCase();
+    const learnerPace = /A1|PRE-A1/.test(level) ? 0.84 : /A2/.test(level) ? 0.90 : /B1/.test(level) ? 0.96 : 1.0;
+    utterance.rate = (profile?.rate ?? 0.98) * learnerPace;
     utterance.pitch = profile?.pitch ?? 1;
     utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
     synth.speak(utterance);
