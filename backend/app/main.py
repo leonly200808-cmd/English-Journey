@@ -14,7 +14,6 @@ from . import vocabulary
 from . import skill_practice
 from .dependencies import current_user
 from .auth.router import router as auth_router
-from .auth.service import _LOGIN_FAILURES, _LOGIN_FAILURES_LOCK, _LOGIN_MAX_FAILURES, _record_login_failure, _login_is_limited, _clear_login_failures
 from .logging_config import configure_logging
 
 app = FastAPI(title="English Journey API", version="0.4.0")
