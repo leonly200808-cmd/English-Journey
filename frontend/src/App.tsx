@@ -15,6 +15,18 @@ type Scenario = { id: string; title: string; summary: string; estimated_minutes:
 type Submission = { correct: boolean | null; needs_review?: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; focus_skill_zh?: string; explanation_zh?: string; next_step_zh?: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
+type GrowthSummary = {
+  daily_goal_minutes: number;
+  today_minutes: number;
+  last_7_days_minutes: number;
+  last_30_days_minutes: number;
+  goal_progress_percent: number;
+  active_days_7: number;
+  session_count_7: number;
+  daily: Array<{date:string;minutes:number;tasks:number;correct:number}>;
+  skill_trends: Array<{skill:string;skill_zh:string;change_percentage_points:number|null;trend_zh:string;points:Array<{week:string;accuracy:number;attempts:number}>}>;
+  note_zh: string;
+};
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
 type WordCard = { word: string; phonetic: string; meaning: string; speaker?: CharacterSpeaker; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[]; repetitions?: number; interval_days?: number; due_at?: string; review_status?: string };
@@ -85,6 +97,9 @@ function JourneyApp() {
   const [openingPlaceholder, setOpeningPlaceholder] = useState(false);
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
+  const [growthSummary, setGrowthSummary] = useState<GrowthSummary | null>(null);
+  const [studyTimeError, setStudyTimeError] = useState("");
+  const speechAudioRef = useRef<HTMLAudioElement | null>(null);
   const [skillProgress, setSkillProgress] = useState<SkillProgress[]>([]);
   const [weakPoints, setWeakPoints] = useState<WeakPointSummary | null>(null);
   const [focusedSkill, setFocusedSkill] = useState("");
@@ -117,6 +132,8 @@ function JourneyApp() {
     setShowChineseHelp(false);
     setHasDiagnostic(false);
     setStudyPlan(null);
+    setGrowthSummary(null);
+    setStudyTimeError("");
     setSkillProgress([]);
     setWeakPoints(null);
     setFocusedSkill("");
@@ -179,6 +196,66 @@ function JourneyApp() {
 
     return () => { active = false; };
   }, [token, user, tab]);
+
+  // Count only active foreground learning/practice. Hidden tabs pause immediately;
+  // a missed heartbeat is capped by the backend so closed browsers cannot inflate time.
+  useEffect(() => {
+    if (!token || !user || (tab !== "learn" && tab !== "practice")) return;
+    let disposed = false;
+    let sessionId = "";
+    let heartbeatTimer = 0;
+    const headers = { "Content-Type": "application/json", Authorization: "Bearer " + token };
+    const heartbeat = (active: boolean) => {
+      if (!sessionId || disposed) return;
+      void fetch(`/api/learning/time/sessions/${sessionId}/heartbeat`, {
+        method: "POST", headers, body: JSON.stringify({ active })
+      }).catch(() => undefined);
+    };
+    const onVisibilityChange = () => heartbeat(document.visibilityState === "visible");
+    fetch("/api/learning/time/sessions", {
+      method: "POST", headers, body: JSON.stringify({ activity: tab === "learn" ? "lesson" : "practice" })
+    }).then(async response => {
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "学习计时暂时无法启动");
+      if (disposed) {
+        void fetch(`/api/learning/time/sessions/${body.id}/finish`, { method: "POST", headers });
+        return;
+      }
+      sessionId = String(body.id);
+      setStudyTimeError("");
+      heartbeatTimer = window.setInterval(() => heartbeat(document.visibilityState === "visible"), 15000);
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      onVisibilityChange();
+    }).catch(error => {
+      if (!disposed) setStudyTimeError(error instanceof Error ? error.message : "学习时长暂时无法记录");
+    });
+    return () => {
+      disposed = true;
+      if (heartbeatTimer) window.clearInterval(heartbeatTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (sessionId) {
+        void fetch(`/api/learning/time/sessions/${sessionId}/finish`, { method: "POST", headers });
+      }
+    };
+  }, [token, user, tab]);
+
+  useEffect(() => {
+    if (!token || !user || tab !== "growth") return;
+    let active = true;
+    const headers = { Authorization: "Bearer " + token };
+    const offset = new Date().getTimezoneOffset();
+    fetch(`/api/learning/growth?timezone_offset_minutes=${offset}`, { headers })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.detail || "成长趋势暂时无法加载");
+        return body as GrowthSummary;
+      })
+      .then(body => { if (active) setGrowthSummary(body); })
+      .catch(() => { if (active) setGrowthSummary(null); });
+    return () => { active = false; };
+  }, [token, user, tab]);
+
+
 
   useEffect(() => {
     if (!token || !user) return;
@@ -270,16 +347,18 @@ function JourneyApp() {
   }, [token, user, tab]);
 
   useEffect(() => {
-    if (!token || !user || !hasDiagnostic) return;
+    if (!token || !user || (tab !== "home" && tab !== "growth")) return;
+    let active = true;
     fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } })
       .then(async response => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.detail || "学习计划暂时无法加载");
         return body as StudyPlan;
       })
-      .then(setStudyPlan)
-      .catch(() => setStudyPlan(null));
-  }, [token, user, hasDiagnostic]);
+      .then(body => { if (active) setStudyPlan(body); })
+      .catch(() => { if (active) setStudyPlan(null); });
+    return () => { active = false; };
+  }, [token, user, hasDiagnostic, tab]);
 
   async function loadFocusedPractice(skill: string) {
     setFocusedSkill(skill);
