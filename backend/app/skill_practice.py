@@ -197,12 +197,30 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
     normalized = " ".join(answer.casefold().strip().split())
     if not normalized:
         raise ValueError("请先完成这道练习")
+    error_tags: list[str] = []
     if item["kind"] == "write_text":
         if "accepted" in item:
             correct = normalized in item["accepted"]
+            if not correct:
+                return {
+                    "correct": None,
+                    "needs_review": True,
+                    "feedback_zh": "你的句子和示范句不完全一样，但写作可以有不同的正确表达。这道题暂时无法可靠判断语义，这次先不判错，也不计入能力评分。",
+                    "correct_answer": item.get("accepted", [""])[0],
+                    "skill": skill,
+                }
         else:
             words = normalized.split()
             correct = len(words) >= int(item.get("min_words", 1)) and all(term in words for term in item.get("required_terms", []))
+            if not correct:
+                tag_by_item = {
+                    "write-a1-02": "writing-basic-sentence",
+                    "write-b2-01": "writing-although-contrast",
+                    "write-c1-01": "writing-whereas-contrast",
+                }
+                tag = tag_by_item.get(item_id)
+                if tag:
+                    error_tags.append(tag)
     elif item["kind"] in {"repeat", "speak_response"}:
         primary = item.get("audio_text") if item["kind"] == "repeat" else item.get("answer")
         accepted = [primary or item.get("answer", ""), *item.get("accepted", [])]
@@ -222,4 +240,5 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
         "feedback_zh": item["feedback_zh"] if correct else ("这次识别到的表达与目标意思不太一致。可以再想一想，换一种自然说法。" if item["kind"] == "speak_response" else "没关系，我们再试一次。先看清题目中的关键词，再慢慢完成。"),
         "correct_answer": item.get("answer", item.get("audio_text", item.get("accepted", [""])[0] if item["kind"] == "write_text" else "")),
         "skill": skill,
+        **({"error_tags": error_tags} if error_tags else {}),
     }
