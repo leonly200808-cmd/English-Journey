@@ -490,7 +490,7 @@ def learning_growth(timezone_offset_minutes: int = 0, user=Depends(current_user)
         except (KeyError, TypeError, ValueError):
             continue
 
-    skill_weeks: dict[str, dict[str, dict[str, int]]] = {}
+    skill_weeks: dict[str, dict[str, dict[str, float]]] = {}
     for item in evidence:
         try:
             day = local_date(item["created_at"])
@@ -498,19 +498,28 @@ def learning_growth(timezone_offset_minutes: int = 0, user=Depends(current_user)
                 daily[day.isoformat()]["tasks"] += 1
                 daily[day.isoformat()]["correct"] += int(item["correct"])
             skill = item.get("skill")
-            if skill not in learning_plan.SKILL_NAMES or item.get("correct") not in (True, False):
+            if skill not in learning_plan.SKILL_NAMES:
                 continue
-            if skill in {"speaking", "writing"}:
-                expected = "spoken" if skill == "speaking" else "written"
-                if skill_practice.evidence_modality(item) != expected:
+            if skill == "pronunciation":
+                assessment = item.get("pronunciation")
+                if not skill_practice.has_reliable_pronunciation_score(assessment):
                     continue
+                measured_score = float(assessment["score"])
+            else:
+                if item.get("correct") not in (True, False):
+                    continue
+                if skill in {"speaking", "writing"}:
+                    expected = "spoken" if skill == "speaking" else "written"
+                    if skill_practice.evidence_modality(item) != expected:
+                        continue
+                measured_score = 100.0 if item["correct"] else 0.0
             age = (today - day).days
             if not 0 <= age < 28:
                 continue
             week = (day - timedelta(days=day.weekday())).isoformat()
-            bucket = skill_weeks.setdefault(skill, {}).setdefault(week, {"correct": 0, "total": 0})
+            bucket = skill_weeks.setdefault(skill, {}).setdefault(week, {"score_sum": 0.0, "total": 0})
             bucket["total"] += 1
-            bucket["correct"] += int(item["correct"])
+            bucket["score_sum"] += measured_score
         except (KeyError, TypeError, ValueError):
             continue
 
@@ -543,7 +552,7 @@ def learning_growth(timezone_offset_minutes: int = 0, user=Depends(current_user)
     skill_trends = []
     for skill, weeks in skill_weeks.items():
         points = [
-            {"week": week, "accuracy": round(values["correct"] / values["total"] * 100), "attempts": values["total"]}
+            {"week": week, "accuracy": round(values["score_sum"] / values["total"]), "attempts": values["total"]}
             for week, values in sorted(weeks.items()) if values["total"] >= 3
         ]
         if points:
