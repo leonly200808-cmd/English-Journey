@@ -53,9 +53,14 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
   fi
 fi
 
+if [ -x "$PYTHON" ] && ! "$PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)'; then
+  echo "现有 OpenPronounce 环境使用旧版 Python，正在重建专用发音环境（不会改动主应用或账号数据）…"
+  rm -rf "$VENV"
+fi
 if [ ! -x "$PYTHON" ]; then
   "$PYTHON_BIN" -m venv "$VENV"
 fi
+"$PYTHON" -c 'import sys; assert sys.version_info >= (3,10), sys.version'
 "$PYTHON" -m pip install --upgrade pip
 "$PYTHON" -m pip install "openpronounce==1.1.0"
 
