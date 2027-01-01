@@ -505,6 +505,17 @@ def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
                 "feedback_zh": "我听到了你的表达，但它和当前题目收录的示范说法不完全一致。自然口语可以有很多正确说法；在没有可靠语义判断前，这次先不判错，也不计入能力评分。你可以查看提示，或换一种说法再试。",
             }
         if task["kind"] == "short_text" and not correct:
+            # Apply only a narrow, explicit grammar rule when the learner's
+            # sentence contains a clearly detectable structure gap.
+            if task_id == "library-05-writing":
+                import re
+                if re.search(r"\\bwant\\s+(?!to\\b)[a-z]+", normalized):
+                    return {
+                        "correct": False,
+                        "correct_option_id": "",
+                        "feedback_zh": "这里表达“想做某事”时，want 后面需要接 to + 动词原形，例如：I want to borrow this book. 这次发现的是一个明确的句型问题。",
+                        "error_tags": ["writing-want-to-infinitive"],
+                    }
             return {
                 "correct": None,
                 "needs_review": True,
