@@ -383,15 +383,17 @@ function JourneyApp() {
   useEffect(() => {
     if (!token || !user || (tab !== "home" && tab !== "growth")) return;
     let active = true;
-    fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } })
-      .then(async response => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.detail || "学习计划暂时无法加载");
-        return body as StudyPlan;
-      })
-      .then(body => { if (active) setStudyPlan(body); })
-      .catch(() => { if (active) setStudyPlan(null); });
-    return () => { active = false; };
+    const timer = window.setTimeout(() => {
+      fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } })
+        .then(async response => {
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.detail || "学习计划暂时无法加载");
+          return body as StudyPlan;
+        })
+        .then(body => { if (active) setStudyPlan(body); })
+        .catch(() => { if (active) setStudyPlan(null); });
+    }, tab === "growth" ? 500 : 0);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [token, user, hasDiagnostic, tab]);
 
   async function loadFocusedPractice(skill: string) {
