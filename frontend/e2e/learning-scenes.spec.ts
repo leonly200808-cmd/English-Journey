@@ -82,9 +82,9 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     }
 
     if (/^\/api\/learning\/scenarios\/[^/]+\/tasks\/[^/]+\/submit$/.test(path) && request.method() === "POST") {
+      const submittedScene = sceneCases.find(item => item.id === path.split("/")[4]);
       return json({
-        correct: request.postDataJSON().answer === "a",
-        correct_option_id: "a",
+        correct: request.postDataJSON().answer === submittedScene?.answer,
         feedback_zh: "表达自然，回答正确。",
       });
     }
