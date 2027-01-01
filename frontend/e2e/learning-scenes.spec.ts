@@ -99,6 +99,7 @@ async function openAppWithCompletedDiagnostic(page: Page) {
           { speaker: "emma", text: scene.dialogue, translation_zh: "请根据当前场景理解 Emma 的话。" },
           { speaker: "leon", text: scene.answer, translation_zh: "这是当前场景对应的参考回答。" },
         ]],
+        dialogue_task_ids: [scene.id + "-e2e-task"],
         tasks: [{
           id: scene.id + "-e2e-task",
           kind: "spoken_response",
