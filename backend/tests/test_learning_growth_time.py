@@ -295,6 +295,21 @@ def test_adaptive_plan_does_not_assign_another_full_hour_after_goal_is_met():
     assert "目标已完成" in plan["next_step_zh"]
 
 
+def test_short_remaining_plan_has_no_zero_minute_blocks():
+    from app.learning_plan import build_plan
+
+    for studied, expected_remaining in ((59, 1), (58, 2), (57, 3)):
+        plan = build_plan(
+            {"estimated_level": "A1", "skill_breakdown": {}},
+            [],
+            goal_minutes=60,
+            study_minutes_today=studied,
+        )
+        assert plan["remaining_minutes_today"] == expected_remaining
+        assert sum(block["minutes"] for block in plan["daily_blocks"]) == expected_remaining
+        assert all(block["minutes"] > 0 for block in plan["daily_blocks"])
+
+
 def test_remaining_goal_rounds_up_until_the_target_is_really_reached():
     from app import learning_plan
 
