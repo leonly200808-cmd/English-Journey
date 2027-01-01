@@ -123,7 +123,7 @@ def test_health_exposes_api_fingerprint_for_stale_backend_detection(tmp_path, mo
     assert body["api_fingerprint"] == "english-journey-api-0.4.1-admin-reset-v2"
     assert "/api/auth/register" in body["required_routes"]
     assert "/_local/account-store" in body["required_routes"]
-    assert "/api/auth/change-password" in body["required_routes"]
+    assert "/api/auth/change-password" in body["required_routes"]\n    assert "/api/admin/users/{user_id}/gender" in body["required_routes"]
     assert body["account_store"] == "ready"
 
 
