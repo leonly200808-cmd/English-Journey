@@ -794,8 +794,9 @@ def test_focused_practice_submission_is_idempotent_and_rejects_reused_id_with_ch
     from app.main import app
     from app import storage
     from app.security import hash_password
+    import uuid
 
-    username = "focusedidempotency20270102"
+    username = "focusedidempotency" + uuid.uuid4().hex[:12]
     if storage.find_user(username) is None:
         storage.save_user({
             "username": username,
@@ -803,7 +804,7 @@ def test_focused_practice_submission_is_idempotent_and_rejects_reused_id_with_ch
             "role": "learner",
             "is_active": True,
         })
-    submission_id = "focused-practice-idempotency-20270102"
+    submission_id = "focused-practice-" + uuid.uuid4().hex
     with TestClient(app) as client:
         login = client.post("/api/auth/login", json={
             "username": username,
