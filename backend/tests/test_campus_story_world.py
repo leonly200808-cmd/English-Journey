@@ -95,3 +95,14 @@ def test_added_episodes_are_not_only_background_swaps():
             for dialogue in learning.SCENE_EXTENSIONS[scene_id]["dialogues"]
             for line in dialogue
         )
+
+
+def test_listening_episode_plays_the_information_not_the_question():
+    scene = learning.find_scenario("cambridge-campus-01")
+    task = next(item for item in scene["tasks"] if item["id"] == "campus-07-event")
+    public = learning.public_scenario(scene)
+    public_task = next(item for item in public["tasks"] if item["id"] == "campus-07-event")
+    assert task["skill"] == "listening"
+    assert "this Saturday" in task["audio_text"]
+    assert "this Saturday" not in public_task["prompt"]
+    assert "audio_text" in public_task
