@@ -34,7 +34,15 @@ def _model_paths() -> tuple[Path, Path]:
     return model, voices
 
 
-def engine_status() -> dict[str, Any]:
+def speed_factor_for_level(level: str | None) -> float:
+    """Keep beginner speech slower while letting pace approach natural speed as evidence improves."""
+    return {
+        "A1": 0.88, "A2": 0.91, "B1": 0.95,
+        "B2": 0.98, "C1": 1.00, "C2": 1.02,
+    }.get(str(level or "").upper(), 0.88)
+
+
+def engine_status(estimated_level: str | None = None) -> dict[str, Any]:
     model, voices = _model_paths()
     try:
         import kokoro_onnx  # noqa: F401
@@ -46,6 +54,8 @@ def engine_status() -> dict[str, Any]:
         "engine": "kokoro-onnx-local" if ready else "device-fallback",
         "ready": ready,
         "local_only": True,
+        "estimated_level": estimated_level or "待诊断",
+        "speed_factor": speed_factor_for_level(estimated_level),
         "characters": {
             key: {"label_zh": value["label_zh"], "voice_id": value["voice"]}
             for key, value in VOICE_PROFILES.items()
@@ -69,13 +79,13 @@ def _get_engine() -> Any:
         return _ENGINE
 
 
-def synthesize_wav(text: str, character: str) -> bytes:
+def synthesize_wav(text: str, character: str, speed_factor: float = 0.88) -> bytes:
     cleaned = " ".join(text.split())
     if not cleaned or len(cleaned) > 400:
         raise ValueError("朗读文本不能为空，且不能超过 400 个字符")
     if character not in VOICE_PROFILES:
         raise ValueError("没有找到对应的人物声音")
-    cache_key = hashlib.sha256((character + "\\0" + cleaned).encode("utf-8")).hexdigest()
+    effective_factor = max(0.78, min(1.12, float(speed_factor)))\n    cache_key = hashlib.sha256((character + "\\0" + str(effective_factor) + "\\0" + cleaned).encode("utf-8")).hexdigest()
     with _LOCK:
         cached = _AUDIO_CACHE.get(cache_key)
         if cached is not None:
@@ -87,7 +97,7 @@ def synthesize_wav(text: str, character: str) -> bytes:
             samples, sample_rate = engine.create(
                 cleaned,
                 voice=profile["voice"],
-                speed=profile["speed"],
+                speed=max(0.65, min(1.2, profile["speed"] * effective_factor)),
                 lang=profile["lang"],
             )
             import numpy as np
