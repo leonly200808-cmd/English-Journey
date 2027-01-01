@@ -131,7 +131,7 @@ if ! "$PYTHON" -c "import multipart" >/dev/null 2>&1; then
   echo "正在准备录音上传依赖…"
   "$PYTHON" -m pip install "python-multipart>=0.0.9,<1.0" || exit 1
 fi
-if [ "${CI:-}" != "true" ] && { [ ! -x "$BACKEND/.local/whisper.cpp/build/bin/whisper-cli" ] || [ ! -s "$BACKEND/.local/whisper.cpp/models/ggml-small.en.bin" ] || [ ! -f "$FRONTEND/.cert/localhost.pem" ]; }; then
+if [ "${CI:-}" != "true" ] && { [ ! -x "$BACKEND/.local/whisper.cpp/build/bin/whisper-cli" ] || [ ! -s "$BACKEND/.local/whisper.cpp/models/ggml-small.en.bin" ] || [ ! -f "$FRONTEND/.cert/localhost.pem" ] || [ ! -x "$BACKEND/.local/openpronounce-venv/bin/openpronounce" ] || [ ! -f "$BACKEND/.local/openpronounce.ready" ]; }; then
   echo "首次准备免费本地语音识别与 HTTPS 安全录音环境（需要联网下载开源组件和模型）…"
   bash "$ROOT/scripts/setup_local_speech.sh" || exit 1
 fi
