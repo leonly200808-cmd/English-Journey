@@ -145,20 +145,37 @@ function JourneyApp() {
     if (!token || !user || tab !== "home") return;
     let active = true;
     const headers = { Authorization: "Bearer " + token };
-    Promise.all([
-      fetch("/api/learning/scenarios/today", { headers }).then(async response => {
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.detail || "暂时无法加载今日情境");
-        return body as Scenario;
-      }),
-      fetch("/api/learning/overview", { headers }).then(async response => {
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.detail || "暂时无法加载学习记录");
-        return body as Overview;
-      })
-    ]).then(([today, progress]) => {
-      if (active) { setScenario(today); setOverview(progress); setLessonError(""); }
-    }).catch(error => { if (active) setLessonError(error instanceof Error ? error.message : "学习内容加载失败"); });
+
+    // Load the lesson independently from progress. A temporary /overview failure
+    // must never erase otherwise valid scenario content.
+    fetch("/api/learning/scenarios/today", { headers }).then(async response => {
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "暂时无法加载今日情境");
+      const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
+      if (fingerprint !== "english-journey-api-0.4.5-local-pronunciation-v1") {
+        throw new Error("前后端版本不匹配：学习内容接口版本过旧，请更新并重启 English Journey 服务。");
+      }
+      if (!body || typeof body.id !== "string" || !Array.isArray(body.tasks) || body.tasks.length === 0 ||
+          !Array.isArray(body.dialogues) || body.dialogues.length !== body.tasks.length) {
+        throw new Error("今日情境数据不完整：任务与人物对话未能正确对应，已阻止显示空白课程。");
+      }
+      return body as Scenario;
+    }).then(today => {
+      if (active) { setScenario(today); setLessonError(""); }
+    }).catch(error => {
+      if (active) {
+        setScenario(null);
+        setLessonError(error instanceof Error ? error.message : "学习内容加载失败");
+      }
+    });
+
+    fetch("/api/learning/overview", { headers }).then(async response => {
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "暂时无法加载学习记录");
+      return body as Overview;
+    }).then(progress => { if (active) setOverview(progress); })
+      .catch(() => { if (active) setOverview(null); });
+
     return () => { active = false; };
   }, [token, user, tab]);
 
@@ -603,7 +620,17 @@ function JourneyApp() {
   }
 
   function startLesson() {
-    setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setShowChineseHelp(false); setLessonError("");
+    setTaskIndex(0);
+    setSelected("");
+    setSubmission(null);
+    setShowHint(false);
+    setShowChineseHelp(false);
+    setLessonError("");
+    if (!scenario || !Array.isArray(scenario.tasks) || scenario.tasks.length === 0) {
+      void startScenario("cambridge-library-01");
+      return;
+    }
+    setTab("learn");
   }
 
   async function uploadSpeechRecording(blob: Blob, target: "lesson" | "practice") {
