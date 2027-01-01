@@ -17,8 +17,9 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
-    const json = (body: unknown, status = 200) => route.fulfill({
+    const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => route.fulfill({
       status,
+      headers,
       contentType: "application/json",
       body: JSON.stringify(body),
     });
