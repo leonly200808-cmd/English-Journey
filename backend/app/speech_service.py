@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 from fastapi import HTTPException, UploadFile
 
+from . import pronunciation_service
+
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 MAX_AUDIO_SECONDS = 30
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +21,7 @@ def _binary_and_model() -> tuple[Path, Path]:
         raise HTTPException(status_code=503, detail="本机英语识别模型尚未准备好。请先完成首次语音组件安装。")
     return binary, model
 
-def transcribe_upload(upload: UploadFile) -> dict[str, str]:
+def transcribe_upload(upload: UploadFile, expected_texts: list[str] | None = None) -> dict[str, object]:
     content_type = (upload.content_type or "").lower()
     if not (content_type.startswith("audio/") or content_type in {"application/octet-stream", "video/mp4"}):
         raise HTTPException(status_code=415, detail="录音格式不受支持，请重新录制。")
@@ -55,4 +57,15 @@ def transcribe_upload(upload: UploadFile) -> dict[str, str]:
         transcript = " ".join(transcript.split())
         if not transcript:
             raise HTTPException(status_code=422, detail="没有识别到清晰的英语语音，请再试一次。")
-        return {"transcript": transcript, "engine": "whisper.cpp-small.en-local"}
+        response: dict[str, object] = {"transcript": transcript, "engine": "whisper.cpp-small.en-local"}
+        if expected_texts:
+            normalized_transcript = " ".join(transcript.casefold().replace("’", "'").replace("'", "").split())
+            reference_text = next(
+                (
+                    candidate for candidate in expected_texts
+                    if " ".join(candidate.casefold().replace("’", "'").replace("'", "").split()) == normalized_transcript
+                ),
+                expected_texts[0],
+            )
+            response["pronunciation"] = pronunciation_service.assess_wav(converted, reference_text)
+        return response
