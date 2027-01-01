@@ -31,11 +31,12 @@ def test_health_exposes_new_auth_core_fingerprint():
     assert response.status_code == 200
     body = response.json()
     assert body["api_version"] == "0.4.0"
-    assert body["api_fingerprint"] == "english-journey-api-0.4.2-scene-routing-v1"
+    assert body["api_fingerprint"] == "english-journey-api-0.4.3-explicit-scene-selection-v2"
     assert "/api/auth/login" in body["required_routes"]
     assert "/api/auth/me" in body["required_routes"]
     assert "/api/admin/users/{user_id}/gender" in body["required_routes"]
     assert "/api/admin/users/{user_id}/reset-password" in body["required_routes"]
+    assert "/api/learning/scenarios/today" in body["required_routes"]
 
 
 def test_health_ignores_unrelated_incomplete_legacy_user_rows(tmp_path, monkeypatch):
