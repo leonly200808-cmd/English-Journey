@@ -125,3 +125,7 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run build
+      - name: Install Chromium for My-page browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Exercise My-page buttons and nested account controls
+        run: npm run test:e2e
