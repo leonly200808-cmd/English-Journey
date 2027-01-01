@@ -313,3 +313,45 @@ def test_fixed_pronunciation_recording_keeps_phoneme_analysis_and_saves_evidence
     assert calls[0]["skill"] == "pronunciation"
     assert calls[0]["pronunciation"] == pronunciation
 
+
+def test_open_speaking_text_submission_also_skips_uncertain_learning_evidence(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+
+    username = "openspeakingtextguard"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password("OpenTextPass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+
+    calls = []
+    monkeypatch.setattr(storage, "append_learning_evidence", lambda evidence: calls.append(evidence))
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "OpenTextPass123!",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.post(
+            "/api/learning/practice/speaking/submit",
+            json={
+                "item_id": "speak-a1-02",
+                "answer": "Would you mind repeating that for me?",
+            },
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["correct"] is None
+    assert payload["needs_review"] is True
+    assert "evidence_id" not in payload
+    assert calls == []
+
