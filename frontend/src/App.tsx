@@ -382,7 +382,7 @@ function JourneyApp() {
       }
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        if (action === "reset-password" && response.status === 404) {
+        if (action === "gender" && response.status === 404) {\n          throw new Error("当前运行的后端没有加载管理员性别修改接口。请完全退出 English Journey，使用最新版启动器重新启动；本次性别没有修改。");\n        }\n        if (action === "reset-password" && response.status === 404) {
           throw new Error("当前运行的后端没有加载密码重置接口。请完全退出 English Journey，再启动最新版；本次密码没有修改。");
         }
         throw new Error(body.detail || "管理员操作失败");
