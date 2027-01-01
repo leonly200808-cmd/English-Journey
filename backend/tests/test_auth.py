@@ -1017,3 +1017,36 @@ def test_vocabulary_lookup_api_returns_chinese_definition_and_records_context():
         assert word["part_of_speech"] != "暂未收录"
         assert word["lookup_count"] >= 1
         assert word["added_to_review"] is True
+
+
+def test_all_four_home_scene_entries_load_and_accept_a_valid_first_task():
+    from app import learning
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        for scene_id in (
+            "cambridge-library-01",
+            "cambridge-cafe-01",
+            "cambridge-classroom-01",
+            "cambridge-campus-01",
+        ):
+            response = client.get(
+                "/api/learning/scenarios/today",
+                params={"scenario_id": scene_id},
+                headers=headers,
+            )
+            assert response.status_code == 200
+            payload = response.json()
+            assert payload["id"] == scene_id
+            assert payload["tasks"]
+            assert len(payload["tasks"]) == len(payload["dialogues"])
+            task = learning.find_scenario(scene_id)["tasks"][0]
+            expected = (task.get("accepted_answers") or [task.get("answer")])[0]
+            submitted = client.post(
+                f"/api/learning/scenarios/{scene_id}/tasks/{task['id']}/submit",
+                json={"answer": expected},
+                headers=headers,
+            )
+            assert submitted.status_code == 200
+            assert submitted.json()["correct"] is True
