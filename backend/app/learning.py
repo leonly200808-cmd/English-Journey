@@ -527,8 +527,8 @@ def evaluate_transfer(task: dict[str, Any], answer: str) -> dict[str, Any]:
         raise ValueError("请输入不超过300个字符的英文表达")
     tag = str(task["transfer_tag"])
     if tag == "writing-want-to-infinitive":
-        missing_to = bool(re.search(r"\\bwant\\s+(?!to\\b)[a-z]+\\b", normalized))
-        has_target = bool(re.search(r"\\bwant\\s+to\\s+[a-z]+\\b", normalized))
+        missing_to = bool(re.search(r"\bwant\s+(?!to\b)[a-z]+\b", normalized))
+        has_target = bool(re.search(r"\bwant\s+to\s+[a-z]+\b", normalized))
         if missing_to:
             correct = False
         elif has_target:
@@ -540,7 +540,7 @@ def evaluate_transfer(task: dict[str, Any], answer: str) -> dict[str, Any]:
             }
     else:
         keyword = "although" if tag == "writing-although-contrast" else "whereas"
-        correct = bool(re.search(r"\\b" + keyword + r"\\b", normalized)) and len(normalized.split()) >= (8 if keyword == "although" else 10)
+        correct = bool(re.search(r"\b" + keyword + r"\b", normalized)) and len(normalized.split()) >= (8 if keyword == "although" else 10)
     if not correct:
         return {
             "correct": False, "correct_option_id": "",
