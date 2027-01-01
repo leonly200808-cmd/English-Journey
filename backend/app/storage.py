@@ -6,6 +6,7 @@ code does not need to know which database engine is in use.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -51,7 +52,7 @@ def _payload(row: sqlite3.Row) -> dict[str, Any]:
 
 def _initialize() -> None:
     with _LOCK:
-        with _connect() as db:
+        with closing(_connect()) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS users (
@@ -129,7 +130,7 @@ def _write_to_connection(db: sqlite3.Connection, data: dict[str, Any]) -> None:
 
 def _read() -> dict[str, Any]:
     _initialize()
-    with _LOCK, _connect() as db:
+    with _LOCK, closing(_connect()) as db:
         data = _empty()
         meta = db.execute("SELECT value FROM store_meta WHERE key='next_user_id'").fetchone()
         data["next_user_id"] = int(meta["value"]) if meta else 1
