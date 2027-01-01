@@ -155,16 +155,18 @@ def test_character_speech_api_streams_local_audio_and_reports_engine_status(monk
     assert status.json()["local_only"] is True
     assert set(status.json()["characters"]) == {"leon", "emma", "venus", "clara"}
 
-    monkeypatch.setattr(local_tts, "synthesize_wav", lambda text, character, pace=1.0: b"RIFF-local-test")
+    captured = {}
+    monkeypatch.setattr(local_tts, "synthesize_wav", lambda text, character, pace=1.0: captured.update({"pace": pace}) or b"RIFF-local-test")
     response = client.post(
         "/api/learning/speech/synthesize",
-        json={"text": "Hello there.", "character": "venus"},
+        json={"text": "Hello there.", "character": "venus", "pace": 0.88},
         headers=headers,
     )
     assert response.status_code == 200
     assert response.headers["content-type"] == "audio/wav"
     assert response.headers["x-ej-voice-engine"] == "kokoro-local"
     assert response.content == b"RIFF-local-test"
+    assert captured["pace"] == 0.88
 
 
 def test_new_foreground_session_closes_previous_tab_session(monkeypatch, tmp_path):
