@@ -789,8 +789,8 @@ def test_diagnostic_api_persists_seven_skill_coverage_into_adaptive_plan(monkeyp
     assert set(mastery) == {
         "vocabulary", "grammar", "listening", "speaking", "reading", "writing", "pronunciation",
     }
-    assert mastery["pronunciation"]["level"] == "待语音评估"
-    assert "等待这项能力的独立证据" in mastery["speaking"]["status"]
+    assert mastery["pronunciation"]["estimated_level"] == "待语音评估"
+    assert "等待这项能力的独立证据" in mastery["speaking"]["status_zh"]
 
 def test_pronunciation_growth_uses_only_reliable_numeric_scores(monkeypatch, tmp_path):
     from datetime import datetime, timedelta, timezone
