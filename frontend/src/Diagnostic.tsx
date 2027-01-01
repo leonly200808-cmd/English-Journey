@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API_FINGERPRINT = "english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id";
+const API_FINGERPRINT = "english-journey-api-0.4.8-adaptive-growth-kokoro-v1-recording-proof-v6-reliable-pronunciation-evidence";
 
 type Option = { id: string; text: string };
 type Question = { id: string; skill: string; kind?: string; prompt: string; instruction_zh: string; options?: Option[] };
