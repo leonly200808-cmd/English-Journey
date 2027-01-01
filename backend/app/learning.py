@@ -12,7 +12,7 @@ SCENARIOS: list[dict[str, Any]] = [
         "id": "cambridge-cafe-01",
         "title": "在剑桥咖啡馆",
         "summary": "和同学一起点单、选择座位并进行礼貌交流。",
-        "estimated_minutes": 18,
+        "estimated_minutes": 24,
         "skills": ["listening", "speaking", "vocabulary", "grammar"],
         "dialogues": [
                   [
@@ -170,7 +170,7 @@ SCENARIOS: list[dict[str, Any]] = [
         "id": "cambridge-library-01",
         "title": "在学院图书馆",
         "summary": "和同学寻找书籍、询问借阅规则，并安静地讨论学习安排。",
-        "estimated_minutes": 16,
+        "estimated_minutes": 22,
         "skills": ["reading", "speaking", "writing", "vocabulary", "grammar"],
         "dialogues": [
                   [
@@ -250,7 +250,7 @@ SCENARIOS: list[dict[str, Any]] = [
         "id": "cambridge-station-01",
         "title": "在火车站出行",
         "summary": "和 Emma 一起确认站台、发车时间，并处理简单的出行问题。",
-        "estimated_minutes": 18,
+        "estimated_minutes": 20,
         "skills": ["listening", "speaking", "reading", "vocabulary", "grammar"],
         "dialogues": [
                   [
@@ -318,7 +318,7 @@ SCENARIOS: list[dict[str, Any]] = [
         "id": "cambridge-classroom-01",
         "title": "在学院教室",
         "summary": "和同学参与课堂活动，提问、确认任务并表达自己的想法。",
-        "estimated_minutes": 16,
+        "estimated_minutes": 22,
         "skills": ["listening", "speaking", "vocabulary", "grammar", "writing"],
         "dialogues": [
             [{"speaker":"emma","text":"Good morning. Are you ready for today's lesson?","translation_zh":"早上好，你准备好今天的课程了吗？"},{"speaker":"leon","text":"Yes, I'm ready. What are we learning today?","translation_zh":"准备好了。我们今天学什么？"}],
@@ -343,7 +343,7 @@ SCENARIOS: list[dict[str, Any]] = [
         "id": "cambridge-campus-01",
         "title": "漫步剑桥校园",
         "summary": "在校园里问路、辨认建筑，并邀请同学一起探索校园。",
-        "estimated_minutes": 16,
+        "estimated_minutes": 45,
         "skills": ["speaking", "listening", "reading", "writing", "vocabulary", "grammar"],
         "dialogues": [
             [{"speaker":"emma","text":"Excuse me, where is the college library?","translation_zh":"打扰一下，学院图书馆在哪里？"},{"speaker":"leon","text":"Go straight ahead and turn left.","translation_zh":"一直往前走，然后左转。"}],
