@@ -148,13 +148,19 @@ class SkillPracticeSubmission(BaseModel):
 
 @app.get("/api/learning/speech/engine")
 def get_local_speech_engine(user=Depends(current_user)):
-    return local_tts.engine_status()
+    diagnostic_result = storage.latest_diagnostic_result(user["id"])
+    level = diagnostic_result.get("estimated_level") if diagnostic_result else None
+    return local_tts.engine_status(level)
 
 
 @app.post("/api/learning/speech/synthesize")
 def synthesize_character_speech(payload: CharacterSpeechInput, user=Depends(current_user)):
+    diagnostic_result = storage.latest_diagnostic_result(user["id"])
+    level = diagnostic_result.get("estimated_level") if diagnostic_result else None
+    learner_factor = local_tts.speed_factor_for_level(level)
+    speed_factor = min(payload.pace, learner_factor)
     try:
-        audio = local_tts.synthesize_wav(payload.text, payload.character, pace=payload.pace)
+        audio = local_tts.synthesize_wav(payload.text, payload.character, speed_factor=speed_factor)
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=503 if isinstance(exc, RuntimeError) else 422, detail=str(exc))
     return StreamingResponse(
