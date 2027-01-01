@@ -71,16 +71,25 @@ jobs:
           trap cleanup EXIT
 
           ready=0
+          # A failed readiness probe is expected while Vite is starting. Disable
+          # errexit explicitly so curl's non-zero status cannot terminate the job
+          # before the launcher and service logs are printed.
+          set +e
           for attempt in {1..45}; do
-            if curl -fsS --max-time 2 http://127.0.0.1:5173/api/health >"$RUNNER_TEMP/health.json" 2>"$RUNNER_TEMP/health-probe.log"; then
+            curl -fsS --max-time 2 http://127.0.0.1:5173/api/health >"$RUNNER_TEMP/health.json" 2>"$RUNNER_TEMP/health-probe.log"
+            probe_status=$?
+            if [ "$probe_status" -eq 0 ]; then
               ready=1
               break
             fi
-            if ! kill -0 "$LAUNCHER_PID" 2>/dev/null; then
+            kill -0 "$LAUNCHER_PID" 2>/dev/null
+            launcher_status=$?
+            if [ "$launcher_status" -ne 0 ]; then
               break
             fi
             sleep 1
           done
+          set -e
           if [ "$ready" -ne 1 ]; then
             echo "=== launcher log ==="
             cat "$RUNNER_TEMP/launcher.log" || true
