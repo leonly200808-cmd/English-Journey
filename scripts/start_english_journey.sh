@@ -99,7 +99,12 @@ stop_owned_listener() {
   while IFS= read -r pid; do
     [ -n "$pid" ] || continue
     command="$(ps -p "$pid" -o command= 2>/dev/null || true)"
-    if [[ "$command" == *"$expected_path"* && "$command" == *"$expected_marker"* ]]; then
+    # Python's "-m uvicorn app.main:app" command line does not contain the
+    # backend directory. Verify the process working directory as well as its
+    # executable marker so our own server can be identified without guessing.
+    local process_cwd
+    process_cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1)"
+    if [[ "$process_cwd" == "$expected_path" && "$command" == *"$expected_marker"* ]]; then
       echo "发现本项目旧进程（PID $pid），正在安全重启…"
       kill -TERM "$pid" 2>/dev/null || true
       for _ in $(seq 1 10); do
