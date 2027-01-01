@@ -15,6 +15,12 @@ PATTERN_LABELS: dict[str, dict[str, str]] = {
         "domain": "written",
         "skill": "writing",
     },
+    "writing-want-to-infinitive": {
+        "label_zh": "want to + 动词原形",
+        "description_zh": "表达“想做某事”时，在 want 后补上 to，再接动词原形。",
+        "domain": "written",
+        "skill": "writing",
+    },
     "writing-although-contrast": {
         "label_zh": "让步表达：although",
         "description_zh": "练习用 although 连接让步关系，并写出完整句子。",
