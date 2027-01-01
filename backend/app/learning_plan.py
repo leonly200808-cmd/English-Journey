@@ -30,6 +30,10 @@ def build_plan(diagnostic_result: dict[str, Any] | None, evidence: list[dict[str
     behavior: dict[str, dict[str, int]] = {}
     for item in recent:
         skill = item.get("skill", "speaking")
+        if skill in {"speaking", "writing"}:
+            expected_modality = "spoken" if skill == "speaking" else "written"
+            if skill_practice.evidence_modality(item) != expected_modality:
+                continue
         bucket = behavior.setdefault(skill, {"correct": 0, "total": 0})
         bucket["total"] += 1
         bucket["correct"] += int(bool(item.get("correct")))
