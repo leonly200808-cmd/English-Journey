@@ -807,3 +807,20 @@ def test_female_identity_maps_to_emma_and_preferences_cannot_override_identity()
         )
         assert rejected.status_code == 422
         assert client.get("/api/profile/identity", headers=headers).json()["protagonist"] == "emma"
+
+
+def test_health_endpoint_exposes_api_fingerprint_and_registration_contract():
+    with TestClient(app) as client:
+        health = client.get("/api/health")
+        assert health.status_code == 200
+        body = health.json()
+        assert body["status"] == "ok"
+        assert body["app"] == "English Journey"
+        assert body["api_version"] == app.version
+        assert body["api_fingerprint"] == "english-journey-api-0.3.0-registration-v1"
+        assert "/api/auth/register" in body["required_routes"]
+
+        # The OpenAPI document must be served by the same backend process.
+        schema = client.get("/openapi.json")
+        assert schema.status_code == 200
+        assert "/api/auth/register" in schema.json()["paths"]
