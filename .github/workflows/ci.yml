@@ -159,7 +159,7 @@ jobs:
           submitted, _ = request(
               "/api/learning/scenarios/cambridge-library-01/tasks/library-05-writing/submit",
               "POST",
-              {"answer": "I'd like to borrow this book, please."},
+              {"answer": "I'd like to borrow this book, please.", "submission_id": "ci-learning-loop-00000001"},
               token=token
           )
           assert submitted["correct"] is True and submitted.get("evidence_id"), submitted
