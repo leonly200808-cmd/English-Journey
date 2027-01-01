@@ -32,6 +32,9 @@ Evidence is recorded as an observation with an authenticated owner, event type, 
 - Cap elapsed time credited by a missed heartbeat so a closed or suspended browser cannot accumulate unlimited idle time.
 - Keep time sessions scoped to the authenticated learner. The Growth API groups dates using the learner's local timezone offset.
 - The daily plan combines the initial skill diagnosis, recent verified evidence (with gradual recency decay), due vocabulary reviews, and actual study minutes. Uncertain or unscored answers do not affect the priority calculation.
+- The plan shows the remaining daily time, not a fresh full target on every visit. Once the learner has reached the goal, the system does not assign another full session that day.
+- Default scene selection ranks unfinished scenes against the current focus skill and priority skills, then uses scene history to reduce repetitive recommendations. Explicitly selected scenes remain available.
+- Diagnostic sessions are counted alongside lesson and focused-practice sessions; background time, hidden tabs, and idle periods remain excluded.
 - Weekly skill trends require at least two verified observations in a week; do not manufacture a trend from sparse evidence.
 
 ## Vocabulary lookup
@@ -62,7 +65,8 @@ Lookup records and review lists are always scoped to the authenticated account.
 ## Local character voice engine
 
 - Prefer the local Kokoro ONNX neural speech engine when its model files are installed; no dialogue text or audio is sent to a paid cloud voice provider.
-- Map four stable British English voices: Leon `bm_lewis`, Emma `bf_emma`, Venus `bf_isabella`, Clara `bf_alice`. The voice profiles should express the character traits above through restrained pace and prosody.
+- Character identity remains distinct, while speaking pace adapts to the learner's assessed level: slower for pre-A1/A1, moderately paced for A2, and closer to natural speed as proficiency increases. The character's own base pace and delivery profile remain separate from this learner-level adjustment.
+- Map four stable British English voices: Leon `bm_lewis`, Emma `bf_emma`, Venus `bf_isabella`, Clara `bf_alice`. Clara's delivery is deliberately mature, cool, restrained, and slightly aloof; the current local voice profile approximates this through its selected voice and slower pace, and must not be described as a fully controllable emotional voice clone.
 - Device speech synthesis remains a fallback only when the local model is unavailable. Do not describe system TTS as the finished neural voice engine.
 - Model binaries live under `backend/.local/tts/`, are installed once by the local setup script, and must never be committed to Git.
 
