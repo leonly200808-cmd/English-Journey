@@ -14,7 +14,7 @@ type Submission = { correct: boolean; correct_option_id: string; feedback_zh: st
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
-type WordCard = { word: string; phonetic: string; meaning: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
+type WordCard = { word: string; phonetic: string; meaning: string; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[] };
 type SkillProgress = { skill: string; label_zh: string; estimated_level: string; accuracy: number | null; evidence_count: number; practice_attempts: number; status_zh: string; measurement_note_zh?: string };
 type FocusedPractice = { skill: string; skill_zh: string; level: string; item: { id: string; kind: string; prompt: string; options?: string[]; audio_text?: string }; mastery: SkillProgress };
@@ -642,7 +642,7 @@ function JourneyApp() {
         </> : <p className="task-chinese">{lessonError || "正在加载学习内容…"}</p>}
         {lessonError && <p className="auth-error" role="alert">{lessonError}</p>}
       </section>
-      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)} aria-label="关闭单词卡片"><span className="ui-icon ui-icon-cancel" aria-hidden="true" /></button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p>{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
+      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)} aria-label="关闭单词卡片"><span className="ui-icon ui-icon-cancel" aria-hidden="true" /></button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p className="lookup-meaning">{lookup.meaning}</p>{lookup.part_of_speech && <p className="lookup-pos">词性：{lookup.part_of_speech}</p>}<section className="lookup-usage"><strong>怎么用</strong><p>{lookup.usage || "结合当前句子理解这个词的意思和用法。"}</p></section>{lookup.example && <section className="lookup-example"><strong>例句</strong><p>{lookup.example}</p><p className="lookup-example-zh">{lookup.example_zh}</p></section>}{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
     </main>}
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
