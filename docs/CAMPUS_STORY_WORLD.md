@@ -21,7 +21,7 @@ All four characters are current students aged approximately 18–20. They share 
 - **Leon** — young male student and one of the two possible learner protagonists. Warm, natural, clear, friendly, and lightly energetic.
 - **Emma** — young female student and the other possible learner protagonist / peer partner. Bright, kind, warm, lively, and patient.
 - **Venus** — confident, upbeat, expressive student with a distinct, lively presence. Her dialogue should feel spontaneous and spirited, not like a second Emma.
-- **Clara** — thoughtful, composed, intellectually curious senior-year student. She is still studying while completing an internship; her calm confidence comes from experience, not from being written as an older professional.
+- **Clara** — elegant, mature, cool-headed, independent, and self-possessed, with a restrained, slightly aloof presence rather than an openly bubbly manner. She is a senior-year student (around 20), still studying while completing an internship; she is not a graduate or full-time professional.
 
 Voice identity is part of character identity: use modern standard British English for all four, with stable, clearly distinguishable voices, natural conversational pauses and emphasis, and no theatrical announcer delivery.
 
