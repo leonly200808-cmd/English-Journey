@@ -431,8 +431,9 @@ def test_rule_based_writing_gaps_emit_specific_error_tags():
         "Although it was hard.",
     )
 
-    assert result["correct"] is False
-    assert result["error_tags"] == ["writing-although-contrast"]
+    assert result["correct"] is None
+    assert result["needs_review"] is True
+    assert "error_tags" not in result
 
 
 def test_error_insights_only_promote_repeated_verified_evidence():
@@ -858,3 +859,35 @@ def test_typed_pronunciation_fallback_is_never_saved_as_spoken_evidence(monkeypa
     assert len(saved) == 1
     assert saved[0]["modality"] == "written"
     assert "pronunciation" not in saved[0]
+
+
+def test_focused_although_and_whereas_drills_require_complete_clauses():
+    from app import skill_practice
+
+    although_ok = skill_practice.evaluate(
+        "writing", "write-b2-01",
+        "Although the weather was bad, we enjoyed the trip.",
+    )
+    although_incomplete = skill_practice.evaluate(
+        "writing", "write-b2-01", "Although the weather was bad.",
+    )
+    although_missing = skill_practice.evaluate(
+        "writing", "write-b2-01", "The weather was bad, but we enjoyed the trip.",
+    )
+    whereas_ok = skill_practice.evaluate(
+        "writing", "write-c1-01",
+        "The library is quiet, whereas the cafe is busy.",
+    )
+    whereas_incomplete = skill_practice.evaluate(
+        "writing", "write-c1-01",
+        "The library is quiet, whereas the cafe.",
+    )
+
+    assert although_ok["correct"] is True
+    assert although_incomplete["correct"] is None
+    assert although_incomplete["needs_review"] is True
+    assert although_missing["correct"] is False
+    assert although_missing["error_tags"] == ["writing-although-contrast"]
+    assert whereas_ok["correct"] is True
+    assert whereas_incomplete["correct"] is None
+    assert whereas_incomplete["needs_review"] is True
