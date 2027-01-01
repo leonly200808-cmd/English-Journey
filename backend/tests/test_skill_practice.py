@@ -355,3 +355,56 @@ def test_open_speaking_text_submission_also_skips_uncertain_learning_evidence(mo
     assert "evidence_id" not in payload
     assert calls == []
 
+
+
+def test_open_scenario_speaking_response_is_neutral_when_not_in_curated_examples():
+    from app import learning
+
+    result = learning.evaluate(
+        "cambridge-library-01",
+        "library-01-find",
+        "Could you show me where I can find books about history?",
+    )
+
+    assert result["correct"] is None
+    assert result["needs_review"] is True
+    assert "先不判错" in result["feedback_zh"]
+
+
+def test_neutral_scenario_speaking_result_is_not_saved_as_learning_evidence(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+
+    username = "neutralstoryvoice"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password("NeutralStoryPass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+
+    calls = []
+    monkeypatch.setattr(storage, "append_learning_evidence", lambda evidence: calls.append(evidence))
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "NeutralStoryPass123!",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.post(
+            "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+            json={"answer": "Could you show me where I can find books about history?"},
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["correct"] is None
+    assert payload["needs_review"] is True
+    assert "evidence_id" not in payload
+    assert calls == []
