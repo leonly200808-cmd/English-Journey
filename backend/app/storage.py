@@ -343,7 +343,7 @@ def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
             ), None)
             if existing is not None:
                 same_request = all(existing.get(key) == entry.get(key) for key in (
-                    "user_id", "scenario_id", "task_id", "answer", "skill", "modality", "speech_evidence_token",
+                    "user_id", "scenario_id", "task_id", "answer", "skill", "modality", "speech_evidence_token", "source", "pronunciation",
                 ))
                 if not same_request:
                     raise ValueError("提交编号已用于其他答案，请重新开始本题")
