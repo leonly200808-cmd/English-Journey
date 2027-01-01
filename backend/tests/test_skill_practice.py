@@ -854,7 +854,7 @@ def test_typed_pronunciation_fallback_is_never_saved_as_spoken_evidence(monkeypa
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         response = client.post(
             "/api/learning/practice/pronunciation/submit",
-            json={"item_id": "pron-a1-01", "answer": "Hello, Emma."},
+            json={"item_id": "pron-a1-01", "answer": "Hello, Emma.", "submission_id": "typed-practice-000001"},
             headers=headers,
         )
     assert response.status_code == 200
@@ -915,3 +915,38 @@ def test_general_placement_never_claims_to_measure_pronunciation_level():
     assert invalid_score["estimated_level"] == "待语音评估"
     assert invalid_score["accuracy"] is None
     assert invalid_score["evidence_count"] == 0
+
+
+
+def test_learning_submissions_require_idempotency_keys():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+
+    username = "missingidempotency"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password("MissingIdPass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "MissingIdPass123!",
+        })
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        focused = client.post(
+            "/api/learning/practice/vocabulary/submit",
+            json={"item_id": "vocab-cafe-01", "answer": "coffee"},
+            headers=headers,
+        )
+        scenario = client.post(
+            "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+            json={"answer": "Could you show me where I can find books about history?"},
+            headers=headers,
+        )
+    assert focused.status_code == 422
+    assert scenario.status_code == 422
