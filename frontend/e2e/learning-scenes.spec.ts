@@ -102,6 +102,27 @@ async function openAppWithCompletedDiagnostic(page: Page) {
   await expect(page.getByRole("button", { name: "进入学院图书馆学习" })).toBeVisible();
 }
 
+test("rejects a backend response for a different scene instead of showing the wrong lesson", async ({ page }) => {
+  await openAppWithCompletedDiagnostic(page);
+  await page.route(url => {
+    const parsed = new URL(url);
+    return parsed.pathname === "/api/learning/scenarios/today"
+      && parsed.searchParams.get("scenario_id") === "cambridge-cafe-01";
+  }, route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: {
+      "X-EJ-API-Fingerprint": "english-journey-api-0.4.4-frontend-backend-contract-v1",
+      "X-EJ-Requested-Scenario-ID": "cambridge-cafe-01",
+      "X-EJ-Scenario-ID": "cambridge-library-01",
+    },
+    body: JSON.stringify({ id: "cambridge-library-01", title: "在学院图书馆" }),
+  }));
+  await page.getByRole("button", { name: "进入学院咖啡馆学习" }).click();
+  await expect(page.getByText(/场景链路校验失败/)).toBeVisible();
+  await expect(page.locator(".lesson-heading strong")).not.toHaveText("在学院图书馆");
+});
+
 test("all four home learning scenes open the selected lesson and accept an answer", async ({ page }) => {
   await openAppWithCompletedDiagnostic(page);
 
