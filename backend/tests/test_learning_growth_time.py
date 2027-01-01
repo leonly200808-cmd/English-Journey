@@ -583,9 +583,39 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     assert plan_after_manual["observed_attempts"] == 0
     assert not any(item["skill"] == "speaking" for item in plan_after_manual["priority_skills"])
 
-    token = storage.issue_speech_evidence_token(
-        learner["id"], "Where can I find the history books?"
+    from app import speech_service
+    monkeypatch.setattr(
+        speech_service, "transcribe_upload",
+        lambda *args, **kwargs: {
+            "transcript": "Where can I find the history books?",
+            "engine": "test-local",
+        },
     )
+    transcribed = client.post(
+        "/api/learning/speech/transcribe",
+        files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+        headers=headers,
+    )
+    assert transcribed.status_code == 200
+    token = transcribed.json()["speech_evidence_token"]
+
+    other = storage.save_user({
+        "username": "other-spoken-user",
+        "password_hash": hash_password("TimePass123!"),
+        "role": "learner",
+        "is_active": True,
+    })
+    other_login = client.post("/api/auth/login", json={
+        "username": "other-spoken-user", "password": "TimePass123!"
+    })
+    other_headers = {"Authorization": "Bearer " + other_login.json()["access_token"]}
+    cross_account = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+        json={"answer": "Where can I find the history books?", "speech_evidence_token": token},
+        headers=other_headers,
+    )
+    assert cross_account.status_code == 422
+
     recorded = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
         json={
