@@ -146,7 +146,7 @@ class StoryIdentityInput(BaseModel):
 class SkillPracticeSubmission(BaseModel):
     item_id: str = Field(min_length=1, max_length=80)
     answer: str = Field(min_length=1, max_length=500)
-    submission_id: str | None = Field(default=None, min_length=8, max_length=80)
+    submission_id: str = Field(min_length=16, max_length=80)
 
 
 @app.get("/api/learning/speech/engine")
