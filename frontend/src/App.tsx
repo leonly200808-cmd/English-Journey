@@ -487,6 +487,27 @@ function JourneyApp() {
     window.speechSynthesis.speak(utterance);
   }
 
+
+  async function startScenario(scenarioId: string) {
+    setLessonError("");
+    try {
+      const response = await fetch(`/api/learning/scenarios/today?scenario_id=${encodeURIComponent(scenarioId)}`, {
+        headers: { Authorization: "Bearer " + token }
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "这个学习场景暂时无法打开");
+      setScenario(body as Scenario);
+      setTaskIndex(0);
+      setSelected("");
+      setSubmission(null);
+      setShowHint(false);
+      setShowChineseHelp(false);
+      setTab("learn");
+    } catch (error) {
+      setLessonError(error instanceof Error ? error.message : "学习场景加载失败，请重试。");
+    }
+  }
+
   function startLesson() {
     setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setShowChineseHelp(false); setLessonError("");
   }
@@ -551,7 +572,7 @@ function JourneyApp() {
           <p className="eyebrow">CAMBRIDGE COLLEGE</p>
           <h1>在学院图书馆</h1>
           <p>走进校园，开始今天的英语旅程。</p>
-          <button className="primary-button home-library-action" onClick={() => hasDiagnostic ? startLesson() : setTab("diagnostic")} disabled={hasDiagnostic && !scenario}>
+          <button className="primary-button home-library-action" onClick={() => hasDiagnostic ? startScenario("cambridge-library-01") : setTab("diagnostic")} disabled={hasDiagnostic && !scenario}>
             {hasDiagnostic ? "开始学习" : "开始水平诊断"}
             <span className="ui-icon ui-icon-next" aria-hidden="true" />
           </button>
@@ -567,7 +588,7 @@ function JourneyApp() {
           <span>更多学习场景</span>
         </div>
         <div className="home-scenes-grid">
-          <article className="home-scene-card home-scene-cafe">
+          <button type="button" className="home-scene-card home-scene-cafe" onClick={() => startScenario("cambridge-cafe-01")} aria-label="进入学院咖啡馆学习">
             <div className="home-scene-art" aria-hidden="true"><span>☕</span></div>
             <div className="home-scene-copy">
               <p>MEET & CHAT</p>

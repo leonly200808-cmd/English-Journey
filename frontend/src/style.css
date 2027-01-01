@@ -382,3 +382,9 @@ button:disabled{cursor:not-allowed}
 /* Soft Cambridge gate backdrop for the home screen; content remains on clean foreground layers. */
 .home-page{position:relative;isolation:isolate;background:transparent;}
 .home-page::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-28px;left:50%;width:100vw;transform:translateX(-50%);background-image:linear-gradient(180deg,rgba(250,249,245,.58),rgba(250,249,245,.68)),url("/assets/backgrounds/cambridge-gate-background.webp");background-size:cover;background-position:center top;background-repeat:no-repeat;filter:blur(6px);pointer-events:none;}
+
+/* Scenario cards are real entry points, not decorative tiles. */
+.home-scene-card{width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+.home-scene-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(53,69,80,.12);border-color:rgba(161,125,73,.55);}
+.home-scene-card:focus-visible{outline:3px solid rgba(161,125,73,.55);outline-offset:3px;}
+.home-library-action:disabled{opacity:.55;cursor:wait;}

@@ -313,7 +313,50 @@ SCENARIOS: list[dict[str, Any]] = [
             {"id":"station-03-ticket","kind":"single_choice","skill":"vocabulary","prompt":"A return ticket lets you travel there and _____.","instruction_zh":"return ticket 是往返票，选择与 there 相对应的词。","options":[{"id":"a","text":"back"},{"id":"b","text":"quiet"},{"id":"c","text":"early"}],"answer":"a","feedback_zh":"there and back 表示往返。"},
             {"id":"station-04-delay","kind":"single_choice","skill":"reading","prompt":"“The train is delayed by 20 minutes.” What should passengers expect?","instruction_zh":"理解车站通知：列车会怎样？","options":[{"id":"a","text":"It will arrive or leave 20 minutes later."},{"id":"b","text":"It is cancelled."},{"id":"c","text":"It is 20 minutes early."}],"answer":"a","feedback_zh":"delayed by 20 minutes 表示延误 20 分钟。"}
         ]
-    }
+    },
+
+    {
+        "id": "cambridge-classroom-01",
+        "title": "在学院教室",
+        "summary": "和同学参与课堂活动，提问、确认任务并表达自己的想法。",
+        "estimated_minutes": 16,
+        "skills": ["listening", "speaking", "vocabulary", "grammar", "writing"],
+        "dialogues": [
+            [{"speaker":"emma","text":"Good morning. Are you ready for today's lesson?","translation_zh":"早上好，你准备好今天的课程了吗？"},{"speaker":"leon","text":"Yes, I'm ready. What are we learning today?","translation_zh":"准备好了。我们今天学什么？"}],
+            [{"speaker":"emma","text":"Please open your books to page twelve.","translation_zh":"请把书翻到第十二页。"},{"speaker":"leon","text":"Sorry, could you say that again?","translation_zh":"不好意思，你能再说一遍吗？"}],
+            [{"speaker":"emma","text":"Work with a partner and discuss the question.","translation_zh":"和一位同伴一起讨论这个问题。"},{"speaker":"leon","text":"Shall we work together?","translation_zh":"我们一起完成吧？"}],
+            [{"speaker":"emma","text":"What do you think about this idea?","translation_zh":"你怎么看这个想法？"},{"speaker":"leon","text":"I think it's interesting because it is useful.","translation_zh":"我觉得很有趣，因为它很实用。"}],
+            [{"speaker":"emma","text":"Would you like to share your answer with the class?","translation_zh":"你愿意和全班分享你的答案吗？"},{"speaker":"leon","text":"Yes. I can explain my idea.","translation_zh":"愿意。我可以解释我的想法。"}]
+        ],
+        "tasks": [
+            {"id":"classroom-01-ready","kind":"single_choice","skill":"speaking","prompt":"Your classmate asks: “Are you ready for today's lesson?”","instruction_zh":"同学问你是否准备好上课，选择自然的回答。","options":[{"id":"a","text":"Yes, I'm ready."},{"id":"b","text":"Yes, I readying."},{"id":"c","text":"I yesterday lesson."}],"answer":"a","feedback_zh":"“Yes, I'm ready.” 意思是“是的，我准备好了”。"},
+            {"id":"classroom-02-repeat","kind":"single_choice","skill":"listening","prompt":"You didn't hear the teacher clearly. What should you say?","instruction_zh":"没听清老师的话，选择礼貌地请对方重复的表达。","options":[{"id":"a","text":"Could you say that again?"},{"id":"b","text":"You speak wrong."},{"id":"c","text":"I don't classroom."}],"answer":"a","feedback_zh":"“Could you say that again?” 是礼貌请求重复的常用表达。"},
+            {"id":"classroom-03-partner","kind":"single_choice","skill":"vocabulary","prompt":"Work with a _____.","instruction_zh":"课堂上两人合作，选择合适的单词。","options":[{"id":"a","text":"partner"},{"id":"b","text":"window"},{"id":"c","text":"ticket"}],"answer":"a","feedback_zh":"partner 是“搭档、伙伴”。"},
+            {"id":"classroom-04-think","kind":"single_choice","skill":"grammar","prompt":"I _____ this idea is useful.","instruction_zh":"表达自己的看法，选择正确的动词。","options":[{"id":"a","text":"thinking"},{"id":"b","text":"think"},{"id":"c","text":"thinks"}],"answer":"b","feedback_zh":"主语 I 搭配动词原形 think。"},
+            {"id":"classroom-05-writing","kind":"short_text","skill":"writing","prompt":"Write one sentence to say you are ready for class.","instruction_zh":"请用英文写一句“我准备好上课了”。","accepted_answers":["I'm ready for class.","I am ready for class."],"answer":"I'm ready for class.","feedback_zh":"“I'm ready for class.” 表示“我准备好上课了”。"}
+        ]
+    },
+    {
+        "id": "cambridge-campus-01",
+        "title": "漫步剑桥校园",
+        "summary": "在校园里问路、辨认建筑，并邀请同学一起探索校园。",
+        "estimated_minutes": 16,
+        "skills": ["speaking", "listening", "reading", "vocabulary", "grammar"],
+        "dialogues": [
+            [{"speaker":"emma","text":"Excuse me, where is the college library?","translation_zh":"打扰一下，学院图书馆在哪里？"},{"speaker":"leon","text":"Go straight ahead and turn left.","translation_zh":"一直往前走，然后左转。"}],
+            [{"speaker":"emma","text":"Is it next to the old hall?","translation_zh":"它在旧礼堂旁边吗？"},{"speaker":"leon","text":"Yes, it's opposite the garden.","translation_zh":"是的，它在花园对面。"}],
+            [{"speaker":"emma","text":"The campus is beautiful today.","translation_zh":"今天校园真漂亮。"},{"speaker":"leon","text":"I agree. The buildings are very old.","translation_zh":"我同意。这些建筑很古老。"}],
+            [{"speaker":"emma","text":"Would you like to explore the riverside after class?","translation_zh":"下课后你想去河边逛逛吗？"},{"speaker":"leon","text":"That sounds lovely. Let's go together.","translation_zh":"听起来不错，我们一起去吧。"}],
+            [{"speaker":"emma","text":"We should meet in front of the main gate.","translation_zh":"我们应该在正门前见面。"},{"speaker":"leon","text":"Great. I'll see you there at three.","translation_zh":"好，三点在那里见。"}]
+        ],
+        "tasks": [
+            {"id":"campus-01-directions","kind":"single_choice","skill":"speaking","prompt":"Someone asks where the library is. Choose a helpful direction.","instruction_zh":"有人问图书馆在哪里，选择正确的指路表达。","options":[{"id":"a","text":"Go straight ahead and turn left."},{"id":"b","text":"I am library."},{"id":"c","text":"The library is hungry."}],"answer":"a","feedback_zh":"“Go straight ahead and turn left.” 表示“一直往前走，然后左转”。"},
+            {"id":"campus-02-opposite","kind":"single_choice","skill":"vocabulary","prompt":"The library is _____ the garden.","instruction_zh":"图书馆在花园对面，选择合适的方位词。","options":[{"id":"a","text":"opposite"},{"id":"b","text":"betweenly"},{"id":"c","text":"yesterday"}],"answer":"a","feedback_zh":"opposite 表示“在……对面”。"},
+            {"id":"campus-03-building","kind":"single_choice","skill":"reading","prompt":"“The buildings are very old.” What does this tell you?","instruction_zh":"理解句子：校园里的建筑有什么特点？","options":[{"id":"a","text":"They are not new."},{"id":"b","text":"They are very small."},{"id":"c","text":"They are closed."}],"answer":"a","feedback_zh":"old 在这里表示“古老的”，not new 就是“不新”。"},
+            {"id":"campus-04-invite","kind":"single_choice","skill":"grammar","prompt":"Would you like _____ the riverside?","instruction_zh":"would like 后面表达“想做某事”，选择正确形式。","options":[{"id":"a","text":"to explore"},{"id":"b","text":"exploring"},{"id":"c","text":"explore"}],"answer":"a","feedback_zh":"would like 后面常接 to + 动词原形。"},
+            {"id":"campus-05-meeting","kind":"short_text","skill":"writing","prompt":"Write a sentence to say where you will meet your friend.","instruction_zh":"请写一句“我们在正门前见面”。可以使用 Let's meet...","accepted_answers":["Let's meet in front of the main gate.","We can meet in front of the main gate."],"answer":"Let's meet in front of the main gate.","feedback_zh":"“Let's meet in front of the main gate.” 表示“我们在正门前见面”。"}
+        ]
+    },
 ]
 
 

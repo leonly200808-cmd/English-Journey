@@ -177,7 +177,7 @@ def submit_diagnostic(payload: dict[str, str], user=Depends(current_user)):
 
 
 @app.get("/api/learning/scenarios/today")
-def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None = None):
+def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None = None, scenario_id: str | None = None):
     evidence = storage.list_learning_evidence(user["id"])
     completed_scenarios = {
         scenario_id for scenario_id in {item["scenario_id"] for item in evidence}
@@ -195,7 +195,12 @@ def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None =
         available_scenarios = [
             item for item in learning.SCENARIOS if item["id"] != exclude_scenario_id
         ] or learning.SCENARIOS
-    scenario = available_scenarios[0]
+    if scenario_id:
+        scenario = learning.find_scenario(scenario_id)
+        if scenario is None:
+            raise HTTPException(status_code=404, detail="学习场景不存在")
+    else:
+        scenario = available_scenarios[0]
     plan = learning_plan.build_plan(
         storage.latest_diagnostic_result(user["id"]),
         evidence,
