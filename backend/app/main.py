@@ -18,7 +18,7 @@ from .auth.router import router as auth_router
 from .logging_config import configure_logging
 
 app = FastAPI(title="English Journey API", version="0.4.0")
-API_FINGERPRINT = "english-journey-api-0.4.4-frontend-backend-contract-v1"
+API_FINGERPRINT = "english-journey-api-0.4.5-local-pronunciation-v1"
 logger = configure_logging()
 
 
