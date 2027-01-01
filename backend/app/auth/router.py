@@ -141,8 +141,6 @@ def set_user_role(user_id: int, role: str, _admin=Depends(require_super_admin)):
         result = service.set_user_role(user_id, role)
     except service.AccountStoreUnavailable as exc:
         _raise_service_error(exc)
-    except service.AccountStoreUnavailable as exc:
-        _raise_service_error(exc)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if result is None:
@@ -154,6 +152,8 @@ def set_user_role(user_id: int, role: str, _admin=Depends(require_super_admin)):
 def set_user_status(user_id: int, active: bool, _admin=Depends(require_super_admin)):
     try:
         result = service.set_user_status(user_id, active)
+    except service.AccountStoreUnavailable as exc:
+        _raise_service_error(exc)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if result is None:
