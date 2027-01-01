@@ -252,7 +252,7 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
         phone_tips: dict[str, str] = {}
         for record in evidence:
             assessment = record.get("pronunciation")
-            if record.get("skill") != "pronunciation" or not isinstance(assessment, dict) or not assessment.get("reliable"):
+            if record.get("skill") not in {"speaking", "pronunciation"} or not isinstance(assessment, dict) or not assessment.get("reliable"):
                 continue
             seen: set[str] = set()
             for issue in assessment.get("issues", []):
