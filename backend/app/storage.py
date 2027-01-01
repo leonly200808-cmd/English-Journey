@@ -39,9 +39,18 @@ def _empty() -> dict[str, Any]:
     return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": []}
 
 def _connect() -> sqlite3.Connection:
-    _DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        _DATABASE_PATH.parent.chmod(0o700)
+    except OSError:
+        pass
     connection = sqlite3.connect(str(_DATABASE_PATH), timeout=30, isolation_level=None)
     connection.row_factory = sqlite3.Row
+    try:
+        os.chmod(_DATABASE_PATH, 0o600)
+    except OSError:
+        connection.close()
+        raise
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 30000")
     connection.execute("PRAGMA journal_mode = WAL")
