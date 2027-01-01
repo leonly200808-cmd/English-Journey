@@ -1,7 +1,8 @@
-"""Authentication repository adapter over the existing local user store.
+"""Authentication repository adapter over the shared SQLite-backed store.
 
-The adapter deliberately preserves user IDs and the current JSON file format. Learning
-records continue to use those IDs, so no account or learning-data migration is required.
+The adapter keeps the authentication use-cases independent from persistence details.
+User IDs remain stable across the one-time legacy JSON import, preserving links to
+learning records and account-owned preferences.
 """
 from .. import storage
 
