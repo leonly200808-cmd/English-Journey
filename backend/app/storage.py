@@ -342,8 +342,13 @@ def get_user_identity(user_id: int) -> dict[str, Any] | None:
     with _LOCK:
         data = _read()
         user = next((entry for entry in data["users"] if entry["id"] == user_id), None)
-        identity = user.get("story_identity") if user else None
-        return dict(identity) if identity else None
+        if user is None:
+            return None
+        identity = user.get("story_identity")
+        if identity:
+            return dict(identity)
+        gender = user.get("profile_gender")
+        return {"gender": gender} if gender in {"male", "female"} else None
 
 
 def set_user_identity_once(user_id: int, identity: dict[str, Any]) -> dict[str, Any]:
@@ -391,3 +396,35 @@ def create_owner_once(password_hash: str) -> dict[str, Any]:
             "role": "super_admin",
             "is_active": True,
         })
+
+
+def admin_set_user_gender(user_id: int, gender: str) -> dict[str, Any] | None:
+    """Set gender only before the account's permanent story identity is confirmed."""
+    if gender not in {"male", "female", "unset"}:
+        raise ValueError("性别只能设置为男、女或未设置")
+    with _LOCK:
+        data = _read()
+        user = next((item for item in data["users"] if item["id"] == user_id), None)
+        if user is None:
+            return None
+        if user.get("story_identity"):
+            raise ValueError("该账号已确认永久故事身份，不能再修改性别")
+        if gender == "unset":
+            user.pop("profile_gender", None)
+        else:
+            user["profile_gender"] = gender
+        _write(data)
+        return _public(user)
+
+
+def delete_user_and_learning_data(user_id: int) -> bool:
+    """Delete one learner and all user-owned records in one storage write."""
+    with _LOCK:
+        data = _read()
+        if not any(item["id"] == user_id for item in data["users"]):
+            return False
+        data["users"] = [item for item in data["users"] if item["id"] != user_id]
+        for key in ("sessions", "learning_evidence", "diagnostic_results", "vocabulary_lookups", "user_preferences"):
+            data[key] = [item for item in data.get(key, []) if item.get("user_id") != user_id]
+        _write(data)
+        return True
