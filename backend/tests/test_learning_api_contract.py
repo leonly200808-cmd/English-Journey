@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from app import storage
+from app.main import app
+from app.security import hash_password
+
+
+def _client_for_learner(monkeypatch, tmp_path):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    storage._write(storage._empty())
+    storage.save_user({
+        "username": "scenariocheck",
+        "password_hash": hash_password("ScenarioPass123!"),
+        "role": "learner",
+        "is_active": True,
+    })
+    client = TestClient(app)
+    login = client.post("/api/auth/login", json={
+        "username": "scenariocheck",
+        "password": "ScenarioPass123!",
+    })
+    assert login.status_code == 200
+    client.headers.update({"Authorization": "Bearer " + login.json()["access_token"]})
+    return client
+
+
+def test_today_scenario_api_returns_complete_frontend_contract(monkeypatch, tmp_path):
+    client = _client_for_learner(monkeypatch, tmp_path)
+    response = client.get("/api/learning/scenarios/today?scenario_id=cambridge-library-01")
+    assert response.status_code == 200
+    assert response.headers["X-EJ-API-Fingerprint"] == "english-journey-api-0.4.5-local-pronunciation-v1"
+    assert response.headers["X-EJ-Scenario-ID"] == "cambridge-library-01"
+    assert response.headers["X-EJ-Requested-Scenario-ID"] == "cambridge-library-01"
+
+    body = response.json()
+    assert body["id"] == "cambridge-library-01"
+    assert body["tasks"]
+    assert len(body["tasks"]) == len(body["dialogues"])
+    for task, dialogue in zip(body["tasks"], body["dialogues"], strict=True):
+        assert task["id"]
+        assert task["kind"]
+        assert task["prompt"]
+        assert len(dialogue) >= 2
+        assert {line["speaker"] for line in dialogue} >= {"emma", "leon"}
+        assert all(line["text"] and line["translation_zh"] for line in dialogue)
+
+
+def test_default_today_scenario_api_never_returns_an_empty_lesson(monkeypatch, tmp_path):
+    client = _client_for_learner(monkeypatch, tmp_path)
+    response = client.get("/api/learning/scenarios/today")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"]
+    assert len(body["tasks"]) > 0
+    assert len(body["dialogues"]) == len(body["tasks"])
