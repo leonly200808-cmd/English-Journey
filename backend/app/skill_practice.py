@@ -64,8 +64,8 @@ BANK: dict[str, list[dict[str, Any]]] = {
         {"id": "write-a1-want-to-01", "level": "A1", "kind": "write_text", "prompt": "Write one sentence about something you want to do. Use “I want to…”.", "target_error_tag": "writing-want-to-infinitive", "feedback_zh": "表达“想做某事”时，用 want to + 动词原形，例如：I want to read this book。"},
         {"id": "write-a2-01", "level": "A2", "kind": "write_text", "prompt": "Write one sentence about what you did yesterday. Use “Yesterday, I…”.", "accepted": ["yesterday i went to the library", "yesterday i watched a film", "yesterday i worked"], "feedback_zh": "描述昨天的事情，注意使用动词过去式。"},
         {"id": "write-b1-01", "level": "B1", "kind": "write_text", "prompt": "Write one sentence explaining why you enjoy learning English. Use “because”.", "accepted": ["i enjoy learning english because it helps me communicate", "i enjoy learning english because i want to travel", "i enjoy learning english because it is useful"], "feedback_zh": "because 后面补充原因；先把句子写完整、表达清楚。"},
-        {"id": "write-b2-01", "level": "B2", "kind": "write_text", "prompt": "Write one sentence that contrasts two ideas using “although”.", "required_terms": ["although"], "min_words": 8, "feedback_zh": "although 引导让步关系；确保句子包含两个有关联的部分。"},
-        {"id": "write-c1-01", "level": "C1", "kind": "write_text", "prompt": "Write one sentence that presents a balanced contrast using “whereas”.", "required_terms": ["whereas"], "min_words": 10, "feedback_zh": "whereas 可用于清晰对照两个观点或事实，注意句子结构完整。"},
+        {"id": "write-b2-01", "level": "B2", "kind": "write_text", "prompt": "Write one sentence that contrasts two ideas using “although”.", "target_error_tag": "writing-although-contrast", "required_terms": ["although"], "min_words": 8, "feedback_zh": "although 引导让步关系；确保句子包含两个有关联的部分。"},
+        {"id": "write-c1-01", "level": "C1", "kind": "write_text", "prompt": "Write one sentence that presents a balanced contrast using “whereas”.", "target_error_tag": "writing-whereas-contrast", "required_terms": ["whereas"], "min_words": 10, "feedback_zh": "whereas 可用于清晰对照两个观点或事实，注意句子结构完整。"},
     ],
     "pronunciation": [
         {"id": "pron-a1-01", "level": "A1", "kind": "repeat", "prompt": "Listen, then repeat: “Hello, Emma.”", "audio_text": "Hello, Emma.", "answer": "Hello, Emma.", "feedback_zh": "先听清 Hello，再自然地说出 Emma。Emma 会根据这次录音分析英语音素，并用中文提示值得优先练习的声音。"},
@@ -196,7 +196,7 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
     ]
     candidates = [item for item in BANK[skill] if item["level"] == level]
     item = targeted[0] if targeted else (candidates[snapshot.get("practice_attempts", 0) % len(candidates)] if candidates else BANK[skill][0])
-    public = {key: value for key, value in item.items() if key not in {"answer", "accepted"}}
+    public = {key: value for key, value in item.items() if key not in {"answer", "accepted", "target_error_tag"}}
     return {
         "skill": skill,
         "skill_zh": SKILLS[skill],
