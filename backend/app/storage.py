@@ -400,8 +400,8 @@ def create_owner_once(password_hash: str) -> dict[str, Any]:
 
 def admin_set_user_gender(user_id: int, gender: str) -> dict[str, Any] | None:
     """Set gender only before the account's permanent story identity is confirmed."""
-    if gender not in {"male", "female", "unset"}:
-        raise ValueError("性别只能设置为男、女或未设置")
+    if gender not in {"male", "female"}:
+        raise ValueError("性别只能设置为男或女")
     with _LOCK:
         data = _read()
         user = next((item for item in data["users"] if item["id"] == user_id), None)
@@ -409,10 +409,7 @@ def admin_set_user_gender(user_id: int, gender: str) -> dict[str, Any] | None:
             return None
         if user.get("story_identity"):
             raise ValueError("该账号已确认永久故事身份，不能再修改性别")
-        if gender == "unset":
-            user.pop("profile_gender", None)
-        else:
-            user["profile_gender"] = gender
+        user["profile_gender"] = gender
         _write(data)
         return _public(user)
 
