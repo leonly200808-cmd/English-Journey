@@ -12,7 +12,7 @@ QUESTIONS: list[dict[str, Any]] = [
     {"id":"reading-02","skill":"reading","prompt":"“The café closes at six, so we need to leave before then.” When should they leave?","instruction_zh":"根据句意判断：他们应该什么时候离开？","options":[{"id":"a","text":"六点之前"},{"id":"b","text":"六点之后"},{"id":"c","text":"明天早上"}],"answer":"a"},
     {"id":"grammar-03","skill":"grammar","prompt":"Yesterday, I _____ to the market.","instruction_zh":"注意 Yesterday，选择正确的过去式。","options":[{"id":"a","text":"go"},{"id":"b","text":"went"},{"id":"c","text":"goes"}],"answer":"b"},
     {"id":"meaning-02","skill":"reading","prompt":"A: “Would you mind opening the window?” B: “Not at all.” What does B mean?","instruction_zh":"理解礼貌请求及回答。","options":[{"id":"a","text":"B 不介意，愿意帮忙"},{"id":"b","text":"B 非常介意"},{"id":"c","text":"B 没听懂"}],"answer":"a"},
-    {"id":"writing-01","skill":"writing","kind":"short_text","prompt":"Write this in English: 我想要一杯热咖啡。","instruction_zh":"请用英文写出这句话。可以使用 I'd like... 这个礼貌句型。","accepted_answers":["I'd like a hot coffee, please.","I would like a hot coffee, please."],"answer":"I'd like a hot coffee, please."}
+    {"id":"writing-01","skill":"writing","kind":"short_text","prompt":"Write this in English: 我想要一杯热咖啡。","instruction_zh":"请用英文写出这句话。可以使用 I'd like... 这个礼貌句型。","accepted_answers":["I'd like a hot coffee, please.","I would like a hot coffee, please.","I'd like a hot coffee.","I would like a hot coffee.","I want a hot coffee, please.","I want a hot coffee.","Can I have a hot coffee, please?","Could I have a hot coffee, please?","A hot coffee, please."],"answer":"I'd like a hot coffee, please."}
 ]
 
 def public_assessment() -> dict[str, Any]:
