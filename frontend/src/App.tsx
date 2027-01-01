@@ -499,9 +499,9 @@ function JourneyApp() {
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
       setFocusedResult(body as FocusedResult);
       const [skillsResponse, planResponse, weakPointsResponse] = await Promise.all([
-        fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } }),
-        fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } }),
-        fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
+        fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } }).catch(() => null),
+        fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } }).catch(() => null),
+        fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } }).catch(() => null)
       ]);
       if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
       if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
@@ -972,10 +972,10 @@ function JourneyApp() {
       setActiveSubmissionId("");
       const headers = { Authorization: "Bearer " + token };
       const [refreshed, planResponse, skillsResponse, weakPointsResponse] = await Promise.all([
-        fetch("/api/learning/overview", { headers }),
-        fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers }),
-        fetch("/api/learning/skills", { headers }),
-        fetch("/api/learning/weak-points", { headers }),
+        fetch("/api/learning/overview", { headers }).catch(() => null),
+        fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers }).catch(() => null),
+        fetch("/api/learning/skills", { headers }).catch(() => null),
+        fetch("/api/learning/weak-points", { headers }).catch(() => null),
       ]);
       if (refreshed.ok) setOverview(await refreshed.json() as Overview);
       if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
