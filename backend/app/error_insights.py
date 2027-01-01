@@ -62,11 +62,11 @@ def build_error_insights(evidence: list[dict[str, Any]]) -> dict[str, Any]:
         if metadata:
             add("pattern:" + tag, {"pattern_tag": tag, **metadata}, record)
 
-    # A pronunciation issue is counted only when the local phoneme assessment
-    # explicitly marks the complete analysis reliable.
+    # Count phoneme issues only when a complete, reliable numeric assessment exists.
+    from .skill_practice import has_reliable_pronunciation_score
     for record in evidence:
         assessment = record.get("pronunciation")
-        if not isinstance(assessment, dict) or not assessment.get("reliable"):
+        if not has_reliable_pronunciation_score(assessment):
             continue
         # One recording contributes at most one vote per phoneme, even if the
         # sound appears in several words in the same sentence.
