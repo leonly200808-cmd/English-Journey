@@ -86,16 +86,30 @@ def build_plan(
     verified_count = 0
     for item in recent:
         skill = item.get("skill")
-        if skill not in SKILL_NAMES or item.get("correct") not in (True, False):
+        if skill not in SKILL_NAMES:
             continue
         if skill in {"speaking", "writing"}:
             expected_modality = "spoken" if skill == "speaking" else "written"
             if skill_practice.evidence_modality(item) != expected_modality:
                 continue
+        if skill == "pronunciation":
+            assessment = item.get("pronunciation")
+            if (
+                not isinstance(assessment, dict)
+                or assessment.get("reliable") is not True
+                or not isinstance(assessment.get("score"), (int, float))
+                or not 0 <= float(assessment["score"]) <= 100
+            ):
+                continue
+            observed_result = float(assessment["score"]) / 100
+        else:
+            if item.get("correct") not in (True, False):
+                continue
+            observed_result = float(item["correct"])
         weight = _age_weight(item, now)
         bucket = behavior.setdefault(skill, {"correct": 0.0, "total": 0.0, "count": 0})
         bucket["total"] += weight
-        bucket["correct"] += weight * int(item["correct"])
+        bucket["correct"] += weight * observed_result
         bucket["count"] += 1
         verified_count += 1
 
