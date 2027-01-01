@@ -127,6 +127,15 @@ health_matches() {
     "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.4-frontend-backend-contract-v1" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/gender" in d.get("required_routes", []) and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) and "/api/learning/scenarios/today" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
+if ! "$PYTHON" -c "import multipart" >/dev/null 2>&1; then
+  echo "正在准备录音上传依赖…"
+  "$PYTHON" -m pip install "python-multipart>=0.0.9,<1.0" || exit 1
+fi
+if [ ! -x "$BACKEND/.local/whisper.cpp/build/bin/whisper-cli" ] || [ ! -s "$BACKEND/.local/whisper.cpp/models/ggml-small.en.bin" ] || [ ! -f "$FRONTEND/.cert/localhost.pem" ]; then
+  echo "首次准备免费本地语音识别与 HTTPS 安全录音环境（需要联网下载开源组件和模型）…"
+  bash "$ROOT/scripts/setup_local_speech.sh" || exit 1
+fi
+
 if ! health_matches; then
   if lsof -nP -iTCP:8001 -sTCP:LISTEN >/dev/null 2>&1; then
     stop_owned_listener 8001 "$BACKEND" "uvicorn" || exit 1
@@ -154,13 +163,13 @@ fi
 
 frontend_matches() {
   local page
-  page="$(curl -fsS --max-time 2 http://127.0.0.1:8000/ 2>/dev/null)" || return 1
+  page="$(curl -kfsS --max-time 2 https://127.0.0.1:8000/ 2>/dev/null)" || return 1
   [[ "$page" == *"<title>English Journey</title>"* && "$page" == *'src="/src/main.tsx"'* ]] || return 1
 
   # A matching HTML shell is not enough: an unrelated/stale Vite server can
   # serve the same entry page while proxying API calls to the wrong backend.
   # Verify the backend reached THROUGH Vite's /api proxy is this checkout.
-  curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
+  curl -kfsS --max-time 2 https://127.0.0.1:8000/api/health 2>/dev/null |
     "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.4-frontend-backend-contract-v1" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/gender" in d.get("required_routes", []) and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) and "/api/learning/scenarios/today" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
@@ -193,8 +202,11 @@ else
   echo "前端已运行。"
 fi
 
-open -a Safari "http://localhost:8000/"
-echo "English Journey 手机统一入口已就绪（8000），后端仅监听本机 8001。"
+open -a Safari "https://localhost:8000/"
+LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+echo "English Journey HTTPS 入口已就绪（8000），后端仅监听本机 8001。"
+[ -z "$LAN_IP" ] || echo "iPhone 同一 Wi-Fi 访问：https://$LAN_IP:8000/"
+echo "iPhone 首次使用麦克风前，请安装并信任 mkcert 根证书（路径见安装提示）。"
 echo "后端日志：$LOG_DIR/backend.log"
 echo "前端日志：$LOG_DIR/frontend.log"
 wait
