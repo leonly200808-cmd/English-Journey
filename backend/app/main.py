@@ -229,6 +229,12 @@ def today_scenario(response: Response, user=Depends(current_user), exclude_scena
             item for item in weak_points["recurring_errors"]
             if item.get("domain") == "written"
             and item.get("pattern_tag") in learning.TRANSFER_PATTERNS
+            and scenario["id"] not in {
+                str(record.get("scenario_id") or "")
+                for record in evidence
+                if record.get("correct") is False
+                and item.get("pattern_tag") in record.get("error_tags", [])
+            }
             and not any(
                 record.get("scenario_id") == scenario["id"]
                 and record.get("task_id") == "transfer-" + str(item["pattern_tag"])
