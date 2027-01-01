@@ -439,10 +439,26 @@ def delete_user_and_learning_data(user_id: int) -> bool:
 
 
 def list_vocabulary_review_states(user_id: int) -> list[dict[str, Any]]:
-    """Return the learner's persisted spaced-repetition state, never another user's."""
+    """Return persisted review state and safely initialize legacy lookup-only records."""
     with _LOCK:
         data = _read()
-        return [dict(item) for item in data.get("vocabulary_review_states", []) if item.get("user_id") == user_id]
+        states = data.setdefault("vocabulary_review_states", [])
+        known = {item.get("word") for item in states if item.get("user_id") == user_id}
+        now = datetime.now(timezone.utc).isoformat()
+        changed = False
+        for lookup in data.get("vocabulary_lookups", []):
+            word = lookup.get("word")
+            if lookup.get("user_id") == user_id and word and word not in known:
+                states.append({
+                    "user_id": user_id, "word": word, "repetitions": 0,
+                    "interval_days": 0, "due_at": now,
+                    "last_reviewed_at": None, "status": "new",
+                })
+                known.add(word)
+                changed = True
+        if changed:
+            _write(data)
+        return [dict(item) for item in states if item.get("user_id") == user_id]
 
 
 def grade_vocabulary_review(user_id: int, word: str, rating: str) -> dict[str, Any] | None:
