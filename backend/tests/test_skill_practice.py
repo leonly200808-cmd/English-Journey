@@ -192,3 +192,12 @@ def test_reliable_pronunciation_scores_are_recorded_as_a_separate_trend():
     assert snapshot["accuracy"] == 85
     assert snapshot["evidence_count"] == 3
     assert "2 次可靠发音分析" in snapshot["status_zh"]
+
+
+def test_unlisted_natural_speaking_response_is_not_marked_wrong_or_counted_as_evidence():
+    result = skill_practice.evaluate(
+        "speaking", "speak-a1-02", "Would you mind repeating that for me?",
+    )
+    assert result["correct"] is None
+    assert result["needs_review"] is True
+    assert "先不判错" in result["feedback_zh"]
