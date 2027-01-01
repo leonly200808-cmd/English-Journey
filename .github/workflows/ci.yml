@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, feat/kv-aligned-button-motion, feat/permanent-identity-and-admin-preview, feat/rebuilt-auth-system, "fix/**"]
   pull_request:
-    branches: [main, feat/character-assets, feat/kv-aligned-button-motion, fix/unified-local-launcher]
+    branches: [main, feat/character-assets, feat/kv-aligned-button-motion, feat/profile-security-admin-controls, fix/unified-local-launcher]
 
 jobs:
   backend:
