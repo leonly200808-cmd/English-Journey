@@ -65,7 +65,8 @@ function JourneyApp() {
   const [submitting, setSubmitting] = useState(false);
   const [lessonError, setLessonError] = useState("");
   const [lookup, setLookup] = useState<WordCard | null>(null);
-  const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);\n  const [reviewActionWord, setReviewActionWord] = useState<string | null>(null);
+  const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
+  const [reviewActionWord, setReviewActionWord] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showChineseHelp, setShowChineseHelp] = useState(false);
   const [dialogueTranslations, setDialogueTranslations] = useState<Record<number, boolean>>({});
@@ -106,7 +107,8 @@ function JourneyApp() {
     setSubmitting(false);
     setLessonError("");
     setLookup(null);
-    setReviewWords([]);\n    setReviewActionWord(null);
+    setReviewWords([]);
+    setReviewActionWord(null);
     setGoalMinutes(60);
     setShowHint(false);
     setShowChineseHelp(false);
