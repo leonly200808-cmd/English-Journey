@@ -388,6 +388,7 @@ function JourneyApp() {
         throw new Error(body.detail || "管理员操作失败");
       }
       if (action === "delete") { setAdminUsers(items => items.filter(item => item.id !== userId)); setSelectedAdminUserId(null); }
+      if (action === "gender") setAdminUsers(items => items.map(item => item.id === userId ? { ...item, profile_gender: value === "male" || value === "female" ? value : null } : item));
       if (action === "reset-password") setAdminResetPassword("");
       setAdminActionMessage(action === "reset-password" ? "密码已重置，旧登录会话已全部失效。" : action === "revoke-sessions" ? "该账号的所有登录会话已撤销。" : action === "delete" ? "账号及关联学习数据已删除。" : "账号性别已更新。");
     } catch (error) {
