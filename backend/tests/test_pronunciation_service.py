@@ -109,7 +109,7 @@ def test_open_ended_speaking_scores_the_words_the_learner_actually_said():
         ["Can I have a cup of tea, please?", "I'd like some tea."],
         use_transcript_as_reference=True,
     )
-    assert reference == "I would love a cup of tea."
+    assert reference is None
 
 
 def test_speaking_uses_curated_reference_when_a_natural_variant_matches():
@@ -177,3 +177,12 @@ def test_assessment_degrades_gracefully_when_local_engine_is_not_installed(tmp_p
     assert result["score"] is None
     assert result["issues"] == []
     assert "语音转写仍可使用" in result["feedback_zh"]
+
+
+def test_open_ended_speaking_does_not_use_asr_transcript_as_its_own_pronunciation_reference():
+    reference = speech_service._select_pronunciation_reference(
+        "I would love a cup of tea.",
+        ["Can I have a cup of tea, please?", "I'd like some tea."],
+        use_transcript_as_reference=True,
+    )
+    assert reference is None
