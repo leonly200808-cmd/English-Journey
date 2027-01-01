@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from math import ceil
+from math import ceil, floor
 from typing import Any
 
 from . import skill_practice
@@ -118,8 +118,11 @@ def build_plan(
     combined.sort(key=lambda item: (item[1], -item[2], item[0]))
     weak_focus = combined[0][0] if combined else "speaking"
     daily_goal = max(15, min(int(goal_minutes), 180))
-    studied_today = round(max(0.0, float(study_minutes_today)), 1)
-    remaining_goal = max(0, int(ceil(daily_goal - studied_today)))
+    studied_today_exact = max(0.0, float(study_minutes_today))
+    # Use the exact accumulated time for goal decisions. The public display is
+    # rounded down to one decimal so it never appears complete prematurely.
+    studied_today = floor(studied_today_exact * 10) / 10
+    remaining_goal = max(0, int(ceil(max(0.0, daily_goal - studied_today_exact))))
     # Due reviews can influence today's focus only while there is still planned time.
     focus = "vocabulary" if review_due_count >= 5 and remaining_goal > 0 else weak_focus
     focus_name = SKILL_NAMES[focus]
@@ -155,14 +158,14 @@ def build_plan(
     # A plan is a remaining-time recommendation, not a fresh full-hour assignment
     # every time the learner opens the app. Never let elapsed time create extra work.
     # Due retrieval gets priority, but it must fit inside the remaining daily budget.
-    review_minutes = min(remaining_goal, 15, max(0, review_due_count * 2))
+    review_minutes = min(remaining_goal, 15, max(0, review_due_count * 2)) if has_diagnostic else 0
     remaining = max(0, remaining_goal - review_minutes)
     blocks_raw = [
         (0.40, "真实情境交流", ["speaking", "listening"]),
         (0.25, "薄弱点强化", [weak_focus]),
         (0.20, "听辨与表达迁移", ["listening", "pronunciation"]),
         (0.15, "阅读与简短表达", ["reading", "writing"]),
-    ] if remaining > 0 else []
+    ] if has_diagnostic and remaining > 0 else []
     # Largest-remainder allocation keeps short plans usable: no zero-minute
     # activities are shown, and all integer minutes still add up exactly.
     allocations = [
