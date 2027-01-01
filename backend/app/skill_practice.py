@@ -148,6 +148,14 @@ def active_error_evidence(evidence: list[dict[str, Any]]) -> list[dict[str, Any]
     return active
 
 
+def has_reliable_pronunciation_score(assessment: Any) -> bool:
+    """A pronunciation result is usable only when the complete analysis is explicitly reliable."""
+    if not isinstance(assessment, dict) or assessment.get("reliable") is not True:
+        return False
+    score = assessment.get("score")
+    return isinstance(score, (int, float)) and not isinstance(score, bool) and 0 <= float(score) <= 100
+
+
 def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list[dict[str, Any]]) -> dict[str, Any]:
     """Estimate each skill from evidence that actually measures that skill."""
     initial = (diagnostic or {}).get("skill_breakdown", {}).get(skill, {})
@@ -166,11 +174,7 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
         # Count only complete, reliable phoneme assessments with a numeric score.
         skill_evidence = [
             item for item in skill_evidence
-            if isinstance(item.get("pronunciation"), dict)
-            and item["pronunciation"].get("reliable") is True
-            and isinstance(item["pronunciation"].get("score"), (int, float))
-            and not isinstance(item["pronunciation"].get("score"), bool)
-            and 0 <= float(item["pronunciation"]["score"]) <= 100
+            if has_reliable_pronunciation_score(item.get("pronunciation"))
         ]
     attempts = skill_evidence[-12:]
     recent_total = len(attempts)
@@ -271,7 +275,7 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
         phone_tips: dict[str, str] = {}
         for record in evidence:
             assessment = record.get("pronunciation")
-            if record.get("skill") not in {"speaking", "pronunciation"} or not isinstance(assessment, dict) or not assessment.get("reliable"):
+            if record.get("skill") not in {"speaking", "pronunciation"} or not has_reliable_pronunciation_score(assessment):
                 continue
             seen: set[str] = set()
             for issue in assessment.get("issues", []):
