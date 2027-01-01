@@ -617,24 +617,24 @@ def test_bearer_scheme_is_case_insensitive_with_a_valid_session():
 
 
 def test_login_throttles_repeated_failures_and_resets_after_success():
-    from app import main as main_module
+    from app.auth import service as auth_service
 
-    with main_module._LOGIN_FAILURES_LOCK:
-        main_module._LOGIN_FAILURES.clear()
+    with auth_service._LOGIN_FAILURES_LOCK:
+        auth_service._LOGIN_FAILURES.clear()
 
     client_key = "testclient"
     with TestClient(app) as client:
-        main_module._record_login_failure(client_key)
-        main_module._record_login_failure(client_key)
+        auth_service._record_login_failure(client_key)
+        auth_service._record_login_failure(client_key)
         success = client.post("/api/auth/login", json={
             "username": "Leon",
             "password": "TestPass123!",
         })
         assert success.status_code == 200
-        assert not main_module._login_is_limited(client_key)
-        main_module._clear_login_failures(client_key)
+        assert not auth_service._login_is_limited(client_key)
+        auth_service._clear_login_failures(client_key)
 
-        for _ in range(main_module._LOGIN_MAX_FAILURES):
+        for _ in range(auth_service._LOGIN_MAX_FAILURES):
             failed = client.post("/api/auth/login", json={
                 "username": "Leon",
                 "password": "DefinitelyWrong123!",
@@ -647,8 +647,8 @@ def test_login_throttles_repeated_failures_and_resets_after_success():
         })
         assert limited.status_code == 429
 
-    with main_module._LOGIN_FAILURES_LOCK:
-        main_module._LOGIN_FAILURES.clear()
+    with auth_service._LOGIN_FAILURES_LOCK:
+        auth_service._LOGIN_FAILURES.clear()
 
 
 
@@ -708,3 +708,34 @@ def test_female_identity_maps_to_emma_and_preferences_cannot_override_identity()
         )
         assert rejected.status_code == 422
         assert client.get("/api/profile/identity", headers=headers).json()["protagonist"] == "emma"
+
+
+
+def test_authentication_preserves_all_existing_account_and_learning_data():
+    """Login/logout may change sessions, but must not rewrite learner-owned data."""
+    before = storage._read()
+    before_without_sessions = {key: value for key, value in before.items() if key != "sessions"}
+
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+
+        after_login = storage._read()
+        assert {key: value for key, value in after_login.items() if key != "sessions"} == before_without_sessions
+        owner_before = next(item for item in before["users"] if item["username"].casefold() == "leon")
+        owner_after = next(item for item in after_login["users"] if item["username"].casefold() == "leon")
+        assert owner_after["id"] == owner_before["id"]
+        assert owner_after["password_hash"] == owner_before["password_hash"]
+
+        logout = client.post(
+            "/api/auth/logout",
+            headers={"Authorization": "Bearer " + token},
+        )
+        assert logout.status_code == 200
+
+    after_logout = storage._read()
+    assert {key: value for key, value in after_logout.items() if key != "sessions"} == before_without_sessions
