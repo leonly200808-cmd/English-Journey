@@ -63,6 +63,9 @@ def build_error_insights(evidence: list[dict[str, Any]]) -> dict[str, Any]:
         assessment = record.get("pronunciation")
         if not isinstance(assessment, dict) or not assessment.get("reliable"):
             continue
+        # One recording contributes at most one vote per phoneme, even if the
+        # sound appears in several words in the same sentence.
+        seen_in_record: set[str] = set()
         for issue in assessment.get("issues", []):
             if not isinstance(issue, dict):
                 continue
@@ -70,6 +73,9 @@ def build_error_insights(evidence: list[dict[str, Any]]) -> dict[str, Any]:
             if not phone:
                 continue
             key = "phoneme:" + phone.casefold()
+            if key in seen_in_record:
+                continue
+            seen_in_record.add(key)
             add(key, {
                 "label_zh": f"发音音素 /{phone}/",
                 "description_zh": "在不同单词中留意这个声音；只依据可靠的本地音素分析提示。",
