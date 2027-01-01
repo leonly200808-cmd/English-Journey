@@ -594,24 +594,27 @@ function JourneyApp() {
               <p>MEET & CHAT</p>
               <h3>学院咖啡馆</h3>
               <span>点单、聊天，认识新朋友</span>
+              <strong className="home-scene-cta">进入学习 <span aria-hidden="true">→</span></strong>
             </div>
-          </article>
-          <article className="home-scene-card home-scene-classroom">
+          </button>
+          <button type="button" className="home-scene-card home-scene-classroom" onClick={() => startScenario("cambridge-classroom-01")} aria-label="进入学院教室学习">
             <div className="home-scene-art" aria-hidden="true"><span>▤</span></div>
             <div className="home-scene-copy">
               <p>LEARN TOGETHER</p>
               <h3>学院教室</h3>
               <span>课堂交流，表达自己的想法</span>
+              <strong className="home-scene-cta">进入学习 <span aria-hidden="true">→</span></strong>
             </div>
-          </article>
-          <article className="home-scene-card home-scene-campus">
+          </button>
+          <button type="button" className="home-scene-card home-scene-campus" onClick={() => startScenario("cambridge-campus-01")} aria-label="进入剑桥校园学习">
             <div className="home-scene-art" aria-hidden="true"><span>⌖</span></div>
             <div className="home-scene-copy">
               <p>EXPLORE CAMBRIDGE</p>
               <h3>剑桥校园</h3>
               <span>问路、漫步，体验校园日常</span>
+              <strong className="home-scene-cta">进入学习 <span aria-hidden="true">→</span></strong>
             </div>
-          </article>
+          </button>
         </div>
       </section>
     </main>}

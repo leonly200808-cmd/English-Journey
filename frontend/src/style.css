@@ -388,3 +388,6 @@ button:disabled{cursor:not-allowed}
 .home-scene-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(53,69,80,.12);border-color:rgba(161,125,73,.55);}
 .home-scene-card:focus-visible{outline:3px solid rgba(161,125,73,.55);outline-offset:3px;}
 .home-library-action:disabled{opacity:.55;cursor:wait;}
+
+.home-scene-copy .home-scene-cta{display:inline-flex;align-items:center;gap:5px;margin-top:9px;color:#8b7048;font-size:10px;font-weight:700;letter-spacing:.02em;}
+.home-scene-card:hover .home-scene-cta{color:#6d5432;}
