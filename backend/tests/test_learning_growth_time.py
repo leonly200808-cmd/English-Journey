@@ -400,7 +400,7 @@ def test_verified_scenario_submission_updates_the_adaptive_plan(monkeypatch, tmp
 
     submitted = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-        json={"answer": "Where can I find the history books?"},
+        json={"answer": "Where can I find the history books?", "modality": "spoken"},
         headers=headers,
     )
     assert submitted.status_code == 200
