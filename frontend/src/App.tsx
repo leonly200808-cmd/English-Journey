@@ -470,8 +470,8 @@ function JourneyApp() {
   }
 
   function renderWordText(text: string, context: string) {
-    return text.split(/(\b[A-Za-z]+(?:'[A-Za-z]+)?\b)/g).map((part, index) =>
-      /^[A-Za-z]/.test(part)
+    return text.split(/([\p{L}]+(?:['’][\p{L}]+)?)/gu).map((part, index) =>
+      /^[\p{L}]/u.test(part)
         ? <button type="button" className="word-inline" key={index} onClick={() => openWord(part, context)}>{part}</button>
         : part
     );
