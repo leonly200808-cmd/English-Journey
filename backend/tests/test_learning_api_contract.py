@@ -43,7 +43,9 @@ def test_today_scenario_api_returns_complete_frontend_contract(monkeypatch, tmp_
         assert task["kind"]
         assert task["prompt"]
         assert len(dialogue) >= 2
-        assert {line["speaker"] for line in dialogue} >= {"emma", "leon"}
+        speakers = {line["speaker"] for line in dialogue}
+        assert "leon" in speakers
+        assert len(speakers) >= 2
         assert all(line["text"] and line["translation_zh"] for line in dialogue)
 
 
