@@ -201,17 +201,25 @@ function JourneyApp() {
   // a missed heartbeat is capped by the backend so closed browsers cannot inflate time.
   useEffect(() => {
     if (!token || !user || (tab !== "learn" && tab !== "practice")) return;
+    if (tab === "learn" && !scenario) return;
+    if (tab === "practice" && !focusedPractice) return;
     let disposed = false;
     let sessionId = "";
     let heartbeatTimer = 0;
+    let lastActivityAt = Date.now();
     const headers = { "Content-Type": "application/json", Authorization: "Bearer " + token };
+    const markActivity = () => { lastActivityAt = Date.now(); };
+    const isActivelyVisible = () => document.visibilityState === "visible" && Date.now() - lastActivityAt < 180000;
     const heartbeat = (active: boolean) => {
       if (!sessionId || disposed) return;
       void fetch(`/api/learning/time/sessions/${sessionId}/heartbeat`, {
-        method: "POST", headers, body: JSON.stringify({ active })
+        method: "POST", headers, body: JSON.stringify({ active: active && isActivelyVisible() })
       }).catch(() => undefined);
     };
-    const onVisibilityChange = () => heartbeat(document.visibilityState === "visible");
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") markActivity();
+      heartbeat(document.visibilityState === "visible");
+    };
     fetch("/api/learning/time/sessions", {
       method: "POST", headers, body: JSON.stringify({ activity: tab === "learn" ? "lesson" : "practice" })
     }).then(async response => {
@@ -223,8 +231,11 @@ function JourneyApp() {
       }
       sessionId = String(body.id);
       setStudyTimeError("");
-      heartbeatTimer = window.setInterval(() => heartbeat(document.visibilityState === "visible"), 15000);
+      heartbeatTimer = window.setInterval(() => heartbeat(true), 15000);
       document.addEventListener("visibilitychange", onVisibilityChange);
+      document.addEventListener("pointerdown", markActivity, { passive: true });
+      document.addEventListener("keydown", markActivity);
+      document.addEventListener("touchstart", markActivity, { passive: true });
       onVisibilityChange();
     }).catch(error => {
       if (!disposed) setStudyTimeError(error instanceof Error ? error.message : "学习时长暂时无法记录");
@@ -233,26 +244,32 @@ function JourneyApp() {
       disposed = true;
       if (heartbeatTimer) window.clearInterval(heartbeatTimer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.removeEventListener("pointerdown", markActivity);
+      document.removeEventListener("keydown", markActivity);
+      document.removeEventListener("touchstart", markActivity);
       if (sessionId) {
         void fetch(`/api/learning/time/sessions/${sessionId}/finish`, { method: "POST", headers });
       }
     };
-  }, [token, user, tab]);
+  }, [token, user, tab, scenario?.id, focusedPractice?.item.id]);
 
   useEffect(() => {
     if (!token || !user || tab !== "growth") return;
     let active = true;
     const headers = { Authorization: "Bearer " + token };
     const offset = new Date().getTimezoneOffset();
-    fetch(`/api/learning/growth?timezone_offset_minutes=${offset}`, { headers })
-      .then(async response => {
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.detail || "成长趋势暂时无法加载");
-        return body as GrowthSummary;
-      })
-      .then(body => { if (active) setGrowthSummary(body); })
-      .catch(() => { if (active) setGrowthSummary(null); });
-    return () => { active = false; };
+    // Allow the previous learning session's final heartbeat to be committed first.
+    const timer = window.setTimeout(() => {
+      fetch(`/api/learning/growth?timezone_offset_minutes=${offset}`, { headers })
+        .then(async response => {
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(body.detail || "成长趋势暂时无法加载");
+          return body as GrowthSummary;
+        })
+        .then(body => { if (active) setGrowthSummary(body); })
+        .catch(() => { if (active) setGrowthSummary(null); });
+    }, 450);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [token, user, tab]);
 
 
