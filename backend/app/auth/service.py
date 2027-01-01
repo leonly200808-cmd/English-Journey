@@ -216,3 +216,48 @@ def set_user_status(user_id: int, active: bool):
     except Exception as exc:
         logger.error("auth_store_unavailable operation=set_user_status error_type=%s", type(exc).__name__)
         raise AccountStoreUnavailable() from exc
+
+
+def admin_set_user_gender(user_id: int, gender: str):
+    try:
+        target = repository.get_user(user_id)
+        if target is None:
+            return None
+        if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
+            raise ValueError("Leon 的最高管理员身份与资料不可修改")
+        return repository.admin_set_user_gender(user_id, gender)
+    except ValueError:
+        raise
+    except Exception as exc:
+        logger.error("auth_store_unavailable operation=admin_set_gender error_type=%s", type(exc).__name__)
+        raise AccountStoreUnavailable() from exc
+
+
+def admin_reset_password(user_id: int, new_password: str) -> bool:
+    try:
+        target = repository.get_user(user_id)
+        if target is None:
+            return False
+        if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
+            raise ValueError("不能重置最高管理员密码")
+        return repository.update_password_and_revoke_sessions(user_id, hash_password(new_password))
+    except ValueError:
+        raise
+    except Exception as exc:
+        logger.error("auth_store_unavailable operation=admin_reset_password error_type=%s", type(exc).__name__)
+        raise AccountStoreUnavailable() from exc
+
+
+def admin_delete_user(user_id: int) -> bool:
+    try:
+        target = repository.get_user(user_id)
+        if target is None:
+            return False
+        if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
+            raise ValueError("不能删除最高管理员账号")
+        return repository.delete_user_and_learning_data(user_id)
+    except ValueError:
+        raise
+    except Exception as exc:
+        logger.error("auth_store_unavailable operation=admin_delete_user error_type=%s", type(exc).__name__)
+        raise AccountStoreUnavailable() from exc
