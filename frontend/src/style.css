@@ -378,3 +378,7 @@ button:disabled{cursor:not-allowed}
  .home-scene-copy h3{font-size:16px;}
  .home-scene-copy>span{font-size:10px;}
 }
+
+/* Soft Cambridge gate backdrop for the home screen; content remains on clean foreground layers. */
+.home-page{position:relative;isolation:isolate;background:transparent;}
+.home-page::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-28px;left:50%;width:100vw;transform:translateX(-50%);background-image:linear-gradient(180deg,rgba(250,249,245,.58),rgba(250,249,245,.68)),url("/assets/backgrounds/cambridge-gate-background.webp");background-size:cover;background-position:center top;background-repeat:no-repeat;filter:blur(6px);pointer-events:none;}
