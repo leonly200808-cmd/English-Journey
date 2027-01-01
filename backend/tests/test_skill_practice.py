@@ -950,3 +950,20 @@ def test_learning_submissions_require_idempotency_keys():
         )
     assert focused.status_code == 422
     assert scenario.status_code == 422
+
+
+
+def test_pronunciation_insights_ignore_reliable_flags_without_valid_scores():
+    from app.error_insights import build_error_insights
+
+    result = build_error_insights([{
+        "skill": "pronunciation",
+        "correct": True,
+        "created_at": "2027-01-01T00:00:00+00:00",
+        "pronunciation": {
+            "reliable": True,
+            "issues": [{"expected_phone": "th", "tip_zh": "舌尖轻触上齿。"}],
+        },
+    }])
+    assert result["watching"] == []
+    assert result["recurring_errors"] == []
