@@ -187,3 +187,34 @@ def test_curated_lesson_glosses_take_precedence_over_general_dictionary_data():
     from app.vocabulary import lookup
 
     assert lookup("window")["meaning"] == "窗户"
+
+
+def test_transfer_writing_only_scores_clear_complete_clauses():
+    from app import learning
+
+    although = learning.build_transfer_task("cambridge-library-01", "writing-although-contrast")
+    assert although is not None
+    assert learning.evaluate_transfer(
+        although, "Although the weather was bad, we enjoyed the trip."
+    )["correct"] is True
+    incomplete_although = learning.evaluate_transfer(
+        although, "Although the weather was bad."
+    )
+    assert incomplete_although["correct"] is None
+    assert incomplete_although["needs_review"] is True
+
+    whereas = learning.build_transfer_task("cambridge-library-01", "writing-whereas-contrast")
+    assert whereas is not None
+    assert learning.evaluate_transfer(
+        whereas, "The library is quiet, whereas the cafe is busy."
+    )["correct"] is True
+    incomplete_whereas = learning.evaluate_transfer(
+        whereas, "The library is quiet, whereas the cafe."
+    )
+    assert incomplete_whereas["correct"] is None
+    assert incomplete_whereas["needs_review"] is True
+
+    missing_target = learning.evaluate_transfer(
+        whereas, "The library is quiet, and the cafe is busy."
+    )
+    assert missing_target["correct"] is False
