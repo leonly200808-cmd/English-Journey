@@ -133,6 +133,7 @@ class StudySessionHeartbeat(BaseModel):
 class CharacterSpeechInput(BaseModel):
     text: str = Field(min_length=1, max_length=400)
     character: str = Field(pattern="^(leon|emma|venus|clara)$")
+    pace: float = Field(default=1.0, ge=0.80, le=1.15)
 
 
 class StoryIdentityInput(BaseModel):
@@ -153,7 +154,7 @@ def get_local_speech_engine(user=Depends(current_user)):
 @app.post("/api/learning/speech/synthesize")
 def synthesize_character_speech(payload: CharacterSpeechInput, user=Depends(current_user)):
     try:
-        audio = local_tts.synthesize_wav(payload.text, payload.character)
+        audio = local_tts.synthesize_wav(payload.text, payload.character, pace=payload.pace)
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=503 if isinstance(exc, RuntimeError) else 422, detail=str(exc))
     return StreamingResponse(
