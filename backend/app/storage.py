@@ -439,7 +439,7 @@ def delete_user_and_learning_data(user_id: int) -> bool:
         if not any(item["id"] == user_id for item in data["users"]):
             return False
         data["users"] = [item for item in data["users"] if item["id"] != user_id]
-        for key in ("sessions", "learning_evidence", "diagnostic_results", "vocabulary_lookups", "user_preferences", "vocabulary_review_states"):
+        for key in ("sessions", "learning_evidence", "diagnostic_results", "vocabulary_lookups", "user_preferences", "vocabulary_review_states", "study_sessions"):
             data[key] = [item for item in data.get(key, []) if item.get("user_id") != user_id]
         _write(data)
         return True
