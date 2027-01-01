@@ -570,9 +570,8 @@ function JourneyApp() {
         <div className="home-library-overlay" />
         <div className="home-library-content">
           <p className="eyebrow">CAMBRIDGE COLLEGE</p>
-          <h1>在学院图书馆</h1>
+          <h1>学院图书馆</h1>
           <p>走进校园，开始今天的英语旅程。</p>
-          <span className="home-library-hint">点击进入 <span aria-hidden="true">→</span></span>
         </div>
       </button>
 
