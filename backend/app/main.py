@@ -219,14 +219,38 @@ def today_scenario(response: Response, user=Depends(current_user), exclude_scena
         storage.latest_diagnostic_result(user["id"]),
         evidence,
     )
-    # Keep authored task order: each dialogue turn is paired with the task at the same index.
-    # Reordering tasks alone makes the learner see dialogue from a different activity.
+    # After a repeated, verified writing issue is practised, bring it back once
+    # in a different story scene to check transfer rather than memorisation.
     tasks = list(scenario["tasks"])
+    dialogues = list(scenario["dialogues"])
+    weak_points = error_insights.build_error_insights(evidence)
+    transfer = next(
+        (
+            item for item in weak_points["recurring_errors"]
+            if item.get("domain") == "written"
+            and item.get("pattern_tag") in learning.TRANSFER_PATTERNS
+            and not any(
+                record.get("scenario_id") == scenario["id"]
+                and record.get("task_id") == "transfer-" + str(item["pattern_tag"])
+                for record in evidence
+            )
+        ),
+        None,
+    )
+    if transfer:
+        transfer_task = learning.build_transfer_task(scenario["id"], str(transfer["pattern_tag"]))
+        if transfer_task:
+            tasks.append(transfer_task)
+            dialogues.append([{
+                "speaker": "emma",
+                "text": "Let's try using that expression in a different situation.",
+                "translation_zh": "我们换一个情境，试着把刚才练习的表达用出来吧。",
+            }])
     identity = storage.get_user_identity(user["id"])
     protagonist = identity["protagonist"] if identity else "leon"
     response.headers["X-EJ-Scenario-ID"] = scenario["id"]
     response.headers["X-EJ-Requested-Scenario-ID"] = scenario_id or ""
-    return learning.public_scenario({**scenario, "tasks": tasks}, protagonist=protagonist)
+    return learning.public_scenario({**scenario, "tasks": tasks, "dialogues": dialogues}, protagonist=protagonist)
 
 
 @app.post("/api/learning/scenarios/{scenario_id}/tasks/{task_id}/submit")
@@ -237,7 +261,11 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         raise HTTPException(status_code=404, detail=str(exc).strip("'"))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    task_definition = next(task for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id)
+    task_definition = next((task for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id), None)
+    if task_definition is None and task_id.startswith("transfer-"):
+        task_definition = learning.build_transfer_task(scenario_id, task_id.removeprefix("transfer-"))
+    if task_definition is None:
+        raise HTTPException(status_code=404, detail="任务不存在")
     modality = {"spoken_response": "spoken", "short_text": "written"}.get(task_definition["kind"], "recognition")
     record = None
     if result["correct"] is not None:
