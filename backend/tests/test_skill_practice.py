@@ -740,3 +740,17 @@ def test_repeated_reliable_phoneme_issue_selects_a_targeted_pronunciation_drill(
     assert "针对性强化" in practice["focus_reason_zh"]
     result = skill_practice.evaluate("pronunciation", "pron-target-think", "think")
     assert result["correct"] is True
+
+
+def test_two_successful_transfer_checks_in_different_scenes_clear_old_writing_weak_point():
+    from app.error_insights import build_error_insights
+    from app.skill_practice import active_error_evidence
+    tag = "writing-want-to-infinitive"
+    evidence = [
+        {"skill": "writing", "modality": "written", "correct": False, "error_tags": [tag]},
+        {"skill": "writing", "modality": "written", "correct": False, "error_tags": [tag]},
+        {"skill": "writing", "modality": "written", "correct": True, "task_id": "transfer-" + tag, "scenario_id": "cambridge-cafe-01"},
+        {"skill": "writing", "modality": "written", "correct": True, "task_id": "transfer-" + tag, "scenario_id": "cambridge-station-01"},
+    ]
+    assert active_error_evidence(evidence) == []
+    assert build_error_insights(evidence)["recurring_errors"] == []
