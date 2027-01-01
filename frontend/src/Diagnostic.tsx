@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+const API_FINGERPRINT = "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound";
+
 type Option = { id: string; text: string };
 type Question = { id: string; skill: string; kind?: string; prompt: string; instruction_zh: string; options?: Option[] };
 type Assessment = { title: string; description: string; estimated_minutes: number; questions: Question[] };
@@ -60,7 +62,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       }
       const fingerprint = assessmentResponse.headers.get("X-EJ-API-Fingerprint");
       const resultFingerprint = resultResponse.headers.get("X-EJ-API-Fingerprint");
-      if (!fingerprint || fingerprint !== resultFingerprint) {
+      if (fingerprint !== API_FINGERPRINT || resultFingerprint !== API_FINGERPRINT) {
         throw new Error("诊断接口前后端版本不一致，请更新并重启 English Journey。");
       }
       const [assessmentBody, resultBody] = await Promise.all([
@@ -90,7 +92,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       if(!response.ok)throw new Error(body.detail||"提交失败，请重试");
       if (!isResultPayload(body)) throw new Error("后端返回的诊断结果不完整，暂时无法保存评估页面。");
       const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
-      if (!fingerprint) throw new Error("诊断提交接口缺少版本标识，请更新并重启 English Journey。");
+      if (fingerprint !== API_FINGERPRINT) throw new Error("诊断提交接口版本不匹配，请更新并重启 English Journey。");
       setResult(body);
     }catch(e){setError(e instanceof Error?e.message:"提交失败，请检查网络");}
     finally{setSubmitting(false);}
