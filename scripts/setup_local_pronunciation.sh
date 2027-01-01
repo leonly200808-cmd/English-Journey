@@ -24,6 +24,7 @@ HF_HOME="$CACHE" \
 OPENPRONOUNCE_DEVICE=cpu \
 OPENPRONOUNCE_PHONEME_MODEL="OpenPronounce/wav2vec2-base-phones-en" \
 HF_HUB_DISABLE_TELEMETRY=1 \
+HF_HUB_OFFLINE=0 \
 OMP_NUM_THREADS=4 \
 MKL_NUM_THREADS=4 \
 "$CLI" "$TMP_DIR/warmup.wav" "Hello, Emma." --fast --json >/dev/null
