@@ -85,7 +85,9 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     return json({ detail: "Unmocked " + request.method() + " " + path }, 404);
   });
 
+  const diagnosticLoaded = page.waitForResponse(response => response.url().includes("/api/learning/diagnostic/result"));
   await page.goto("/");
+  await diagnosticLoaded;
   await expect(page.getByRole("button", { name: "进入学院图书馆学习" })).toBeVisible();
 }
 
