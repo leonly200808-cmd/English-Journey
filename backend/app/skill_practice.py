@@ -210,6 +210,10 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
         "level": level,
         "level_reason_zh": "根据这项能力的诊断结果和近期练习表现动态选择；证据不足时先从基础任务开始。",
         "item": public,
+        "focus_reason_zh": (
+            "根据你近期多次出现的同类问题，先安排针对性强化。"
+            if targeted else "根据当前能力水平与练习进度安排本次任务。"
+        ),
         "mastery": snapshot,
         "mastery_rule_zh": "至少结合多次练习与不同情境的表现判断；单次答对不会直接判定掌握。",
     }
