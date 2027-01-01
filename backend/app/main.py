@@ -46,7 +46,7 @@ async def request_logging(request: Request, call_next):
 @app.get("/api/health")
 def health():
     try:
-        users = storage.list_users()
+        owner_initialized = storage.health_owner_initialized()
     except (OSError, RuntimeError, KeyError, TypeError) as exc:
         logger.error("health_check_failed component=account_store error_type=%s", type(exc).__name__)
         raise HTTPException(
@@ -66,7 +66,7 @@ def health():
         "persistence": "json-file-development-store",
         "account_store": "ready",
         "account_store_fingerprint": storage.store_path_fingerprint(),
-        "owner_initialized": any(user["username"].casefold() == "leon" for user in users),
+        "owner_initialized": owner_initialized,
     }
 
 
