@@ -337,7 +337,9 @@ def submit_focused_practice_recording(
         transcript = str(analysis.get("transcript") or "").strip()
         result = skill_practice.evaluate(skill, item_id, transcript)
         pronunciation = analysis.get("pronunciation")
-        record = storage.append_learning_evidence({
+        record = None
+        if result["correct"] is not None:
+            record = storage.append_learning_evidence({
             "user_id": user["id"],
             "scenario_id": f"focused-{skill}",
             "task_id": item_id,
@@ -346,11 +348,12 @@ def submit_focused_practice_recording(
             "skill": skill,
             "source": "focused_practice_recording",
             "pronunciation": pronunciation,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
         diagnostic_result = storage.latest_diagnostic_result(user["id"])
         updated_evidence = storage.list_learning_evidence(user["id"])
-        result["evidence_id"] = record["id"]
+        if record is not None:
+            result["evidence_id"] = record["id"]
         result["mastery"] = skill_practice.skill_snapshot(skill, diagnostic_result, updated_evidence)
         result["next_step_zh"] = "回到一个新的故事情境，看看能否自然使用刚练习的内容。"
         result["transcript"] = transcript
