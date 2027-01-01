@@ -557,6 +557,42 @@ function JourneyApp() {
           </button>
         </div>
       </section>
+
+      <section className="home-scenes" aria-label="更多校园学习场景">
+        <div className="home-scenes-heading">
+          <div>
+            <p className="eyebrow">CAMPUS LIFE</p>
+            <h2>探索更多校园生活</h2>
+          </div>
+          <span>更多学习场景</span>
+        </div>
+        <div className="home-scenes-grid">
+          <article className="home-scene-card home-scene-cafe">
+            <div className="home-scene-art" aria-hidden="true"><span>☕</span></div>
+            <div className="home-scene-copy">
+              <p>MEET & CHAT</p>
+              <h3>学院咖啡馆</h3>
+              <span>点单、聊天，认识新朋友</span>
+            </div>
+          </article>
+          <article className="home-scene-card home-scene-classroom">
+            <div className="home-scene-art" aria-hidden="true"><span>▤</span></div>
+            <div className="home-scene-copy">
+              <p>LEARN TOGETHER</p>
+              <h3>学院教室</h3>
+              <span>课堂交流，表达自己的想法</span>
+            </div>
+          </article>
+          <article className="home-scene-card home-scene-campus">
+            <div className="home-scene-art" aria-hidden="true"><span>⌖</span></div>
+            <div className="home-scene-copy">
+              <p>EXPLORE CAMBRIDGE</p>
+              <h3>剑桥校园</h3>
+              <span>问路、漫步，体验校园日常</span>
+            </div>
+          </article>
+        </div>
+      </section>
     </main>}
 
     {tab === "diagnostic" && <Diagnostic token={token} onBack={(completed) => { if (completed) {
