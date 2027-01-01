@@ -51,5 +51,12 @@ Lookup records and review lists are always scoped to the authenticated account.
 - Focus on no more than two or three high-value corrections at a time.
 - Keep spoken guidance synchronized with visible key points when voice support is added.
 
+## Local character voice engine
+
+- Prefer the local Kokoro ONNX neural speech engine when its model files are installed; no dialogue text or audio is sent to a paid cloud voice provider.
+- Map four stable British English voices: Leon `bm_lewis`, Emma `bf_emma`, Venus `bf_isabella`, Clara `bf_alice`. The voice profiles should express the character traits above through restrained pace and prosody.
+- Device speech synthesis remains a fallback only when the local model is unavailable. Do not describe system TTS as the finished neural voice engine.
+- Model binaries live under `backend/.local/tts/`, are installed once by the local setup script, and must never be committed to Git.
+
 ## AI and voice boundaries
 Local AI may later help generate varied explanations, adapt practice, or support conversational feedback. It must not own account permissions, learner data ownership, deterministic task correctness, evidence integrity, or review scheduling. Voice providers remain optional adapters, with local/offline choices preferred.
