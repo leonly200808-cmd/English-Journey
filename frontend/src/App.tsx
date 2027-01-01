@@ -513,11 +513,12 @@ function JourneyApp() {
       if (!response.ok) throw new Error(body.detail || "这个学习场景暂时无法打开");
       const apiFingerprint = response.headers.get("X-EJ-API-Fingerprint");
       const returnedScenarioId = response.headers.get("X-EJ-Scenario-ID");
+      const acknowledgedScenarioId = response.headers.get("X-EJ-Requested-Scenario-ID");
       if (apiFingerprint !== "english-journey-api-0.4.4-frontend-backend-contract-v1") {
         throw new Error("前后端版本没有匹配：当前连接的后端不是支持场景精确选择的版本。请使用 English Journey 官方启动脚本更新服务。");
       }
-      if (returnedScenarioId !== scenarioId || body.id !== scenarioId) {
-        throw new Error(`场景链路校验失败：前端请求 ${scenarioId}，后端响应头为 ${returnedScenarioId || "缺失"}，数据内容为 ${body.id || "未知"}。本次不会加载错误场景。`);
+      if (acknowledgedScenarioId !== scenarioId || returnedScenarioId !== scenarioId || body.id !== scenarioId) {
+        throw new Error(`场景链路校验失败：前端请求 ${scenarioId}，后端确认请求 ${acknowledgedScenarioId || "缺失"}，返回场景 ${returnedScenarioId || "缺失"}，数据内容 ${body.id || "未知"}。本次不会加载错误场景。`);
       }
       setScenario(body as Scenario);
     } catch (error) {
