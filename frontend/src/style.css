@@ -403,7 +403,7 @@ button:disabled{cursor:not-allowed}
 @media(max-width:640px){.home-library-card{min-height:132px;border-radius:20px;}.home-library-content{padding:14px 17px 13px;}}
 
 /* Context-aware vocabulary learning card */
-.lookup-card{max-height:min(82vh,720px);overflow-y:auto;text-align:left}.lookup-card>.eyebrow{display:block}.lookup-card h2{margin-top:8px}.lookup-card .phonetic{margin-bottom:8px}.lookup-meaning{font-size:17px!important;font-weight:650;color:#34495a!important;margin:12px 0 6px!important}.lookup-pos{font-size:11px!important;color:#9a7949!important;margin:0 0 14px!important}.lookup-usage,.lookup-example{padding:13px 14px;border-radius:13px;background:#f7f5ef;margin-top:11px}.lookup-usage strong,.lookup-example strong{font-size:12px;color:#8b7047}.lookup-usage p,.lookup-example p{font-size:13px!important;line-height:1.75;color:#536473!important;margin:6px 0 0!important}.lookup-example-zh{color:#87939a!important;font-size:12px!important}
+.lookup-card{max-height:min(78vh,680px);overflow-y:auto;text-align:left;padding:20px 22px}.lookup-card>.eyebrow{display:none}.lookup-card h2{margin-top:0}.lookup-card .phonetic{margin-bottom:6px}.lookup-meaning{font-size:17px!important;font-weight:650;color:#34495a!important;margin:12px 0 6px!important}.lookup-pos{font-size:11px!important;color:#9a7949!important;margin:0 0 14px!important}.lookup-usage,.lookup-example{padding:13px 14px;border-radius:13px;background:#f7f5ef;margin-top:11px}.lookup-usage strong,.lookup-example strong{font-size:12px;color:#8b7047}.lookup-usage p,.lookup-example p{font-size:13px!important;line-height:1.75;color:#536473!important;margin:6px 0 0!important}.lookup-example-zh{color:#87939a!important;font-size:12px!important}
 
 
 /* Campus story-world scene artwork: local, wide environment illustrations; no character art is embedded. */
@@ -473,6 +473,6 @@ button:disabled{cursor:not-allowed}
 .lookup-card .lookup-close{position:sticky;float:right;top:0;margin:0 -5px -30px 0;z-index:2;}
 @media(max-width:600px){
  .lookup-backdrop{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));}
- .lookup-card{width:100%;max-height:calc(100vh - 40px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:23px 18px 20px;border-radius:20px;}
+ .lookup-card{width:100%;max-height:calc(100vh - 40px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:18px 16px 16px;border-radius:20px;}
  .lookup-definition .lookup-meaning{font-size:17px!important;}
 }
