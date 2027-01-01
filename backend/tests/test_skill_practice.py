@@ -55,8 +55,8 @@ def test_pronunciation_is_honest_about_current_scoring_limit():
     assert practice["item"]["kind"] == "repeat"
     assert snapshot["accuracy"] is None
     assert "不会把完成跟读当成发音掌握" in snapshot["measurement_note_zh"]
-    assert "尚不对音素准确度打分" in practice["item"]["feedback_zh"]
-    result = skill_practice.evaluate("pronunciation", practice["item"]["id"], "completed")
+    assert "分析英语音素" in practice["item"]["feedback_zh"]
+    result = skill_practice.evaluate("pronunciation", practice["item"]["id"], practice["item"]["audio_text"])
     assert result["correct"] is True
 
 
@@ -180,3 +180,15 @@ def test_speaking_practice_uses_voice_response_and_accepts_natural_variants():
     assert "answer" not in practice["item"]
     result = skill_practice.evaluate("speaking", practice["item"]["id"], "Hi Emma!")
     assert result["correct"] is True
+
+
+def test_reliable_pronunciation_scores_are_recorded_as_a_separate_trend():
+    evidence = [
+        {"skill": "pronunciation", "correct": True, "pronunciation": {"available": True, "reliable": True, "score": 80}},
+        {"skill": "pronunciation", "correct": False, "pronunciation": {"available": True, "reliable": True, "score": 90}},
+        {"skill": "pronunciation", "correct": True, "pronunciation": {"available": True, "reliable": False, "score": None}},
+    ]
+    snapshot = skill_practice.skill_snapshot("pronunciation", None, evidence)
+    assert snapshot["accuracy"] == 85
+    assert snapshot["evidence_count"] == 3
+    assert "2 次可靠发音分析" in snapshot["status_zh"]
