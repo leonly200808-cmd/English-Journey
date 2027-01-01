@@ -313,6 +313,52 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
     return result
 
 
+@app.post("/api/learning/practice/{skill}/submit-recording")
+def submit_focused_practice_recording(
+    skill: str,
+    item_id: str = Form(..., min_length=1, max_length=80),
+    audio: UploadFile = File(...),
+    user=Depends(current_user),
+):
+    try:
+        if skill not in {"speaking", "pronunciation"}:
+            raise HTTPException(status_code=404, detail="录音练习只支持口语和发音专项。")
+        item = skill_practice.get_item(skill, item_id)
+        if item["kind"] not in {"speak_response", "repeat"}:
+            raise HTTPException(status_code=422, detail="这道练习暂不支持录音提交。")
+        expected_texts = skill_practice.expected_speech_texts(skill, item_id)
+        if not expected_texts:
+            raise HTTPException(status_code=422, detail="这道练习暂时没有可供发音对照的示范句。")
+        analysis = speech_service.transcribe_upload(audio, expected_texts)
+        transcript = str(analysis.get("transcript") or "").strip()
+        result = skill_practice.evaluate(skill, item_id, transcript)
+        pronunciation = analysis.get("pronunciation")
+        record = storage.append_learning_evidence({
+            "user_id": user["id"],
+            "scenario_id": f"focused-{skill}",
+            "task_id": item_id,
+            "answer": transcript,
+            "correct": result["correct"],
+            "skill": skill,
+            "source": "focused_practice_recording",
+            "pronunciation": pronunciation,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        diagnostic_result = storage.latest_diagnostic_result(user["id"])
+        updated_evidence = storage.list_learning_evidence(user["id"])
+        result["evidence_id"] = record["id"]
+        result["mastery"] = skill_practice.skill_snapshot(skill, diagnostic_result, updated_evidence)
+        result["next_step_zh"] = "回到一个新的故事情境，看看能否自然使用刚练习的内容。"
+        result["transcript"] = transcript
+        result["pronunciation"] = pronunciation
+        return result
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc).strip("'"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    finally:
+        audio.file.close()
+
 @app.get("/api/profile/identity")
 def get_profile_identity(user=Depends(current_user)):
     return storage.get_user_identity(user["id"])
