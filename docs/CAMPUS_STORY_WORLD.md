@@ -14,6 +14,17 @@ The four entries are persistent places in one shared campus world, not four fixe
 
 A place supplies context and affordances. It must not dictate a permanent character pairing or a single repeated topic. The same character may reappear in different places; temporary characters (librarian, barista, tutor, classmates, visitors) may enter when the story needs them. The learner remains the protagonist and must make meaningful decisions and produce their own language.
 
+## 1A. Four recurring student characters
+
+All four characters are current students aged approximately 18–20. They share the same campus world; no one is a teacher or a full-time professional.
+
+- **Leon** — young male student and one of the two possible learner protagonists. Warm, natural, clear, friendly, and lightly energetic.
+- **Emma** — young female student and the other possible learner protagonist / peer partner. Bright, kind, warm, lively, and patient.
+- **Venus** — confident, upbeat, expressive student with a distinct, lively presence. Her dialogue should feel spontaneous and spirited, not like a second Emma.
+- **Clara** — thoughtful, composed, intellectually curious senior-year student. She is still studying while completing an internship; her calm confidence comes from experience, not from being written as an older professional.
+
+Voice identity is part of character identity: use modern standard British English for all four, with stable, clearly distinguishable voices, natural conversational pauses and emphasis, and no theatrical announcer delivery.
+
 ## 2. Story continuity
 
 Stories may cross locations. A person, question, plan, object or unresolved situation can carry from one place to another. Example: meet a new classmate in the classroom, continue the conversation at the café, prepare a project in the library, then meet at a campus event. Cross-location continuity is optional and should be used when it adds meaning, not forced into every lesson.
