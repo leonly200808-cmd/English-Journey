@@ -547,3 +547,46 @@ def test_scenario_writing_rule_marks_only_the_explicit_want_to_error():
     assert obvious_gap["error_tags"] == ["writing-want-to-infinitive"]
     assert natural_variant["correct"] is None
     assert natural_variant["needs_review"] is True
+
+
+def test_repeated_verified_writing_error_prioritizes_a_targeted_practice_item():
+    evidence = [
+        {
+            "skill": "writing",
+            "correct": False,
+            "error_tags": ["writing-want-to-infinitive"],
+            "scenario_id": "cambridge-library-01",
+            "task_id": "library-05-writing",
+        },
+        {
+            "skill": "writing",
+            "correct": False,
+            "error_tags": ["writing-want-to-infinitive"],
+            "scenario_id": "cambridge-library-01",
+            "task_id": "library-05-writing",
+        },
+    ]
+    snapshot = skill_practice.skill_snapshot("writing", None, evidence)
+    practice = skill_practice.build_practice("writing", snapshot, evidence)
+
+    assert practice["item"]["id"] == "write-a1-want-to-01"
+    assert "answer" not in practice["item"]
+    assert practice["item"]["target_error_tag"] == "writing-want-to-infinitive"
+
+
+def test_targeted_want_to_practice_only_marks_the_explicit_structure_gap():
+    missing_to = skill_practice.evaluate(
+        "writing", "write-a1-want-to-01", "I want borrow this book"
+    )
+    correct_structure = skill_practice.evaluate(
+        "writing", "write-a1-want-to-01", "I want to read this book"
+    )
+    ambiguous = skill_practice.evaluate(
+        "writing", "write-a1-want-to-01", "This book is interesting"
+    )
+
+    assert missing_to["correct"] is False
+    assert missing_to["error_tags"] == ["writing-want-to-infinitive"]
+    assert correct_structure["correct"] is True
+    assert ambiguous["correct"] is None
+    assert ambiguous["needs_review"] is True
