@@ -90,7 +90,7 @@ def test_focused_practice_api_records_evidence_and_returns_updated_mastery():
 
         submitted = client.post(
             "/api/learning/practice/vocabulary/submit",
-            json={"item_id": item["id"], "answer": "coffee"},
+            json={"item_id": item["id"], "answer": "coffee", "submission_id": "focused-test-00000001"},
             headers=headers,
         )
         assert submitted.status_code == 200
@@ -240,7 +240,7 @@ def test_open_speaking_recording_returns_neutral_result_without_saving_learning_
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         response = client.post(
             "/api/learning/practice/speaking/submit-recording",
-            data={"item_id": "speak-a1-02"},
+            data={"item_id": "speak-a1-02", "submission_id": "recording-test-000001"},
             files={"audio": ("answer.wav", b"0" * 1024, "audio/wav")},
             headers=headers,
         )
@@ -301,7 +301,7 @@ def test_fixed_pronunciation_recording_keeps_phoneme_analysis_and_saves_evidence
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         response = client.post(
             "/api/learning/practice/pronunciation/submit-recording",
-            data={"item_id": "pron-a1-01"},
+            data={"item_id": "pron-a1-01", "submission_id": "recording-test-000002"},
             files={"audio": ("repeat.wav", b"0" * 1024, "audio/wav")},
             headers=headers,
         )
@@ -346,6 +346,7 @@ def test_open_speaking_text_submission_also_skips_uncertain_learning_evidence(mo
             json={
                 "item_id": "speak-a1-02",
                 "answer": "Would you mind repeating that for me?",
+                "submission_id": "focused-test-00000002",
             },
             headers=headers,
         )
@@ -400,7 +401,7 @@ def test_neutral_scenario_speaking_result_is_not_saved_as_learning_evidence(monk
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
         response = client.post(
             "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-            json={"answer": "Could you show me where I can find books about history?"},
+            json={"answer": "Could you show me where I can find books about history?", "submission_id": "scenario-test-00000001"},
             headers=headers,
         )
 
@@ -718,7 +719,7 @@ def test_api_adds_transfer_challenge_to_another_scene_and_persists_its_evidence(
 
         submitted = client.post(
             f"/api/learning/scenarios/{payload['id']}/tasks/{transfer['id']}/submit",
-            json={"answer": "I want to explore the garden."},
+            json={"answer": "I want to explore the garden.", "submission_id": "scenario-test-00000002"},
             headers=headers,
         )
         assert submitted.status_code == 200
