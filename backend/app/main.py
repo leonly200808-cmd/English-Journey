@@ -200,7 +200,9 @@ def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None =
         if scenario is None:
             raise HTTPException(status_code=404, detail="学习场景不存在")
     else:
-        scenario = available_scenarios[0]
+        # Resolve the selected default through find_scenario as well, so its
+        # authored follow-up episodes and scene metadata are not silently omitted.
+        scenario = learning.find_scenario(available_scenarios[0]["id"])
     plan = learning_plan.build_plan(
         storage.latest_diagnostic_result(user["id"]),
         evidence,
