@@ -117,6 +117,10 @@ class ProfilePreferencesInput(BaseModel):
     daily_goal_minutes: int | None = Field(default=None, ge=15, le=180)
 
 
+class VocabularyReviewGrade(BaseModel):
+    rating: str = Field(pattern="^(again|remember)$")
+
+
 class StoryIdentityInput(BaseModel):
     gender: str = Field(pattern="^(male|female)$")
     confirmed: bool
@@ -153,6 +157,7 @@ def lookup_vocabulary(payload: VocabularyLookupInput, user=Depends(current_user)
 @app.get("/api/learning/review")
 def vocabulary_review(user=Depends(current_user)):
     records = storage.list_vocabulary_lookups(user["id"])
+    states = {item["word"]: item for item in storage.list_vocabulary_review_states(user["id"])}
     grouped: dict[str, dict] = {}
     for item in records:
         current = grouped.setdefault(item["word"], {
@@ -164,8 +169,51 @@ def vocabulary_review(user=Depends(current_user)):
         current["lookup_count"] += 1
         if item["context"] and item["context"] not in current["contexts"]:
             current["contexts"].append(item["context"])
-    queue = sorted(grouped.values(), key=lambda item: (-item["lookup_count"], item["word"]))
-    return {"total_words": len(queue), "total_lookups": len(records), "items": queue}
+    now = datetime.now(timezone.utc)
+    due_items = []
+    next_due_at = None
+    for word, item in grouped.items():
+        state = states.get(word, {})
+        due_at = state.get("due_at")
+        if not due_at:
+            due_at = now.isoformat()
+        item.update({
+            "repetitions": int(state.get("repetitions", 0)),
+            "interval_days": int(state.get("interval_days", 0)),
+            "due_at": due_at,
+            "review_status": state.get("status", "new"),
+            "is_due": datetime.fromisoformat(due_at) <= now,
+        })
+        if item["is_due"]:
+            due_items.append(item)
+        elif next_due_at is None or due_at < next_due_at:
+            next_due_at = due_at
+    queue = sorted(due_items, key=lambda item: (-item["lookup_count"], item["word"]))
+    return {
+        "total_words": len(grouped),
+        "due_words": len(queue),
+        "total_lookups": len(records),
+        "next_due_at": next_due_at,
+        "items": queue,
+    }
+
+
+@app.post("/api/learning/review/{word}/grade")
+def grade_vocabulary_review(word: str, payload: VocabularyReviewGrade, user=Depends(current_user)):
+    try:
+        state = storage.grade_vocabulary_review(user["id"], word, payload.rating)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if state is None:
+        raise HTTPException(status_code=404, detail="复习词汇不存在")
+    return {
+        "word": state["word"],
+        "repetitions": state["repetitions"],
+        "interval_days": state["interval_days"],
+        "due_at": state["due_at"],
+        "status": state["status"],
+        "feedback_zh": "已安排稍后再次练习。" if payload.rating == "again" else "记忆结果已记录，系统会按间隔安排下一次复习。",
+    }
 
 
 @app.get("/api/learning/diagnostic")
