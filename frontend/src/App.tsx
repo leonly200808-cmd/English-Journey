@@ -20,13 +20,17 @@ function isValidScenarioPayload(value: unknown): value is Scenario {
       !Array.isArray(candidate.dialogues) || !Array.isArray(candidate.dialogue_task_ids)) return false;
   const tasks = candidate.tasks as Array<Record<string, unknown>>;
   const dialogues = candidate.dialogues as DialogueLine[][];
-  const dialogueTaskIds = candidate.dialogue_task_ids;
+  const dialogueTaskIds = candidate.dialogue_task_ids as string[];
   if (dialogues.length !== tasks.length || dialogueTaskIds.length !== tasks.length) return false;
   const taskIds = tasks.map(item => typeof item?.id === "string" ? item.id : "");
-  if (taskIds.some(id => !id) || new Set(taskIds).size !== taskIds.length) return false;
-  return tasks.every((item, index) => {
-    const dialogue = dialogues[index];
-    if (dialogueTaskIds[index] !== item.id || typeof item.prompt !== "string" || !item.prompt.trim() ||
+  if (taskIds.some(id => !id) || new Set(taskIds).size !== taskIds.length ||
+      dialogueTaskIds.some(id => typeof id !== "string" || !id) ||
+      new Set(dialogueTaskIds).size !== dialogueTaskIds.length ||
+      taskIds.some(id => !dialogueTaskIds.includes(id))) return false;
+  return tasks.every(item => {
+    const dialogueIndex = dialogueTaskIds.indexOf(String(item.id));
+    const dialogue = dialogues[dialogueIndex];
+    if (typeof item.prompt !== "string" || !item.prompt.trim() ||
         !Array.isArray(dialogue) || dialogue.length < 2) return false;
     const speakers = new Set(dialogue.map(line => line?.speaker).filter(Boolean));
     return speakers.size >= 2 && dialogue.every(line =>
