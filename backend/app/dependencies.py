@@ -13,7 +13,10 @@ def bearer_token(authorization: str | None = Header(default=None)) -> str:
 
 
 def current_user(token: str = Depends(bearer_token)):
-    user = auth_service.resolve_session(token)
+    try:
+        user = auth_service.resolve_session(token)
+    except auth_service.AccountStoreUnavailable:
+        raise HTTPException(status_code=503, detail="账号数据暂时无法读取，请检查服务日志后再试。")
     if user is None:
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
     return {key: user[key] for key in ("id", "username", "role", "is_active")}

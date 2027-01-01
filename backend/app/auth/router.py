@@ -63,7 +63,9 @@ def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
     if payload.password != payload.confirmation:
         raise HTTPException(status_code=422, detail="两次输入的密码不一致")
     try:
-        return service.bootstrap_owner(payload.password)
+        result = service.bootstrap_owner(payload.password)
+        result["user"] = UserOutput.model_validate(result["user"])
+        return result
     except (service.AccountConflict, service.AccountStoreUnavailable) as exc:
         _raise_service_error(exc)
 
@@ -72,8 +74,10 @@ def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
 def register(payload: RegisterInput):
     try:
         return service.register_learner(payload.username, payload.password)
-    except (service.AccountConflict, service.AccountStoreUnavailable) as exc:
-        _raise_service_error(exc)
+    except service.AccountConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except service.AccountStoreUnavailable:
+        raise HTTPException(status_code=503, detail="账号数据暂时无法保存。现有账号数据没有被重置，请检查服务日志后再试。")
 
 
 @router.post("/api/auth/login")
