@@ -173,13 +173,23 @@ def synthesize_character_speech(payload: CharacterSpeechInput, user=Depends(curr
 
 
 @app.post("/api/learning/speech/transcribe")
-def transcribe_speech(audio: UploadFile = File(...), user=Depends(current_user)):
+def transcribe_speech(
+    audio: UploadFile = File(...),
+    scenario_id: str = Form(...),
+    task_id: str = Form(...),
+    user=Depends(current_user),
+):
     try:
+        scenario = learning.find_scenario(scenario_id)
+        task = next((item for item in scenario["tasks"] if item["id"] == task_id), None) if scenario else None
+        if task is None or task.get("kind") != "spoken_response":
+            raise HTTPException(status_code=422, detail="录音凭证只能用于当前有效的情境口语任务")
         result = speech_service.transcribe_upload(audio)
         transcript = str(result.get("transcript") or "").strip()
         if not transcript:
             raise HTTPException(status_code=422, detail="没有识别到可提交的英语表达")
-        return {**result, "speech_evidence_token": storage.issue_speech_evidence_token(user["id"], transcript)}
+        token = storage.issue_speech_evidence_token(user["id"], transcript, scenario_id, task_id)
+        return {**result, "speech_evidence_token": token}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     finally:
