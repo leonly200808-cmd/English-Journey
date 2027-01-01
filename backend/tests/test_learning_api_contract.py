@@ -60,3 +60,31 @@ def test_default_today_scenario_api_never_returns_an_empty_lesson(monkeypatch, t
     assert body["id"]
     assert len(body["tasks"]) > 0
     assert len(body["dialogues"]) == len(body["tasks"])
+
+
+def test_transfer_task_is_returned_with_its_own_complete_dialogue_and_task_id(monkeypatch, tmp_path):
+    client = _client_for_learner(monkeypatch, tmp_path)
+
+    monkeypatch.setattr(
+        "app.main.error_insights.build_error_insights",
+        lambda evidence: {
+            "recurring_errors": [{
+                "domain": "written",
+                "pattern_tag": "writing-want-to-infinitive",
+            }]
+        },
+    )
+
+    response = client.get("/api/learning/scenarios/today?scenario_id=cambridge-library-01")
+    assert response.status_code == 200
+    body = response.json()
+
+    transfer_index = next(
+        index for index, task in enumerate(body["tasks"])
+        if task["id"] == "transfer-writing-want-to-infinitive"
+    )
+    assert body["dialogue_task_ids"][transfer_index] == body["tasks"][transfer_index]["id"]
+    transfer_dialogue = body["dialogues"][transfer_index]
+    assert len(transfer_dialogue) >= 2
+    assert {line["speaker"] for line in transfer_dialogue} == {"emma", "leon"}
+    assert all(line["text"].strip() and line["translation_zh"].strip() for line in transfer_dialogue)
