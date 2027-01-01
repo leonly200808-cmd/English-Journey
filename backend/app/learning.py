@@ -614,6 +614,8 @@ def scenario_content_issues(scenario: dict[str, Any]) -> list[str]:
                 issues.append(f"任务 {task_id} 有缺失的中文翻译")
         if len(speakers) < 2:
             issues.append(f"任务 {task_id} 的对话没有形成双向交流")
+        if not ({"emma", "leon"} & speakers):
+            issues.append(f"任务 {task_id} 的对话没有包含学习者主角")
     return issues
 
 
