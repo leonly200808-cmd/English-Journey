@@ -151,6 +151,6 @@ def test_scenario_api_returns_the_exact_requested_scene_id(tmp_path, monkeypatch
             body = response.json()
             assert body["id"] == scene_id
             assert body["title"] == expected_title
-            assert response.headers["X-EJ-API-Fingerprint"] == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound"
+            assert response.headers["X-EJ-API-Fingerprint"] == "english-journey-api-0.4.8-adaptive-growth-kokoro-v1-recording-proof-v6-reliable-pronunciation-evidence"
             assert response.headers["X-EJ-Scenario-ID"] == scene_id
             assert response.headers["X-EJ-Requested-Scenario-ID"] == scene_id
