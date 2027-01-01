@@ -919,7 +919,7 @@ def lookup(word: str, context: str = "") -> dict:
         if inferred_note:
             part_of_speech = f"{part_of_speech}（词形推断）"
             usage = f"{inferred_note} {usage}"
-        example, example_zh = context.strip(), ""
+        example, example_zh = "", ""
     else:
         phonetic, meaning = "", "这个词目前还没有可靠的中文词条。"
         part_of_speech = "暂未收录"
