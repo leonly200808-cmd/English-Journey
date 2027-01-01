@@ -349,6 +349,7 @@ function JourneyApp() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "复习结果保存失败");
+      setRevealedReviewWord(null);
       const refreshed = await fetch("/api/learning/review", { headers: { Authorization: "Bearer " + token } });
       if (refreshed.ok) {
         const review = await refreshed.json();
