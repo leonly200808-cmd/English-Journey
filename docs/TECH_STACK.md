@@ -14,7 +14,7 @@
 | Backend tests | pytest + httpx | API and service behavior |
 | Frontend validation | TypeScript + Vite build | Static checks and production compilation |
 | Local AI (future) | Optional Ollama adapter, disabled by default | Local model integration without a paid cloud dependency |
-| Voice (future) | Provider interfaces with local-first adapters | Speech playback, recording, and assessment |
+| Voice | Optional Kokoro ONNX local neural TTS plus device fallback; local Whisper/OpenPronounce for speech workflows | Offline British English character voices, transcription, and pronunciation analysis |
 
 ## Architecture constraints
 
@@ -42,6 +42,6 @@
 - Scenario/course content model, lesson progression, task evaluation, and adaptive plan generation.
 - Listening/speaking/reading/writing/pronunciation workflows and reliable local audio.
 - Growth/history visualizations, profile settings, and admin interface separation.
-- Local AI/voice adapters, backup/restore, and production packaging.
+- Optional Kokoro model installation on each Mac, voice listening acceptance, backup/restore, and production packaging.
 
 This status is intentionally explicit: database tables and API foundations do not mean the learner-facing workflows are already complete.
