@@ -543,7 +543,10 @@ def test_core_learning_loop_connects_focused_practice_to_new_scene_and_back_to_p
     )
     migrated = client.post(
         f"/api/learning/scenarios/{next_scene['id']}/tasks/{first_task['id']}/submit",
-        json={"answer": answer},
+        json={
+            "answer": answer,
+            **({"modality": "spoken"} if first_task["kind"] == "spoken_response" else {}),
+        },
         headers=headers,
     )
     assert migrated.status_code == 200, migrated.text
