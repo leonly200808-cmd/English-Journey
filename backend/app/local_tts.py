@@ -65,7 +65,7 @@ def _get_engine() -> Any:
         return _ENGINE
 
 
-def synthesize_wav(text: str, character: str) -> bytes:
+def synthesize_wav(text: str, character: str, pace: float = 1.0) -> bytes:
     cleaned = " ".join(text.split())
     if not cleaned or len(cleaned) > 400:
         raise ValueError("朗读文本不能为空，且不能超过 400 个字符")
@@ -77,7 +77,7 @@ def synthesize_wav(text: str, character: str) -> bytes:
         samples, sample_rate = engine.create(
             cleaned,
             voice=profile["voice"],
-            speed=profile["speed"],
+            speed=max(0.75, min(1.20, profile["speed"] * max(0.80, min(1.15, float(pace))))),
             lang=profile["lang"],
         )
     # Write mono PCM16 WAV without an extra audio dependency.
