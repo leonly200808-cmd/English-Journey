@@ -34,19 +34,118 @@
 .password-card .primary-button{width:100%;margin-top:3px}
 
 
-/* Approved watercolor navigation-button sprite, cropped from the supplied UI asset sheet. */
-.bottom-nav{height:82px;padding:5px max(12px,calc((100vw - 520px)/2)) calc(5px + env(safe-area-inset-bottom));align-items:center;gap:4px}
-.bottom-nav .nav-image-button{width:min(24vw,112px);min-width:0;height:60px;padding:0;border:0;background:transparent;display:block;position:relative;overflow:visible;transition:transform .15s,filter .15s}
-.bottom-nav .nav-image-button .nav-image{display:block;width:100%;height:100%;background-image:url('/assets/ui/navigation-buttons.png');background-repeat:no-repeat;background-size:100% 400%}
-.bottom-nav .nav-learn .nav-image{background-position:center 0%}
-.bottom-nav .nav-growth .nav-image{background-position:center 33.3333%}
-.bottom-nav .nav-practice .nav-image{background-position:center 66.6667%}
-.bottom-nav .nav-me .nav-image{background-position:center 100%}
-.bottom-nav .nav-image-button.active{transform:translateY(-2px);filter:drop-shadow(0 3px 4px rgba(79,105,126,.2))}
-.bottom-nav .nav-image-button:focus-visible{outline:2px solid #bd9858;outline-offset:2px;border-radius:18px}
-@media(max-width:380px){.bottom-nav .nav-image-button{width:23vw;height:54px}}
 
-/* Keep the approved navigation sprite at its native aspect ratio on phone and desktop. */
-.bottom-nav .nav-image-button{height:auto;aspect-ratio:96/37}
-.bottom-nav .nav-image-button .nav-image{height:100%}
-@media(max-width:380px){.bottom-nav .nav-image-button{height:auto}}
+
+/* English Journey interaction motion — restrained, tactile, and reduced-motion aware. */
+@keyframes ej-page-arrive{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes ej-nav-arrive{
+  0%{transform:translateY(0) scale(1)}
+  55%{transform:translateY(-3px) scale(1.035)}
+  100%{transform:translateY(-2px) scale(1)}
+}
+.page{animation:ej-page-arrive .32s cubic-bezier(.2,.75,.25,1) both}
+button:not(:disabled){
+  transition-property:transform,box-shadow,background-color,border-color,color,filter,opacity;
+  transition-duration:.18s;
+  transition-timing-function:cubic-bezier(.2,.75,.25,1);
+  -webkit-tap-highlight-color:transparent;
+}
+button:not(:disabled):active{transform:scale(.975);filter:brightness(.985)}
+button:focus-visible{outline:2px solid #c6a36d;outline-offset:3px}
+.primary-button:not(:disabled){box-shadow:0 5px 14px rgba(189,152,88,.18),inset 0 1px 0 rgba(255,255,255,.22)}
+.primary-button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(165,126,65,.22),inset 0 1px 0 rgba(255,255,255,.25)}
+.primary-button:not(:disabled):active{transform:translateY(1px) scale(.985);box-shadow:0 2px 7px rgba(165,126,65,.16)}
+.answer-option:not(:disabled):hover,.skill-tile:not(:disabled):hover{transform:translateY(-1px);border-color:#d2bd98;box-shadow:0 5px 13px rgba(69,78,78,.06)}
+.text-button:not(:disabled):hover,.hint-button:not(:disabled):hover{color:#7f6035}
+.back-button:not(:disabled):hover,.lookup-close:not(:disabled):hover{background:#f7f1e6;border-color:#d9c7a8}
+.bottom-nav .nav-image-button{touch-action:manipulation}
+.bottom-nav .nav-image-button.active{animation:ej-nav-arrive .28s cubic-bezier(.2,.8,.25,1) both}
+.bottom-nav .nav-image-button:not(.active):hover{transform:translateY(-1px)}
+button:disabled{cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){
+  .page,.bottom-nav .nav-image-button.active{animation:none!important}
+  button:not(:disabled){transition:none!important}
+}
+
+
+/* Watercolor interaction icons derived from the supplied UI component sheet. */
+.ui-icon{display:inline-block;width:20px;height:20px;flex:none;vertical-align:middle;background-image:url('/assets/ui/interaction-icons.png');background-repeat:no-repeat;background-size:400% 200%}
+.ui-icon-back{background-position:100% 0}
+.ui-icon-next{background-position:0 100%}
+.ui-icon-confirm{background-position:33.3333% 100%}
+.ui-icon-cancel{background-position:66.6667% 100%}
+.ui-icon-expand{background-position:100% 100%}
+.back-button{display:grid;place-items:center}
+.back-button .ui-icon{width:26px;height:26px}
+.lookup-close{display:grid;place-items:center}
+.lookup-close .ui-icon{width:19px;height:19px}
+.task-submit .ui-icon{margin-right:7px}
+.bottom-nav{height:calc(76px + env(safe-area-inset-bottom));padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+.bottom-nav .nav-image-button{width:min(24vw,104px);height:60px;aspect-ratio:auto;display:grid;justify-items:center;align-content:center;gap:0;padding:2px 0}
+.bottom-nav .nav-image-button .nav-image{display:block;width:42px;height:42px;background-image:url('/assets/ui/interaction-icons.png');background-repeat:no-repeat;background-size:400% 200%}
+.bottom-nav .nav-learn .nav-image{background-position:0 0}
+.bottom-nav .nav-practice .nav-image{background-position:33.3333% 0}
+.bottom-nav .nav-growth .nav-image{background-position:66.6667% 0}
+.bottom-nav .nav-me .nav-image{background:none;position:relative}
+.bottom-nav .nav-me .nav-image::before{content:"";position:absolute;left:15px;top:5px;width:10px;height:10px;border:2px solid #9a7949;border-radius:50%}
+.bottom-nav .nav-me .nav-image::after{content:"";position:absolute;left:8px;bottom:5px;width:24px;height:13px;border:2px solid #9a7949;border-bottom:0;border-radius:15px 15px 7px 7px}
+.bottom-nav .nav-image-button::after{font-size:10px;line-height:1.2;color:#8c795e;content:""}
+.bottom-nav .nav-learn::after{content:"首页"}
+.bottom-nav .nav-practice::after{content:"练习"}
+.bottom-nav .nav-growth::after{content:"成长"}
+.bottom-nav .nav-me::after{content:"我的"}
+.bottom-nav .nav-image-button.active::after{color:#9a7744;font-weight:650}
+@media(max-width:380px){.bottom-nav .nav-image-button{width:23vw;height:56px}.bottom-nav .nav-image-button .nav-image{width:38px;height:38px}}
+
+.hint-button{display:inline-flex;align-items:center;gap:5px}
+.hint-button .ui-icon{width:15px;height:15px;transition:transform .18s ease}
+.hint-button[aria-expanded="true"] .ui-icon{transform:rotate(180deg)}
+.primary-button .ui-icon{vertical-align:middle}
+@media(prefers-reduced-motion:reduce){.hint-button .ui-icon{transition:none}}
+
+
+/* Permanent story protagonist selection and account-linked navigation portrait. */
+.bottom-nav .nav-me .nav-image{display:grid;place-items:center;overflow:hidden;border-radius:8px;border:1px solid #d9c49d;background:#fff}
+.bottom-nav .nav-me .nav-image::before,.bottom-nav .nav-me .nav-image::after{display:none}
+.bottom-nav .nav-me .nav-image img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
+.protagonist-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgba(37,52,62,.48);backdrop-filter:blur(8px)}
+.protagonist-card{width:min(100%,480px);padding:28px;background:#fffdf8;border:1px solid #e8dfcf;border-radius:24px;box-shadow:0 22px 70px rgba(31,45,55,.22)}
+.protagonist-card h2{font-family:"Noto Serif SC",serif;font-size:22px;font-weight:500;color:#2c4053;margin:5px 0 8px}
+.protagonist-description{font-size:12px;line-height:1.8;color:#7d898e;margin:0 0 20px}
+.protagonist-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.protagonist-option{display:grid;justify-items:center;gap:7px;padding:16px 10px;border:1px solid #e7e1d6;border-radius:17px;background:#fff;color:#405365;cursor:pointer}
+.protagonist-option.selected{border:2px solid #bd9858;background:#fbf7ee;padding:15px 9px;box-shadow:0 5px 16px rgba(189,152,88,.12)}
+.protagonist-option img{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #eee4d3}
+.protagonist-option strong{font-family:Georgia,serif;font-size:16px}
+.protagonist-option span{font-size:10px;color:#8b969c}
+.protagonist-action{width:100%;margin-top:18px}
+.protagonist-confirm-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.protagonist-card .auth-error{margin:12px 0 0}
+@media(max-width:380px){.protagonist-card{padding:22px 18px}.protagonist-option img{width:66px;height:66px}}
+
+
+/* Temporary static opening placeholder, sourced from the approved Cambridge storyboard. */
+.opening-placeholder-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:#263f53}
+.opening-placeholder-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.opening-placeholder-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,43,59,.06) 20%,rgba(22,43,59,.18) 48%,rgba(18,36,51,.78) 100%)}
+.opening-placeholder-content{position:relative;z-index:1;width:min(100%,620px);padding:32px 24px calc(34px + env(safe-area-inset-bottom));text-align:center;color:#fff}
+.opening-placeholder-content .eyebrow{color:#f1d9a7;letter-spacing:.2em}
+.opening-placeholder-content h1{font-family:"Noto Serif SC",serif;font-size:clamp(28px,5vw,42px);font-weight:500;margin:8px 0 10px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.18)}
+.opening-placeholder-content p:not(.eyebrow){font-size:14px;color:rgba(255,255,255,.9);margin:0 0 22px}
+.opening-placeholder-content .primary-button{min-width:210px;background:#bd9858;color:#fff}
+@media(max-width:620px){.opening-placeholder-image{object-position:center}.opening-placeholder-content{padding-left:22px;padding-right:22px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.opening-placeholder-content *{transition:none!important}}
+
+
+/* Isolated authentication screen controls. */
+.auth-field-row{display:flex;align-items:center;gap:8px}
+.auth-field-row input{min-width:0;flex:1}
+.auth-field-row button{flex:none;border:0;background:#f5f1e8;color:#8d7045;border-radius:9px;padding:9px 11px;font-size:11px;cursor:pointer}
+.auth-card .auth-form-note{font-size:12px;line-height:1.7;color:#7f8c91;margin:12px 0 0}
+.auth-card .auth-form-switch{text-align:center;margin-top:18px;font-size:12px;color:#87919a}
+.auth-card .auth-form-switch button{border:0;background:none;color:#9a7949;font-size:12px;cursor:pointer;padding:0}
+.auth-card .auth-form-error{padding:10px 12px;border-radius:10px;background:#fbf1ee;color:#9c4f43;font-size:12px;line-height:1.6}
+.auth-card .auth-form-success{padding:10px 12px;border-radius:10px;background:#eef6ef;color:#4f7658;font-size:12px;line-height:1.6}

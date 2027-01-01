@@ -1,8 +1,11 @@
 import Diagnostic from "./Diagnostic";
+import AuthProvider, { useAuth } from "./auth/AuthProvider";
+import AuthScreen from "./auth/AuthScreen";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 type Tab = "home" | "learn" | "growth" | "practice" | "me" | "diagnostic";
-type User = { id: number; username: string; role: string; is_active: boolean };
+type StoryProtagonist = "leon" | "emma";
+type StoryGender = "male" | "female";
 type Option = { id: string; text: string };
 type DialogueLine = { speaker: "emma" | "leon"; text: string; translation_zh: string };
 type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[] };
@@ -18,29 +21,16 @@ type FocusedPractice = { skill: string; skill_zh: string; level: string; item: {
 type FocusedResult = { correct: boolean; feedback_zh: string; correct_answer: string; mastery: SkillProgress; next_step_zh: string };
 
 export default function App() {
-  const [token, setToken] = useState(() => localStorage.getItem("ej_token") || "");
-  const [user, setUser] = useState<User | null>(null);
-  const [loginName, setLoginName] = useState("Leon");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [registerName, setRegisterName] = useState("");
-  const [registerPassword, setRegisterPassword] = useState("");
-  const [registerConfirmation, setRegisterConfirmation] = useState("");
+  return <AuthProvider><JourneyApp /></AuthProvider>;
+}
+
+function JourneyApp() {
+  const { token, user, status, error: authError, logout, changePassword, retry } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
-  const [authNotice, setAuthNotice] = useState("");
-  const [setupPassword, setSetupPassword] = useState("");
-  const [setupConfirmation, setSetupConfirmation] = useState("");
-  const [setupRequired, setSetupRequired] = useState(false);
-  const [setupChecking, setSetupChecking] = useState(true);
-  const [authError, setAuthError] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(Boolean(token));
-  const [sessionError, setSessionError] = useState("");
-  const [sessionRetry, setSessionRetry] = useState(0);
   const [tab, setTab] = useState<Tab>("home");
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -54,6 +44,16 @@ export default function App() {
   const [showHint, setShowHint] = useState(false);
   const [showChineseHelp, setShowChineseHelp] = useState(false);
   const [goalMinutes, setGoalMinutes] = useState(60);
+  const [storyProtagonist, setStoryProtagonist] = useState<StoryProtagonist | null>(null);
+  const [profilePreferencesLoaded, setProfilePreferencesLoaded] = useState(false);
+  const [identityPromptDismissed, setIdentityPromptDismissed] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("english-journey-identity-prompt-dismissed") === "1");
+  const [protagonistChoice, setProtagonistChoice] = useState<StoryGender | null>(null);
+  const [protagonistConfirm, setProtagonistConfirm] = useState(false);
+  const [protagonistSaving, setProtagonistSaving] = useState(false);
+  const [protagonistError, setProtagonistError] = useState("");
+  const [adminPreviewGender, setAdminPreviewGender] = useState<StoryGender | null>(null);
+  const [adminPreviewOpen, setAdminPreviewOpen] = useState(false);
+  const [openingPlaceholder, setOpeningPlaceholder] = useState(false);
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
   const [skillProgress, setSkillProgress] = useState<SkillProgress[]>([]);
@@ -65,6 +65,11 @@ export default function App() {
   const [focusedError, setFocusedError] = useState("");
 
   function clearLearnerState() {
+    setStoryProtagonist(null);
+    setProfilePreferencesLoaded(false);
+    setProtagonistChoice(null);
+    setProtagonistConfirm(false);
+    setProtagonistError("");
     setScenario(null);
     setOverview(null);
     setTaskIndex(0);
@@ -90,44 +95,8 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (token) { setSetupChecking(false); return; }
-    let active = true;
-    fetch("/api/auth/setup-status")
-      .then(response => response.ok ? response.json() : Promise.reject(new Error("无法检查首次初始化状态")))
-      .then(value => { if (active) setSetupRequired(Boolean(value.setup_required)); })
-      .catch(() => { if (active) setAuthError("暂时无法连接 English Journey 服务，请确认 Mac 上的应用已启动。"); })
-      .finally(() => { if (active) setSetupChecking(false); });
-    return () => { active = false; };
-  }, [token]);
-
-  useEffect(() => {
-    if (!token) { setUser(null); setSessionError(""); setCheckingSession(false); return; }
-    let active = true;
-    setCheckingSession(true);
-    setSessionError("");
-    fetch("/api/auth/me", { headers: { Authorization: "Bearer " + token } })
-      .then(async response => {
-        const body = await response.json().catch(() => ({}));
-        if (response.status === 401) throw new Error("SESSION_INVALID");
-        if (!response.ok) throw new Error("SESSION_SERVICE_UNAVAILABLE");
-        return body as User;
-      })
-      .then(account => { if (active) { setUser(account); setSessionError(""); } })
-      .catch(error => {
-        if (!active) return;
-        setUser(null);
-        if (error instanceof Error && error.message === "SESSION_INVALID") {
-          localStorage.removeItem("ej_token");
-          setToken("");
-          clearLearnerState();
-          setSessionError("");
-        } else {
-          setSessionError("暂时无法验证登录状态。你的登录信息已保留，请确认 Mac 上的 English Journey 服务已启动后重试。");
-        }
-      })
-      .finally(() => { if (active) setCheckingSession(false); });
-    return () => { active = false; };
-  }, [token, sessionRetry]);
+    if (!user) clearLearnerState();
+  }, [user]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -160,10 +129,14 @@ export default function App() {
 
   useEffect(() => {
     if (!token || !user) return;
-    fetch("/api/profile/preferences", { headers: { Authorization: "Bearer " + token } })
-      .then(response => response.ok ? response.json() : null)
-      .then(value => { if (value?.daily_goal_minutes) setGoalMinutes(value.daily_goal_minutes); })
-      .catch(() => {});
+    setProfilePreferencesLoaded(false);
+    Promise.all([
+      fetch("/api/profile/preferences", { headers: { Authorization: "Bearer " + token } }).then(response => response.ok ? response.json() : null),
+      fetch("/api/profile/identity", { headers: { Authorization: "Bearer " + token } }).then(response => response.ok ? response.json() : null),
+    ]).then(([preferences, identity]) => {
+      if (preferences?.daily_goal_minutes) setGoalMinutes(preferences.daily_goal_minutes);
+      setStoryProtagonist(identity?.protagonist === "leon" || identity?.protagonist === "emma" ? identity.protagonist : null);
+    }).catch(() => setStoryProtagonist(null)).finally(() => setProfilePreferencesLoaded(true));
   }, [token, user]);
 
   useEffect(() => {
@@ -270,6 +243,29 @@ export default function App() {
     }
   }
 
+  async function saveStoryProtagonist() {
+    if (!protagonistChoice || protagonistSaving) return;
+    setProtagonistSaving(true);
+    setProtagonistError("");
+    try {
+      const response = await fetch("/api/profile/identity", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ gender: protagonistChoice, confirmed: true })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "身份确认失败，请重试。");
+      setStoryProtagonist(body.protagonist);
+      setProtagonistConfirm(false);
+      setProtagonistChoice(null);
+      setOpeningPlaceholder(true);
+    } catch (error) {
+      setProtagonistError(error instanceof Error ? error.message : "主角选择保存失败，请重试。");
+    } finally {
+      setProtagonistSaving(false);
+    }
+  }
+
   async function saveDailyGoal(value: number) {
     const previous = goalMinutes;
     setGoalMinutes(value);
@@ -287,24 +283,6 @@ export default function App() {
     }
   }
 
-  async function handleBootstrap(event: FormEvent) {
-    event.preventDefault(); setAuthLoading(true); setAuthError("");
-    try {
-      const response = await fetch("/api/auth/bootstrap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: setupPassword, confirmation: setupConfirmation })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "首次初始化失败");
-      localStorage.setItem("ej_token", body.access_token);
-      setToken(body.access_token); setUser(body.user);
-      setSetupPassword(""); setSetupConfirmation(""); setSetupRequired(false);
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "初始化失败，请重试");
-    } finally { setAuthLoading(false); }
-  }
-
   async function handleChangePassword(event: FormEvent) {
     event.preventDefault();
     setPasswordError("");
@@ -318,24 +296,11 @@ export default function App() {
     }
     setPasswordLoading(true);
     try {
-      const response = await fetch("/api/auth/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "密码修改失败，请稍后重试。");
-      const username = user?.username || "Leon";
-      localStorage.removeItem("ej_token");
-      setLoginName(username);
-      setLoginPassword("");
-      setToken("");
-      setUser(null);
+      await changePassword(currentPassword, newPassword);
       clearLearnerState();
       setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
-      setAuthNotice("密码修改成功，请使用新密码重新登录。");
     } catch (error) {
       setPasswordError(error instanceof Error ? error.message : "密码修改失败，请稍后重试。");
     } finally {
@@ -343,55 +308,9 @@ export default function App() {
     }
   }
 
-  async function handleRegister(event: FormEvent) {
-    event.preventDefault();
-    setAuthError("");
-    setAuthNotice("");
-    if (registerPassword !== registerConfirmation) { setAuthError("两次输入的密码不一致。"); return; }
-    if (registerPassword.length < 10) { setAuthError("密码至少需要 10 位。"); return; }
-    setAuthLoading(true);
-    try {
-      const response = await fetch("/api/auth/register", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: registerName.trim(), password: registerPassword })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "注册失败，请稍后重试。");
-      setLoginName(registerName.trim());
-      setLoginPassword("");
-      setRegisterName(""); setRegisterPassword(""); setRegisterConfirmation("");
-      setAuthMode("login");
-      setAuthNotice("注册成功！请使用刚创建的账号登录。");
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "注册失败，请稍后重试。");
-    } finally { setAuthLoading(false); }
-  }
-
-  async function handleLogin(event: FormEvent) {
-    event.preventDefault(); setAuthLoading(true); setAuthError("");
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: loginName.trim(), password: loginPassword })
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "用户名或密码不正确");
-      localStorage.setItem("ej_token", body.access_token);
-      setToken(body.access_token); setUser(body.user); setLoginPassword("");
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "登录失败，请稍后重试");
-    } finally { setAuthLoading(false); }
-  }
-
   async function handleLogout() {
-    try { await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }); } catch { /* clear local session even when offline */ }
-    localStorage.removeItem("ej_token");
-    setToken("");
-    setUser(null);
+    await logout();
     clearLearnerState();
-    setAuthMode("login");
-    setAuthError("");
-    setAuthNotice("");
   }
 
   const task = scenario?.tasks[taskIndex];
@@ -484,13 +403,9 @@ export default function App() {
     }
   }
 
-  if (checkingSession || setupChecking) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在恢复登录状态…</p></section></main>;
-  if (!user && sessionError) return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{sessionError}</p><button className="primary-button" onClick={() => setSessionRetry(value => value + 1)}>重新检查登录状态</button><p className="muted-note">不会删除已保存的登录信息，也不需要重新输入密码。</p></section></main>;
-  if (!user) return <main className="auth-screen"><section className="auth-card">
-    <div className="brand-mark">EJ</div><p className="eyebrow">A NEW CHAPTER BEGINS</p><h1>English Journey</h1><p className="auth-subtitle">让英语学习，成为一段真实的旅程。</p>
-    {setupRequired ? <><h2 className="setup-title">首次初始化</h2><p className="auth-subtitle">在这台 Mac 上创建唯一的 Leon 最高管理员账号。用户名固定为 Leon，密码由你确认后安全加密保存。</p><form onSubmit={handleBootstrap}><label>管理员用户名<input value="Leon" readOnly /></label><label>设置初始密码<input type="password" value={setupPassword} onChange={event => setSetupPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入密码<input type="password" value={setupConfirmation} onChange={event => setSetupConfirmation(event.target.value)} autoComplete="new-password" minLength={10} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在初始化…" : "创建 Leon 管理员账号"}</button></form><p className="muted-note">为保护最高管理员账号，首次初始化只允许在运行服务的 Mac 本机浏览器进行。</p></> : authMode === "login" ? <><form onSubmit={handleLogin}><label>用户名<input value={loginName} onChange={event => setLoginName(event.target.value)} autoComplete="username" autoCapitalize="none" required /></label><label>密码<input type="password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} autoComplete="current-password" required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在登录…" : "登录 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>还没有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthNotice(""); }}>注册新账号</button></p></> : <><h2 className="setup-title">创建学习账号</h2><p className="auth-subtitle">注册后即可开始你的 English Journey。新账号默认是普通学习者。</p><form onSubmit={handleRegister}><label>用户名<input value={registerName} onChange={event => setRegisterName(event.target.value)} autoComplete="username" autoCapitalize="none" minLength={3} maxLength={32} pattern="[A-Za-z0-9_-]+" required /></label><p className="muted-note">3–32 位，只能使用英文字母、数字、下划线或连字符。</p><label>设置密码<input type="password" value={registerPassword} onChange={event => setRegisterPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><label>再次输入密码<input type="password" value={registerConfirmation} onChange={event => setRegisterConfirmation(event.target.value)} autoComplete="new-password" minLength={10} maxLength={256} required /></label><button className="primary-button" disabled={authLoading}>{authLoading ? "正在创建账号…" : "注册 English Journey"}</button></form><p className="auth-subtitle" style={{textAlign:"center",marginTop:18}}>已经有账号？ <button type="button" className="text-button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>返回登录</button></p></>}
-    {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}{authError && <p className="auth-error" role="alert">{authError}</p>}
-  </section></main>;
+  if (status === "checking") return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p>正在检查账号与登录状态…</p></section></main>;
+  if (status === "unavailable") return <main className="auth-screen"><section className="auth-card"><div className="brand-mark">EJ</div><h1>English Journey</h1><p className="auth-error" role="alert">{authError || "暂时无法连接服务。"}</p><button className="primary-button" onClick={retry}>重新检查服务状态</button><p className="muted-note">已保存的登录信息和学习记录均会保留；不会要求你重置密码。</p></section></main>;
+  if (!user) return <AuthScreen />;
 
   return <div className="journey-app">
     <header className="topbar">
@@ -499,13 +414,13 @@ export default function App() {
 
     {tab === "home" && <main className="page home-page">
       <section className="welcome-block"><p className="eyebrow">YOUR ENGLISH JOURNEY</p><h1>今天，想从哪里开始？</h1><p>一点点开口，一步步走向自然表达。</p></section>
-      <button className="text-button" style={{marginBottom:14}} onClick={() => setTab("diagnostic")}>开始 / 重做英语水平诊断 →</button>
-      {!hasDiagnostic && <section className="daily-card"><div className="daily-copy"><span className="pill">开始之前</span><h2>先了解你的英语起点</h2><p>完成一次简短诊断，Emma 才能更准确地安排适合你的学习路线。</p><div className="meta-row"><span>约 8 分钟</span><span>·</span><span>词汇 · 语法 · 阅读</span></div><button className="primary-button" onClick={() => setTab("diagnostic")}>开始水平诊断 <span>→</span></button></div><div className="scene-art"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">YOUR STARTING POINT</span></div></section>}
+      <button className="text-button" style={{marginBottom:14}} onClick={() => setTab("diagnostic")}>开始 / 重做英语水平诊断 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button>
+      {!hasDiagnostic && <section className="daily-card"><div className="daily-copy"><span className="pill">开始之前</span><h2>先了解你的英语起点</h2><p>完成一次简短诊断，Emma 才能更准确地安排适合你的学习路线。</p><div className="meta-row"><span>约 8 分钟</span><span>·</span><span>词汇 · 语法 · 阅读</span></div><button className="primary-button" onClick={() => setTab("diagnostic")}>开始水平诊断 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></div><div className="scene-art"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">YOUR STARTING POINT</span></div></section>}
       <section className="daily-card" hidden={!hasDiagnostic}>
-        <div className="daily-copy"><span className="pill">今日情境</span><h2>{scenario?.title ?? "正在准备今日情境"}</h2><p>{scenario?.summary ?? (lessonError || "Emma 正在为你准备今天的练习。")}</p><div className="meta-row"><span>约 {scenario?.estimated_minutes ?? 10} 分钟</span><span>·</span><span>{scenario?.skills?.map(skill => ({ speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" }[skill] || skill)).join(" · ")}</span></div><button className="primary-button" onClick={startLesson} disabled={!scenario}>开始这段情境 <span>→</span></button></div>
+        <div className="daily-copy"><span className="pill">今日情境</span><h2>{scenario?.title ?? "正在准备今日情境"}</h2><p>{scenario?.summary ?? (lessonError || "Emma 正在为你准备今天的练习。")}</p><div className="meta-row"><span>约 {scenario?.estimated_minutes ?? 10} 分钟</span><span>·</span><span>{scenario?.skills?.map(skill => ({ speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" }[skill] || skill)).join(" · ")}</span></div><button className="primary-button" onClick={startLesson} disabled={!scenario}>开始这段情境 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></div>
         <div className="scene-art" aria-label="剑桥咖啡馆情境"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">CAMBRIDGE · CAFÉ</span></div>
       </section>
-      <section className="home-lower"><div className="section-heading"><div><p className="eyebrow">YOUR PROGRESS</p><h2>学习进展</h2></div><button className="text-button" onClick={() => setTab("growth")}>查看成长 →</button></div>
+      <section className="home-lower"><div className="section-heading"><div><p className="eyebrow">YOUR PROGRESS</p><h2>学习进展</h2></div><button className="text-button" onClick={() => setTab("growth")}>查看成长 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></div>
         <div className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>累计互动任务</strong><p>已完成 {completedCount} 个任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></div>
         {studyPlan && <section className="task-card"><div className="task-top"><span className="pill">EMMA 的自适应学习计划</span><span className="task-count">{studyPlan.daily_goal_minutes} 分钟 / 天</span></div><h2>当前起点 {studyPlan.estimated_level}</h2><p className="task-chinese">优先加强：{studyPlan.priority_skills.slice(0,2).map(item=>item.label_zh).join("、")}</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
         <div className="encouragement"><img src="/assets/emma-avatar.jpg" alt="Emma" /><p><strong>Emma</strong><span>准备好了吗？我们一起开始今天的练习。</span></p><span className="sparkle">✦</span></div>
@@ -520,7 +435,7 @@ export default function App() {
     } setTab("home"); }} />}
 
     {tab === "learn" && <main className="page lesson-page">
-      <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页">‹</button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
+      <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页"><span className="ui-icon ui-icon-back" aria-hidden="true" /></button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
       <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE · {scenario?.title ?? "情境对话"}</span><span>第 {taskIndex + 1} 段对话</span></div>
         {currentDialogue.map((line, index) => line.speaker === "emma" ? (
@@ -530,23 +445,23 @@ export default function App() {
         ))}
       </section>
       <section className="task-card">
-        {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><div className="task-tools"><button className="hint-button" onClick={() => setShowHint(value => !value)}>{showHint ? "收起提示" : "给我一点提示"}</button><button className="hint-button" onClick={() => setShowChineseHelp(value => !value)}>{showChineseHelp ? "隐藏中文辅助" : "需要中文辅助？"}</button></div></div>
+        {task ? <><div className="task-top"><span className="task-kind">{task.kind === "single_choice" ? "互动选择" : task.kind}</span><div className="task-tools"><button className="hint-button" aria-expanded={showHint} onClick={() => setShowHint(value => !value)}><span className="ui-icon ui-icon-expand" aria-hidden="true" />{showHint ? "收起提示" : "给我一点提示"}</button><button className="hint-button" onClick={() => setShowChineseHelp(value => !value)}>{showChineseHelp ? "隐藏中文辅助" : "需要中文辅助？"}</button></div></div>
           <h2>{renderWordText(task.prompt, task.instruction_zh)}</h2>{showChineseHelp && <p className="task-chinese chinese-help">{task.instruction_zh}</p>}{task.skill === "listening" && <button className="text-button" onClick={() => speakEnglish((task as Task & {audio_text?:string}).audio_text || task.prompt)}>▶ 听一听</button>}
           {showHint && <div className="hint-panel">先读懂情境，再选择你在真实交流中会说的表达。</div>}
           {task.kind === "short_text" ? <label className="writing-answer"><span>你的英文表达</span><textarea value={selected} onChange={event => setSelected(event.target.value)} placeholder="在这里输入你的英文句子…" rows={3} disabled={Boolean(submission) || submitting} /></label> : <div className="answer-list">{(task.options ?? []).map((option, index) => <button key={option.id} className={"answer-option" + (selected === option.id ? " selected" : "") + (submission && option.id === submission.correct_option_id ? " answer-correct" : "") + (submission && selected === option.id && !isCorrect ? " answer-wrong" : "")} onClick={() => !submission && setSelected(option.id)} disabled={Boolean(submission) || submitting}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>{submission && option.id === submission.correct_option_id && <span className="answer-mark">✓</span>}</button>)}</div>}
           {selected && !submission && <p className="selection-note" role="status">已选择一个答案。点击「确认答案」，Emma 会告诉你结果。</p>}{submission && <div className={"feedback " + (isCorrect ? "feedback-good" : "feedback-retry")} role="status"><strong>{isCorrect ? "回答正确，做得好！" : "这次没有选对，看看正确表达，再试着记住它。"}</strong><p>{submission.feedback_zh}</p></div>}
-          <button className="primary-button task-submit" onClick={submission ? next : submit} disabled={!selected || submitting}>{submitting ? "正在提交…" : submission ? taskIndex === tasks.length - 1 ? "完成本次情境" : "继续下一步" : "确认答案"}</button>
+          <button className="primary-button task-submit" onClick={submission ? next : submit} disabled={!selected || submitting}>{submitting ? "正在提交…" : submission ? (taskIndex === tasks.length - 1 ? "完成本次情境" : <><span className="ui-icon ui-icon-next" aria-hidden="true" />继续下一步</>) : <><span className="ui-icon ui-icon-confirm" aria-hidden="true" />确认答案</>}</button>
         </> : <p className="task-chinese">{lessonError || "正在加载学习内容…"}</p>}
         {lessonError && <p className="auth-error" role="alert">{lessonError}</p>}
       </section>
-      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)}>×</button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p>{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
+      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)} aria-label="关闭单词卡片"><span className="ui-icon ui-icon-cancel" aria-hidden="true" /></button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p>{lookup.meaning}</p>{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
     </main>}
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
       {studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>初始综合参考 {studyPlan.estimated_level}</h2><p className="task-chinese">七项能力分别评估，强项不会掩盖薄弱项。选择一项能力，开始有针对性的强化。</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
       <section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>故事情境学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section>
       {reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}
-      <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境</button></main>}
+      <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></main>}
 
     {tab === "practice" && <main className="page simple-page"><p className="eyebrow">PRACTICE STUDIO</p><h1>把学到的，练成自己的。</h1>
       <section className="task-card skill-practice-section"><div className="task-top"><span className="pill">七项能力 · 独立成长</span><span className="task-count">专项强化</span></div><h2>今天想加强哪一项？</h2><p className="task-chinese">系统会根据每项能力自己的练习证据调整难度。证据不足时先从基础开始。</p>
@@ -557,13 +472,16 @@ export default function App() {
           {focusedPractice.item.audio_text && <button className="text-button" onClick={() => speakEnglish(focusedPractice.item.audio_text!)}>▶ 听一听</button>}
           {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : focusedPractice.item.kind === "repeat" ? <button className={"answer-option" + (focusedAnswer ? " selected" : "")} onClick={() => { speakEnglish(focusedPractice.item.audio_text || ""); setFocusedAnswer("completed"); }} disabled={Boolean(focusedResult)}>▶ 我已经跟读完成</button> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} aria-pressed={focusedAnswer === option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => !focusedResult && setFocusedAnswer(option)} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}{focusedAnswer && !focusedResult && <p className="selection-note" role="status">已记录你的选择。提交后，Emma 会给出结果和解释。</p>}
           {focusedResult && <div className={"feedback " + (focusedResult.correct ? "feedback-good" : "feedback-retry")} role="status"><strong>{focusedResult.correct ? "这一步完成得不错！" : "这次没有选对，别着急。"}</strong><p>{focusedResult.feedback_zh}</p>{!focusedResult.correct && focusedResult.correct_answer && <p className="answer-reveal"><strong>参考表达：</strong>{focusedResult.correct_answer}</p>}<p>{focusedResult.next_step_zh}</p></div>}
-          <button className="primary-button task-submit" onClick={focusedResult ? (focusedResult.correct ? returnToStoryAfterPractice : () => { setFocusedResult(null); setFocusedAnswer(""); }) : submitFocusedPractice} disabled={focusedLoading || (!focusedResult && !focusedAnswer)}>{focusedLoading ? "正在提交…" : focusedResult ? (focusedResult.correct ? "进入新故事情境" : "再试一次") : "提交专项练习"}</button>
+          <button className="primary-button task-submit" onClick={focusedResult ? (focusedResult.correct ? returnToStoryAfterPractice : () => { setFocusedResult(null); setFocusedAnswer(""); }) : submitFocusedPractice} disabled={focusedLoading || (!focusedResult && !focusedAnswer)}>{focusedLoading ? "正在提交…" : focusedResult ? (focusedResult.correct ? <><span className="ui-icon ui-icon-next" aria-hidden="true" />进入新故事情境</> : "再试一次") : <><span className="ui-icon ui-icon-confirm" aria-hidden="true" />提交专项练习</>}</button>
         </div>}
       </section>
     </main>}
 
-    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><section className="setting-card account-summary"><div><strong>账号与安全</strong><span>管理登录密码与账号设置</span></div><span className="account-status">已登录</span></section><section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
+    {tab === "me" && <main className="page simple-page"><p className="eyebrow">YOUR SPACE</p><h1>我的旅程</h1><section className="setting-card account-summary"><div><strong>账号与安全</strong><span>管理登录密码与账号设置</span></div><span className="account-status">已登录</span></section>{!storyProtagonist && <section className="setting-card"><div><strong>故事主角与性别确认</strong><span>确认你的永久故事身份</span></div><button className="text-button" onClick={() => { setIdentityPromptDismissed(false); setProtagonistChoice(null); setProtagonistConfirm(false); setProtagonistError(""); }}>去确认</button></section>}{storyProtagonist && <section className="setting-card"><div><strong>开屏画面</strong><span>正式动画接入前，暂用剑桥河畔画面</span></div><button className="text-button" type="button" onClick={() => setOpeningPlaceholder(true)}>重播</button></section>}{user.role === "super_admin" && <section className="password-card admin-tools-card"><p className="eyebrow">ADMINISTRATOR</p><h2>管理员设置</h2><p>仅超级管理员可见。用于测试开屏故事主角流程，不会修改账号永久身份。</p><button className="primary-button" type="button" onClick={() => { setAdminPreviewGender(null); setAdminPreviewOpen(true); }}>开发测试 · 开屏动画</button></section>}<section className="setting-card"><div><strong>每日学习目标</strong><span>按自己的节奏，稳步前进</span></div><select value={goalMinutes} onChange={event => saveDailyGoal(Number(event.target.value))}><option value={30}>30 分钟</option><option value={45}>45 分钟</option><option value={60}>60 分钟</option><option value={90}>90 分钟</option></select></section><p className="muted-note">当前每日目标：{goalMinutes} 分钟。</p><section className="password-card"><h2>修改登录密码</h2><p>请先输入当前密码，再设置至少 10 位的新密码。修改成功后需要重新登录。</p><form onSubmit={handleChangePassword}><label>当前密码<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label><label>新密码<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label><label>再次输入新密码<input type="password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>{passwordError && <p className="auth-error" role="alert">{passwordError}</p>}<button className="primary-button" disabled={passwordLoading}>{passwordLoading ? "正在修改…" : "确认修改密码"}</button></form></section><button className="logout-button" onClick={handleLogout}>退出登录</button></main>}
 
-    <nav className="bottom-nav" aria-label="主导航"><button className={"nav-image-button nav-learn" + (tab === "home" || tab === "learn" || tab === "diagnostic" ? " active" : "")} onClick={() => setTab("home")} aria-label="学习"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-growth" + (tab === "growth" ? " active" : "")} onClick={() => setTab("growth")} aria-label="成长"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-practice" + (tab === "practice" ? " active" : "")} onClick={() => setTab("practice")} aria-label="练习"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-me" + (tab === "me" ? " active" : "")} onClick={() => setTab("me")} aria-label="我的"><span className="nav-image" aria-hidden="true" /></button></nav>
+    {user && profilePreferencesLoaded && !storyProtagonist && !identityPromptDismissed && <div className="protagonist-backdrop" role="dialog" aria-modal="true" aria-labelledby="protagonist-title"><section className="protagonist-card"><p className="eyebrow">YOUR STORY</p>{!protagonistConfirm ? <><h2 id="protagonist-title">选择你的真实性别</h2><p className="protagonist-description">这项身份会永久保存在账号中，并决定故事主角与校园伙伴；Mac 和 iPhone 会保持一致。</p><div className="protagonist-options"><button type="button" className={"protagonist-option" + (protagonistChoice === "male" ? " selected" : "")} onClick={() => { setProtagonistChoice("male"); setProtagonistError(""); }}><img src="/assets/leon-avatar.jpg" alt="Leon" /><strong>男性</strong><span>Leon 是故事主角，Emma 是伙伴</span></button><button type="button" className={"protagonist-option" + (protagonistChoice === "female" ? " selected" : "")} onClick={() => { setProtagonistChoice("female"); setProtagonistError(""); }}><img src="/assets/emma-avatar.jpg" alt="Emma" /><strong>女性</strong><span>Emma 是故事主角，Leon 是伙伴</span></button></div><button className="primary-button protagonist-action" disabled={!protagonistChoice} onClick={() => setProtagonistConfirm(true)}>确认选择 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></> : <><h2 id="protagonist-title">确定选择{protagonistChoice === "male" ? "男性" : "女性"}身份吗？</h2><p className="protagonist-description">确认后，真实性别与对应故事主角将永久锁定，之后不能通过个人设置或管理员权限修改。</p><div className="protagonist-confirm-actions"><button className="text-button" onClick={() => setProtagonistConfirm(false)} disabled={protagonistSaving}>返回修改</button><button className="primary-button" onClick={saveStoryProtagonist} disabled={protagonistSaving}>{protagonistSaving ? "正在保存…" : "确定，开始旅程"}</button></div></>}{protagonistError && <p className="auth-error" role="alert">{protagonistError}</p>}<button type="button" className="text-button" onClick={() => { window.localStorage.setItem("english-journey-identity-prompt-dismissed", "1"); setIdentityPromptDismissed(true); }}>稍后再选，先进入软件</button></section></div>}
+    {adminPreviewOpen && user?.role === "super_admin" && <div className="protagonist-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-preview-title"><section className="protagonist-card"><p className="eyebrow">ADMIN TEST</p><h2 id="admin-preview-title">开屏动画测试</h2><p className="protagonist-description">选择临时测试版本。此选择仅保存在当前页面内，不会写入永久身份，也不会影响学习记录或管理员权限。</p><div className="protagonist-options"><button type="button" className={"protagonist-option" + (adminPreviewGender === "male" ? " selected" : "")} onClick={() => setAdminPreviewGender("male")}><img src="/assets/leon-avatar.jpg" alt="Leon" /><strong>Leon 版本</strong><span>男性主角流程</span></button><button type="button" className={"protagonist-option" + (adminPreviewGender === "female" ? " selected" : "")} onClick={() => setAdminPreviewGender("female")}><img src="/assets/emma-avatar.jpg" alt="Emma" /><strong>Emma 版本</strong><span>女性主角流程</span></button></div><p className="muted-note">当前使用剑桥河畔静态占位画面。测试只预览画面，不写入永久身份，也不会影响学习记录。</p><div className="protagonist-confirm-actions"><button className="text-button" type="button" onClick={() => setAdminPreviewOpen(false)}>关闭</button><button className="primary-button" type="button" disabled={!adminPreviewGender} onClick={() => { setAdminPreviewOpen(false); setOpeningPlaceholder(true); }}>预览占位画面</button></div></section></div>}
+    {openingPlaceholder && <div className="opening-placeholder-backdrop" role="dialog" aria-modal="true" aria-labelledby="opening-placeholder-title"><img className="opening-placeholder-image" src="/assets/opening/opening-placeholder-cambridge-riverside.webp" alt="剑桥河畔与学院建筑远景" /><div className="opening-placeholder-shade" /><section className="opening-placeholder-content"><p className="eyebrow">YOUR ENGLISH JOURNEY</p><h1 id="opening-placeholder-title">欢迎来到剑桥</h1><p>你的 English Journey，现在开始。</p><button className="primary-button" type="button" onClick={() => { setOpeningPlaceholder(false); setTab("home"); }}>进入 English Journey <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></section></div>}
+    <nav className="bottom-nav" aria-label="主导航"><button className={"nav-image-button nav-learn" + (tab === "home" || tab === "learn" || tab === "diagnostic" ? " active" : "")} onClick={() => setTab("home")} aria-label="首页"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-practice" + (tab === "practice" ? " active" : "")} onClick={() => setTab("practice")} aria-label="练习"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-growth" + (tab === "growth" ? " active" : "")} onClick={() => setTab("growth")} aria-label="成长"><span className="nav-image" aria-hidden="true" /></button><button className={"nav-image-button nav-me" + (tab === "me" ? " active" : "")} onClick={() => setTab("me")} aria-label="我的"><span className="nav-image" aria-hidden="true">{storyProtagonist && <img src={storyProtagonist === "leon" ? "/assets/leon-nav-avatar-front.jpg" : "/assets/emma-nav-avatar-front.jpg"} alt="" />}</span></button></nav>
   </div>;
 }

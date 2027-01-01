@@ -1,14 +1,9 @@
-from pwdlib import PasswordHash
+"""Compatibility adapter for older callers; new auth code uses app.auth.passwords."""
+from .auth.passwords import PasswordHashError, hash_password, verify_password as _verify_password
 
-_password_hash = PasswordHash.recommended()
-
-def hash_password(password: str) -> str:
-    if len(password) < 10:
-        raise ValueError("Password must be at least 10 characters.")
-    return _password_hash.hash(password)
 
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
-        return _password_hash.verify(password, stored_hash)
-    except Exception:
+        return _verify_password(password, stored_hash)
+    except PasswordHashError:
         return False

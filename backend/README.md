@@ -10,9 +10,11 @@ The storage adapter is deliberately isolated. API routes and authorization rules
 
 ## Local owner account
 
-On first launch, open the app in Safari on the Mac running the server. If no owner exists, a localhost-only first-run screen creates Leon's super-admin account and immediately signs in. The setup endpoint checks both the client address and local host/origin, and can succeed only once. The password is stored only as an Argon2 hash. The `python bootstrap_admin.py` script remains available as a manual recovery option.
-
 The owner username is fixed as `Leon`. Only Leon can hold the `super_admin` role. Ordinary administrators cannot grant or transfer that role.
+
+When an existing `backend/data/users.json` is present, the rebuilt authentication system reads the existing account records in place. It preserves user IDs, password hashes, learning evidence, diagnostic results, vocabulary lookup history, preferences, and story identity; it does not reset Leon's password or create a replacement account store.
+
+For a genuinely new installation with no Leon account, run `python bootstrap_admin.py` from the backend directory in the local terminal. The script prompts for a new password, creates Leon only if the account does not already exist, and refuses to reset an existing owner. The password is stored only as an Argon2 hash. There is no first-run browser setup screen in the current authentication UI.
 
 ## Final database stage
 

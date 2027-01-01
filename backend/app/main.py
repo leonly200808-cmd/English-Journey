@@ -1,11 +1,9 @@
 from datetime import datetime, timezone
 import ipaddress
-import threading
 import time
 import uuid
-from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import storage
@@ -14,57 +12,18 @@ from . import diagnostic
 from . import learning_plan
 from . import vocabulary
 from . import skill_practice
-from .dependencies import bearer_token, current_user, require_super_admin
-from .schemas import ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
-from .security import hash_password, verify_password
+from .dependencies import current_user
+from .auth.router import router as auth_router
 from .logging_config import configure_logging
 
-app = FastAPI(title="English Journey API", version="0.3.0")
+app = FastAPI(title="English Journey API", version="0.4.0")
 logger = configure_logging()
-
-# Lightweight single-process protection for the local development server.
-_LOGIN_WINDOW_SECONDS = 15 * 60
-_LOGIN_MAX_FAILURES = 8
-_LOGIN_FAILURES: dict[str, list[float]] = {}
-_LOGIN_FAILURES_LOCK = threading.Lock()
-
-
-def _login_client_key(request: Request) -> str:
-    # Trust the direct peer only; do not accept spoofable X-Forwarded-For values.
-    return request.client.host if request.client else "unknown"
-
-
-def _login_is_limited(client_key: str, now: float | None = None) -> bool:
-    current = time.monotonic() if now is None else now
-    with _LOGIN_FAILURES_LOCK:
-        recent = [stamp for stamp in _LOGIN_FAILURES.get(client_key, []) if current - stamp < _LOGIN_WINDOW_SECONDS]
-        if recent:
-            _LOGIN_FAILURES[client_key] = recent
-        else:
-            _LOGIN_FAILURES.pop(client_key, None)
-        return len(recent) >= _LOGIN_MAX_FAILURES
-
-
-def _record_login_failure(client_key: str, now: float | None = None) -> None:
-    current = time.monotonic() if now is None else now
-    with _LOGIN_FAILURES_LOCK:
-        # Bound memory if requests arrive from many distinct peers.
-        if client_key not in _LOGIN_FAILURES and len(_LOGIN_FAILURES) >= 1024:
-            oldest_key = min(_LOGIN_FAILURES, key=lambda key: max(_LOGIN_FAILURES[key], default=current))
-            _LOGIN_FAILURES.pop(oldest_key, None)
-        recent = [stamp for stamp in _LOGIN_FAILURES.get(client_key, []) if current - stamp < _LOGIN_WINDOW_SECONDS]
-        recent.append(current)
-        _LOGIN_FAILURES[client_key] = recent
-
-
-def _clear_login_failures(client_key: str) -> None:
-    with _LOGIN_FAILURES_LOCK:
-        _LOGIN_FAILURES.pop(client_key, None)
 
 
 @app.middleware("http")
 async def request_logging(request: Request, call_next):
     request_id = uuid.uuid4().hex
+    request.state.request_id = request_id
     started = time.perf_counter()
     try:
         response = await call_next(request)
@@ -86,17 +45,29 @@ async def request_logging(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "English Journey", "persistence": "json-file-development-store"}
-
-
-class BootstrapOwnerInput(BaseModel):
-    password: str = Field(min_length=10, max_length=128)
-    confirmation: str = Field(min_length=10, max_length=128)
-
-
-@app.get("/api/auth/setup-status")
-def setup_status():
-    return {"setup_required": storage.find_user("Leon") is None}
+    try:
+        owner_initialized = storage.health_owner_initialized()
+    except (OSError, RuntimeError, KeyError, TypeError) as exc:
+        logger.error("health_check_failed component=account_store error_type=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="服务已启动，但账号数据文件暂时无法读取；没有执行账号或密码修改。",
+        )
+    return {
+        "status": "ok",
+        "app": "English Journey",
+        "api_version": app.version,
+        "api_fingerprint": "english-journey-api-0.4.0-auth-core-v1",
+        "required_routes": [
+            "/api/auth/register",
+            "/api/auth/login", "/api/auth/me", "/api/auth/logout",
+            "/api/auth/change-password", "/api/admin/users", "/_local/account-store",
+        ],
+        "persistence": "json-file-development-store",
+        "account_store": "ready",
+        "account_store_fingerprint": storage.store_path_fingerprint(),
+        "owner_initialized": owner_initialized,
+    }
 
 
 def _is_loopback_host(host: str | None) -> bool:
@@ -111,113 +82,19 @@ def _is_loopback_host(host: str | None) -> bool:
         return False
 
 
-@app.post("/api/auth/bootstrap")
-def bootstrap_owner(payload: BootstrapOwnerInput, request: Request):
-    client_host = request.client.host if request.client else None
-    try:
-        host_header = urlsplit(f"//{request.headers.get('host', '')}").hostname
-        origin = request.headers.get("origin")
-        origin_parts = urlsplit(origin) if origin else None
-        origin_host = origin_parts.hostname if origin_parts else None
-        origin_scheme = origin_parts.scheme if origin_parts else None
-    except ValueError:
-        raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
-    client_is_local = _is_loopback_host(client_host)
-    host_is_local = _is_loopback_host(host_header)
-    origin_is_local = _is_loopback_host(origin_host) and origin_scheme in {"http", "https"}
-    if not client_is_local or not host_is_local or not origin_is_local:
-        raise HTTPException(status_code=403, detail="首次初始化只能在运行 English Journey 的 Mac 本机浏览器完成。")
-    if payload.password != payload.confirmation:
-        raise HTTPException(status_code=422, detail="两次输入的密码不一致")
-    try:
-        user = storage.create_owner_once(hash_password(payload.password))
-    except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc))
-    token = storage.create_session(user["id"])
-    return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(storage.get_user(user["id"]))}
+@app.get("/_local/account-store")
+def local_account_store(request: Request):
+    if not request.client or not _is_loopback_host(request.client.host):
+        raise HTTPException(status_code=403, detail="仅允许本机读取账号存储位置。")
+    return {
+        "account_store_path": storage.store_path(),
+        "account_store_fingerprint": storage.store_path_fingerprint(),
+    }
 
 
-@app.post("/api/auth/register", response_model=UserOutput, status_code=201)
-def register(payload: RegisterInput):
-    try:
-        return storage.register_learner(payload.username, hash_password(payload.password))
-    except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc))
-
-
-@app.post("/api/auth/login")
-def login(payload: LoginInput, request: Request):
-    client_key = _login_client_key(request)
-    if _login_is_limited(client_key):
-        raise HTTPException(status_code=429, detail="登录尝试次数过多，请 15 分钟后再试。")
-    user = storage.find_user(payload.username)
-    if not user or not user["is_active"] or not verify_password(payload.password, user["password_hash"]):
-        _record_login_failure(client_key)
-        raise HTTPException(status_code=401, detail="用户名或密码不正确")
-    _clear_login_failures(client_key)
-    token = storage.create_session(user["id"])
-    return {"access_token": token, "token_type": "bearer", "user": UserOutput.model_validate(user)}
-
-
-@app.get("/api/auth/me", response_model=UserOutput)
-def me(user=Depends(current_user)):
-    return user
-
-
-@app.post("/api/auth/logout")
-def logout(token: str = Depends(bearer_token)):
-    storage.revoke_token(token)
-    return {"ok": True}
-
-
-@app.post("/api/auth/change-password")
-def change_password(payload: ChangePasswordInput, user=Depends(current_user)):
-    full_user = storage.get_user(user["id"])
-    if not full_user or not verify_password(payload.current_password, full_user["password_hash"]):
-        raise HTTPException(status_code=400, detail="当前密码不正确")
-    storage.update_user(user["id"], password_hash=hash_password(payload.new_password))
-    storage.revoke_user_sessions(user["id"])
-    return {"ok": True, "message": "密码已修改，请重新登录"}
-
-
-@app.get("/api/admin/users", response_model=list[UserOutput])
-def list_users(_admin=Depends(require_super_admin)):
-    return storage.list_users()
-
-
-@app.post("/api/admin/users", response_model=UserOutput)
-def create_user(payload: CreateUserInput, _admin=Depends(require_super_admin)):
-    if payload.username.casefold() == "leon":
-        raise HTTPException(status_code=400, detail="Leon 是系统最高管理员保留账号")
-    if storage.find_user(payload.username):
-        raise HTTPException(status_code=409, detail="用户名已存在")
-    user = storage.save_user({"username": payload.username, "password_hash": hash_password(payload.password), "role": payload.role, "is_active": True})
-    return user
-
-
-@app.patch("/api/admin/users/{user_id}/role", response_model=UserOutput)
-def set_user_role(user_id: int, role: str, _admin=Depends(require_super_admin)):
-    if role not in {"learner", "admin"}:
-        raise HTTPException(status_code=400, detail="只能设置为管理员或学习者，最高管理员身份不可转授")
-    target = storage.get_user(user_id)
-    if target is None:
-        raise HTTPException(status_code=404, detail="账号不存在")
-    if target["username"].casefold() == "leon" or target["role"] == "super_admin":
-        raise HTTPException(status_code=400, detail="Leon 的最高管理员身份不可修改")
-    return storage.update_user(user_id, role=role)
-
-
-@app.patch("/api/admin/users/{user_id}/status", response_model=UserOutput)
-def set_user_status(user_id: int, active: bool, _admin=Depends(require_super_admin)):
-    target = storage.get_user(user_id)
-    if target is None:
-        raise HTTPException(status_code=404, detail="账号不存在")
-    if target["username"].casefold() == "leon" or target["role"] == "super_admin":
-        raise HTTPException(status_code=400, detail="不能停用最高管理员")
-    result = storage.update_user(user_id, is_active=active)
-    if not active:
-        storage.revoke_user_sessions(user_id)
-    return result
+# Authentication and account-management routes are owned exclusively by auth.router.
+# The old route implementations are archived in Git history and are not mounted.
+app.include_router(auth_router)
 
 
 class TaskSubmission(BaseModel):
@@ -229,8 +106,13 @@ class VocabularyLookupInput(BaseModel):
     context: str = Field(default="", max_length=500)
 
 
-class DailyGoalInput(BaseModel):
-    daily_goal_minutes: int = Field(ge=15, le=180)
+class ProfilePreferencesInput(BaseModel):
+    daily_goal_minutes: int | None = Field(default=None, ge=15, le=180)
+
+
+class StoryIdentityInput(BaseModel):
+    gender: str = Field(pattern="^(male|female)$")
+    confirmed: bool
 
 
 class SkillPracticeSubmission(BaseModel):
@@ -320,7 +202,9 @@ def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None =
     tasks = list(scenario["tasks"])
     if focus:
         tasks.sort(key=lambda task: task["skill"] != focus)
-    return learning.public_scenario({**scenario, "tasks": tasks})
+    identity = storage.get_user_identity(user["id"])
+    protagonist = identity["protagonist"] if identity else "leon"
+    return learning.public_scenario({**scenario, "tasks": tasks}, protagonist=protagonist)
 
 
 @app.post("/api/learning/scenarios/{scenario_id}/tasks/{task_id}/submit")
@@ -340,6 +224,9 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         "skill": next(task["skill"] for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id),
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
+    identity = storage.get_user_identity(user["id"])
+    if identity and identity["protagonist"] == "emma":
+        result["feedback_zh"] = learning.swap_character_names(result["feedback_zh"])
     return {**result, "evidence_id": record["id"]}
 
 
@@ -405,14 +292,42 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
     return result
 
 
+@app.get("/api/profile/identity")
+def get_profile_identity(user=Depends(current_user)):
+    return storage.get_user_identity(user["id"])
+
+
+@app.put("/api/profile/identity")
+def save_profile_identity(payload: StoryIdentityInput, user=Depends(current_user)):
+    if not payload.confirmed:
+        raise HTTPException(status_code=422, detail="请先完成第二次确认")
+    protagonist = "leon" if payload.gender == "male" else "emma"
+    companion = "emma" if payload.gender == "male" else "leon"
+    identity = {
+        "gender": payload.gender,
+        "protagonist": protagonist,
+        "companion": companion,
+        "confirmed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        return storage.set_user_identity_once(user["id"], identity)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
 @app.get("/api/profile/preferences")
 def get_profile_preferences(user=Depends(current_user)):
     return storage.get_user_preferences(user["id"])
 
 
 @app.put("/api/profile/preferences")
-def save_profile_preferences(payload: DailyGoalInput, user=Depends(current_user)):
-    return storage.update_user_preferences(user["id"], daily_goal_minutes=payload.daily_goal_minutes)
+def save_profile_preferences(payload: ProfilePreferencesInput, user=Depends(current_user)):
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="请提供需要保存的设置")
+    return storage.update_user_preferences(user["id"], **changes)
 
 
 @app.get("/api/learning/plan")
