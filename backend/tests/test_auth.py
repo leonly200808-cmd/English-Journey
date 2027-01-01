@@ -850,3 +850,110 @@ def test_super_admin_can_reset_ordinary_user_password_and_health_advertises_rout
         )
         assert new_login.status_code == 200
 
+
+
+def test_super_admin_can_change_ordinary_user_gender_until_identity_is_confirmed():
+    username = "admingendercheck"
+    password = "AdminGenderCheck123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        learner = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        learner = storage.update_user(
+            existing["id"],
+            password_hash=hash_password(password),
+            role="learner",
+            is_active=True,
+            profile_gender=None,
+            story_identity_confirmed=False,
+            story_protagonist=None,
+        )
+
+    with TestClient(app) as client:
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        learner_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+
+        changed = client.patch(
+            f"/api/admin/users/{learner['id']}/gender",
+            json={"gender": "female"},
+            headers=owner_headers,
+        )
+        assert changed.status_code == 200
+        assert changed.json()["profile_gender"] == "female"
+        assert changed.json()["story_identity_confirmed"] is False
+
+        confirmed = client.put(
+            "/api/profile/identity",
+            json={"gender": "female", "confirmed": True},
+            headers=learner_headers,
+        )
+        assert confirmed.status_code == 200
+        locked = client.patch(
+            f"/api/admin/users/{learner['id']}/gender",
+            json={"gender": "male"},
+            headers=owner_headers,
+        )
+        assert locked.status_code == 400
+        assert client.get("/api/admin/users", headers=owner_headers).json()
+        current = next(item for item in client.get("/api/admin/users", headers=owner_headers).json() if item["id"] == learner["id"])
+        assert current["profile_gender"] == "female"
+        assert current["story_identity_confirmed"] is True
+
+
+def test_super_admin_can_delete_ordinary_account_but_cannot_delete_owner():
+    username = "admindeletecheck"
+    password = "AdminDeleteCheck123!"
+    existing = storage.find_user(username)
+    if existing is None:
+        learner = storage.save_user({
+            "username": username,
+            "password_hash": hash_password(password),
+            "role": "learner",
+            "is_active": True,
+        })
+    else:
+        learner = storage.update_user(
+            existing["id"],
+            password_hash=hash_password(password),
+            role="learner",
+            is_active=True,
+        )
+
+    with TestClient(app) as client:
+        owner_login = client.post(
+            "/api/auth/login",
+            json={"username": "Leon", "password": "TestPass123!"},
+        )
+        owner_headers = {"Authorization": "Bearer " + owner_login.json()["access_token"]}
+        learner_login = client.post(
+            "/api/auth/login",
+            json={"username": username, "password": password},
+        )
+        learner_headers = {"Authorization": "Bearer " + learner_login.json()["access_token"]}
+
+        owner = storage.find_user("Leon")
+        protected = client.delete(
+            f"/api/admin/users/{owner['id']}",
+            headers=owner_headers,
+        )
+        assert protected.status_code == 400
+        deleted = client.delete(
+            f"/api/admin/users/{learner['id']}",
+            headers=owner_headers,
+        )
+        assert deleted.status_code == 200
+        assert storage.find_user(username) is None
+        assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
