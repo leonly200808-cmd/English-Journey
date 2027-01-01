@@ -432,6 +432,14 @@ function JourneyApp() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "新的故事情境暂时无法加载");
+      const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
+      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1") {
+        throw new Error("前后端版本不匹配：新情境接口尚未更新，请先更新并重启 English Journey。");
+      }
+      if (typeof body.id !== "string" || !Array.isArray(body.tasks) || body.tasks.length === 0 ||
+          !Array.isArray(body.dialogues) || body.dialogues.length !== body.tasks.length) {
+        throw new Error("新情境内容不完整：任务和人物对话没有正确对应，本次不会覆盖当前学习进度。");
+      }
       setScenario(body as Scenario);
       const progressResponse = await fetch("/api/learning/overview", { headers: { Authorization: "Bearer " + token } });
       if (progressResponse.ok) setOverview(await progressResponse.json() as Overview);
