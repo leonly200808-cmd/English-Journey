@@ -65,7 +65,8 @@ def list_users() -> list[dict[str, Any]]:
 def find_user(username: str) -> dict[str, Any] | None:
     with _LOCK:
         data = _read()
-        user = next((item for item in data["users"] if item["username"].casefold() == username.casefold()), None)
+        normalized = username.strip().casefold()
+        user = next((item for item in data["users"] if item["username"].strip().casefold() == normalized), None)
         return dict(user) if user else None
 
 
@@ -117,6 +118,31 @@ def register_learner(username: str, password_hash: str) -> dict[str, Any]:
         _write(data)
         return _public(user)
 
+
+
+def create_managed_user(username: str, password_hash: str, role: str) -> dict[str, Any]:
+    """Create an administrator-managed account with uniqueness enforced atomically."""
+    normalized = username.strip()
+    if normalized.casefold() == "leon":
+        raise ValueError("Leon 是系统最高管理员保留账号")
+    if role not in {"learner", "admin"}:
+        raise ValueError("只能创建普通学习者或管理员账号")
+    with _LOCK:
+        data = _read()
+        if any(item["username"].strip().casefold() == normalized.casefold() for item in data["users"]):
+            raise ValueError("用户名已被使用，请换一个用户名")
+        user = {
+            "id": data["next_user_id"],
+            "username": normalized,
+            "password_hash": password_hash,
+            "role": role,
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        data["next_user_id"] += 1
+        data["users"].append(user)
+        _write(data)
+        return _public(user)
 
 def update_user(user_id: int, **changes: Any) -> dict[str, Any] | None:
     with _LOCK:

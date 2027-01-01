@@ -1,0 +1,1 @@
+The previous authentication handlers were removed from `app.main` and are no longer registered. Their historical implementation remains in Git history for audit and rollback. The existing JSON user store remains in service behind `app.auth.repository`; it is a data adapter, not the old authentication system. New authentication behavior must be implemented only in `app.auth`.
