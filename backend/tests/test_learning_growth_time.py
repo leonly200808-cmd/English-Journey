@@ -76,6 +76,10 @@ def test_foreground_learning_session_and_growth_api_are_account_scoped(monkeypat
 
 def test_adaptive_plan_prioritises_due_vocabulary_and_uses_verified_evidence(monkeypatch, tmp_path):
     client, headers, learner = _client(monkeypatch, tmp_path, "planlearner")
+    storage.save_diagnostic_result(learner["id"], {
+        "estimated_level": "A1",
+        "skill_breakdown": {"grammar": {"correct": 0, "total": 1}},
+    })
     storage.append_vocabulary_lookup(learner["id"], "appointment", "I have an appointment.")
     storage.append_learning_evidence({
         "user_id": learner["id"], "scenario_id": "test", "task_id": "grammar-1",
