@@ -104,7 +104,7 @@ jobs:
           health = json.load(open(sys.argv[1], encoding="utf-8"))
           assert health["status"] == "ok", health
           assert health["app"] == "English Journey", health
-          assert health["api_fingerprint"] == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound", health
+          assert health["api_fingerprint"] == "english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id", health
           assert health["account_store"] == "ready", health
           assert health["account_store_fingerprint"] == sys.argv[2], health
           required = {"/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/admin/users/{user_id}/reset-password", "/api/admin/users/{user_id}/revoke-sessions"}
@@ -154,7 +154,7 @@ jobs:
           assert len(scene["tasks"]) > 0 and len(scene["tasks"]) == len(scene["dialogues"]), scene
           assert scene["dialogue_task_ids"] == [task["id"] for task in scene["tasks"]], scene
           assert all(len(dialogue) >= 2 and len({line["speaker"] for line in dialogue}) >= 2 for dialogue in scene["dialogues"]), scene
-          assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound"
+          assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id"
 
           submitted, _ = request(
               "/api/learning/scenarios/cambridge-library-01/tasks/library-05-writing/submit",
