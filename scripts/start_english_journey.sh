@@ -57,7 +57,13 @@ else
   echo "后端已运行。"
 fi
 
-if ! curl -fsS --max-time 2 http://127.0.0.1:5173/ >/dev/null 2>&1; then
+frontend_matches() {
+  local page
+  page="$(curl -fsS --max-time 2 http://127.0.0.1:5173/ 2>/dev/null)" || return 1
+  [[ "$page" == *"<title>English Journey</title>"* && "$page" == *'src="/src/main.tsx"'* ]]
+}
+
+if ! frontend_matches; then
   if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
     echo "5173 端口已被占用，为避免打开错误页面，本次停止。"
     exit 1
@@ -72,7 +78,7 @@ if ! curl -fsS --max-time 2 http://127.0.0.1:5173/ >/dev/null 2>&1; then
   FRONTEND_PID=$!
   ready=0
   for _ in $(seq 1 30); do
-    if curl -fsS --max-time 2 http://127.0.0.1:5173/ >/dev/null 2>&1; then ready=1; break; fi
+    if frontend_matches; then ready=1; break; fi
     sleep 1
   done
   if [ "$ready" -ne 1 ]; then
