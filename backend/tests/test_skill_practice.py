@@ -725,3 +725,18 @@ def test_api_adds_transfer_challenge_to_another_scene_and_persists_its_evidence(
     assert saved[0]["skill"] == "writing"
     assert saved[0]["modality"] == "written"
     assert saved[0]["scenario_id"] == payload["id"]
+
+
+def test_repeated_reliable_phoneme_issue_selects_a_targeted_pronunciation_drill():
+    evidence = [
+        {"skill": "pronunciation", "pronunciation": {"reliable": True, "issues": [{"expected_phone": "θ"}]}},
+        {"skill": "pronunciation", "pronunciation": {"reliable": True, "issues": [{"expected_phone": "θ"}]}},
+    ]
+    snapshot = skill_practice.skill_snapshot("pronunciation", None, evidence)
+    practice = skill_practice.build_practice("pronunciation", snapshot, evidence)
+    assert practice["item"]["id"] == "pron-target-think"
+    assert practice["item"]["audio_text"] == "think"
+    assert "answer" not in practice["item"]
+    assert "针对性强化" in practice["focus_reason_zh"]
+    result = skill_practice.evaluate("pronunciation", "pron-target-think", "think")
+    assert result["correct"] is True
