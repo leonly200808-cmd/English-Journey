@@ -113,6 +113,7 @@ function JourneyApp() {
     setHasDiagnostic(false);
     setStudyPlan(null);
     setSkillProgress([]);
+    setWeakPoints(null);
     setFocusedSkill("");
     setFocusedPractice(null);
     setFocusedAnswer("");
@@ -235,6 +236,7 @@ function JourneyApp() {
 
   useEffect(() => {
     if (!token || !user || tab !== "practice") return;
+    setWeakPoints(null);
     fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
       .then(async response => {
         const body = await response.json();
@@ -600,12 +602,14 @@ function JourneyApp() {
       if (target === "practice") {
         setFocusedAnswer(transcript);
         setFocusedResult(body as FocusedResult);
-        const [skillsResponse, planResponse] = await Promise.all([
+        const [skillsResponse, planResponse, weakPointsResponse] = await Promise.all([
           fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } }),
-          fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } })
+          fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } }),
+          fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
         ]);
         if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
         if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+        if (weakPointsResponse.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
       } else {
         setSelected(transcript);
         await submit(transcript);
