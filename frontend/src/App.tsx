@@ -146,6 +146,8 @@ function JourneyApp() {
   const [focusedLoading, setFocusedLoading] = useState(false);
   const [focusedError, setFocusedError] = useState("");
   const focusedSubmissionIdRef = useRef("");
+  const focusedSubmissionInFlightRef = useRef(false);
+  const lessonSubmissionInFlightRef = useRef(false);
   const avatarGender: StoryGender | null = storyGender ?? (storyProtagonist === "leon" ? "male" : storyProtagonist === "emma" ? "female" : null);
 
   function clearLearnerState() {
@@ -500,7 +502,8 @@ function JourneyApp() {
 
   async function submitFocusedPractice(answerOverride?: string) {
     const answer = answerOverride ?? focusedAnswer;
-    if (!focusedPractice || !answer || focusedLoading || focusedResult) return;
+    if (!focusedPractice || !answer || focusedLoading || focusedResult || focusedSubmissionInFlightRef.current) return;
+    focusedSubmissionInFlightRef.current = true;
     const submissionId = focusedSubmissionIdRef.current || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
     focusedSubmissionIdRef.current = submissionId;
     setFocusedLoading(true);
@@ -525,6 +528,7 @@ function JourneyApp() {
     } catch (error) {
       setFocusedError(error instanceof Error ? error.message : "提交失败，请稍后再试");
     } finally {
+      focusedSubmissionInFlightRef.current = false;
       setFocusedLoading(false);
     }
   }
@@ -977,7 +981,8 @@ function JourneyApp() {
 
   async function submit(answerOverride?: string, speechEvidenceToken?: string) {
     const answer = answerOverride ?? selected;
-    if (!task || !answer || submission || submitting) return;
+    if (!task || !answer || submission || submitting || lessonSubmissionInFlightRef.current) return;
+    lessonSubmissionInFlightRef.current = true;
     const requestId = activeSubmissionId || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
     if (!activeSubmissionId) setActiveSubmissionId(requestId);
     setSubmitting(true); setLessonError("");
@@ -1004,7 +1009,10 @@ function JourneyApp() {
       if (weakPointsResponse?.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
     } catch (error) {
       setLessonError(error instanceof Error ? error.message : "提交失败，请检查网络");
-    } finally { setSubmitting(false); }
+    } finally {
+      lessonSubmissionInFlightRef.current = false;
+      setSubmitting(false);
+    }
   }
 
   function next() {
