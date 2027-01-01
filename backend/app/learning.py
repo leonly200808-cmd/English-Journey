@@ -509,7 +509,7 @@ def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
             # sentence contains a clearly detectable structure gap.
             if task_id == "library-05-writing":
                 import re
-                if re.search(r"\\bwant\\s+(?!to\\b)[a-z]+", normalized):
+                if re.search(r"\bwant\s+(?!to\b)[a-z]+", normalized):
                     return {
                         "correct": False,
                         "correct_option_id": "",
