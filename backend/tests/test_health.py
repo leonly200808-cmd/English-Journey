@@ -17,7 +17,7 @@ def test_health_reports_unreadable_account_store_as_unavailable(monkeypatch):
     def fail_read():
         raise RuntimeError("test-only store read failure")
 
-    monkeypatch.setattr(storage, "list_users", fail_read)
+    monkeypatch.setattr(storage, "_read", fail_read)
     with TestClient(app) as client:
         response = client.get("/api/health")
     assert response.status_code == 503
@@ -34,3 +34,23 @@ def test_health_exposes_new_auth_core_fingerprint():
     assert body["api_fingerprint"] == "english-journey-api-0.4.0-auth-core-v1"
     assert "/api/auth/login" in body["required_routes"]
     assert "/api/auth/me" in body["required_routes"]
+
+
+def test_health_ignores_unrelated_incomplete_legacy_user_rows(tmp_path, monkeypatch):
+    import json
+
+    store_path = tmp_path / "users.json"
+    store_path.write_text(json.dumps({
+        "next_user_id": 2,
+        "users": [
+            {"id": 1, "username": "Leon", "role": "super_admin", "is_active": True},
+            {"legacy_test_row": "incomplete"},
+        ],
+        "sessions": [],
+    }), encoding="utf-8")
+    monkeypatch.setattr(storage, "_STORE_PATH", store_path)
+    with TestClient(app) as client:
+        response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["account_store"] == "ready"
+    assert response.json()["owner_initialized"] is True
