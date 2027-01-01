@@ -105,7 +105,10 @@ function JourneyApp() {
   }
 
   useEffect(() => {
-    if (!user) clearLearnerState();
+    if (!user) {
+      setLogoutConfirmOpen(false);
+      clearLearnerState();
+    }
   }, [user]);
 
   useEffect(() => {
@@ -385,6 +388,7 @@ function JourneyApp() {
   }
 
   async function handleLogout() {
+    setLogoutConfirmOpen(false);
     await logout();
     clearLearnerState();
   }
