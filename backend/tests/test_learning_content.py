@@ -70,6 +70,21 @@ def test_each_core_campus_scenario_has_at_least_one_open_spoken_response():
         assert all(task["skill"] == "speaking" and task.get("accepted_answers") for task in spoken)
 
 
+def test_campus_story_includes_claras_research_and_aligned_follow_up_tasks():
+    from app.learning import find_scenario
+
+    campus = find_scenario("cambridge-campus-01")
+    assert campus is not None
+    assert len(campus["dialogues"]) == len(campus["tasks"])
+    research_turn = next(
+        turn for turn in campus["dialogues"]
+        if any(line.get("speaker") == "clara" and "doctorate" in line.get("text", "") for line in turn)
+    )
+    assert any("green spaces" in line.get("text", "") for line in research_turn)
+    assert any(task["id"] == "campus-10-clara-research" and task["skill"] == "speaking" for task in campus["tasks"])
+    assert any(task["id"] == "campus-11-clara-slides" and task["skill"] == "writing" for task in campus["tasks"])
+
+
 def test_vocabulary_lookup_returns_chinese_meaning_for_common_lesson_words():
     from app.vocabulary import lookup
 
