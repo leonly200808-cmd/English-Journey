@@ -64,12 +64,6 @@ jobs:
           } >"$RUNNER_TEMP/launcher.log" 2>&1
           bash -x scripts/start_english_journey.sh >>"$RUNNER_TEMP/launcher.log" 2>&1 &
           LAUNCHER_PID=$!
-          cleanup() {
-            kill "$LAUNCHER_PID" 2>/dev/null || true
-            wait "$LAUNCHER_PID" 2>/dev/null || true
-          }
-          trap cleanup EXIT
-
           ready=0
           # A failed readiness probe is expected while Vite is starting. Disable
           # errexit explicitly so curl's non-zero status cannot terminate the job
@@ -115,12 +109,9 @@ jobs:
           PY
 
           grep -q "English Journey 前后端均已就绪" "$RUNNER_TEMP/launcher.log"
-          cleanup
-          trap - EXIT
-          # The launcher has already passed both health checks. Send the normal
-          # shutdown signal and reap its process; the disposable runner cleans
-          # up any detached helper processes when this job finishes.
-          echo "Launcher health checks passed; shutdown signal sent."
+          # The launcher has passed both health checks. GitHub's disposable
+          # macOS runner automatically reaps orphaned processes after the job.
+          echo "Launcher health checks passed for backend and frontend."
 
   frontend:
     runs-on: ubuntu-latest
