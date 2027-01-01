@@ -25,7 +25,7 @@ def _select_pronunciation_reference(
     transcript: str,
     expected_texts: list[str],
     use_transcript_as_reference: bool = False,
-) -> str:
+) -> str | None:
     import re
 
     def normalize(value: str) -> str:
@@ -36,10 +36,10 @@ def _select_pronunciation_reference(
     for candidate in expected_texts:
         if normalize(candidate) == normalized_transcript:
             return candidate
-    # Open-ended speaking accepts natural responses. When none of the curated
-    # variants matches, assess the words actually recognized instead of
-    # treating a different valid sentence as a pronunciation error.
-    return transcript if use_transcript_as_reference else expected_texts[0]
+    # An open-ended response has no trustworthy pronunciation reference unless
+    # it matches a curated equivalent. Comparing the transcript to itself would
+    # hide mispronounced sounds, so skip phoneme scoring in that case.
+    return None if use_transcript_as_reference else expected_texts[0]
 
 
 def transcribe_upload(
@@ -90,5 +90,6 @@ def transcribe_upload(
                 expected_texts,
                 use_transcript_as_reference=use_transcript_as_reference,
             )
-            response["pronunciation"] = pronunciation_service.assess_wav(converted, reference_text)
+            if reference_text is not None:
+                response["pronunciation"] = pronunciation_service.assess_wav(converted, reference_text)
         return response
