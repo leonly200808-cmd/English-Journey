@@ -26,6 +26,14 @@ The learner's selected option and its correctness result are separate UI states.
 ## Evidence contract
 Evidence is recorded as an observation with an authenticated owner, event type, optional skill, scenario/item references, prompt/response, correctness when deterministic, duration, and timestamp. Evidence is append-oriented; aggregate progress is derived from it.
 
+## Real study time and adaptive planning
+- Count learning time only while a learner has an active lesson or has opened a focused practice task in a visible foreground tab.
+- Send periodic heartbeats; pause when the tab is hidden, the learner leaves the learning/practice view, or no interaction has occurred for three minutes.
+- Cap elapsed time credited by a missed heartbeat so a closed or suspended browser cannot accumulate unlimited idle time.
+- Keep time sessions scoped to the authenticated learner. The Growth API groups dates using the learner's local timezone offset.
+- The daily plan combines the initial skill diagnosis, recent verified evidence (with gradual recency decay), due vocabulary reviews, and actual study minutes. Uncertain or unscored answers do not affect the priority calculation.
+- Weekly skill trends require at least two verified observations in a week; do not manufacture a trend from sparse evidence.
+
 ## Vocabulary lookup
 A word lookup:
 - Stores the looked-up word and the surrounding sentence/context.
