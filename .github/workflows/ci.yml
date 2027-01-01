@@ -111,6 +111,65 @@ jobs:
           assert required.issubset(set(health["required_routes"])), health
           PY
 
+          # Exercise authenticated learning endpoints through Vite's /api proxy,
+          # not directly against port 8001. This proves the browser-facing service
+          # reaches the same backend and that a submitted lesson updates learner data.
+          "$GITHUB_WORKSPACE/.venv/bin/python" <<'PY'
+          import json
+          import urllib.request
+
+          base = "http://127.0.0.1:8000"
+          def request(path, method="GET", payload=None, token=None, expected=200):
+              data = None if payload is None else json.dumps(payload).encode()
+              headers = {"Content-Type": "application/json"}
+              if token:
+                  headers["Authorization"] = "Bearer " + token
+              req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=10) as response:
+                      body = json.loads(response.read().decode())
+                      assert response.status == expected, (path, response.status, body)
+                      return body, response.headers
+              except Exception as exc:
+                  raise AssertionError(f"proxy learning-loop request failed: {method} {path}: {exc}") from exc
+
+          request("/api/auth/register", "POST", {
+              "username": "ci_learning_loop",
+              "password": "ci-learning-loop-password"
+          }, expected=201)
+          login, _ = request("/api/auth/login", "POST", {
+              "username": "ci_learning_loop",
+              "password": "ci-learning-loop-password"
+          })
+          token = login.get("access_token") or login.get("token")
+          assert token, login
+          me, _ = request("/api/auth/me", token=token)
+          assert me["username"] == "ci_learning_loop", me
+
+          scene, headers = request(
+              "/api/learning/scenarios/today?scenario_id=cambridge-library-01",
+              token=token
+          )
+          assert scene["id"] == "cambridge-library-01", scene
+          assert len(scene["tasks"]) > 0 and len(scene["tasks"]) == len(scene["dialogues"]), scene
+          assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1"
+
+          submitted, _ = request(
+              "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+              "POST",
+              {"answer": "Where can I find the history books?"},
+              token=token
+          )
+          assert submitted["correct"] is True and submitted.get("evidence_id"), submitted
+
+          overview, _ = request("/api/learning/overview", token=token)
+          assert overview["total_attempts"] == 1 and len(overview["evidence"]) == 1, overview
+          plan, _ = request("/api/learning/plan?timezone_offset_minutes=0", token=token)
+          assert plan["observed_attempts"] == 1, plan
+          request("/api/auth/logout", "POST", {}, token=token)
+          print("Authenticated scenario -> evidence -> overview/plan proxy smoke passed.")
+          PY
+
           grep -q "English Journey 手机统一入口已就绪" "$RUNNER_TEMP/launcher.log"
           # The launcher has passed both health checks. GitHub's disposable
           # macOS runner automatically reaps orphaned processes after the job.
