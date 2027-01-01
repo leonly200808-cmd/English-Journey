@@ -3,7 +3,7 @@ import ipaddress
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from . import storage
@@ -17,6 +17,7 @@ from .auth.router import router as auth_router
 from .logging_config import configure_logging
 
 app = FastAPI(title="English Journey API", version="0.4.0")
+API_FINGERPRINT = "english-journey-api-0.4.4-frontend-backend-contract-v1"
 logger = configure_logging()
 
 
@@ -40,6 +41,7 @@ async def request_logging(request: Request, call_next):
         request_id, request.method, request.url.path, response.status_code, duration_ms,
     )
     response.headers["X-Request-ID"] = request_id
+    response.headers["X-EJ-API-Fingerprint"] = API_FINGERPRINT
     return response
 
 
@@ -57,7 +59,7 @@ def health():
         "status": "ok",
         "app": "English Journey",
         "api_version": app.version,
-        "api_fingerprint": "english-journey-api-0.4.3-explicit-scene-selection-v2",
+        "api_fingerprint": API_FINGERPRINT,
         "required_routes": [
             "/api/auth/register",
             "/api/auth/login", "/api/auth/me", "/api/auth/logout",
@@ -177,7 +179,7 @@ def submit_diagnostic(payload: dict[str, str], user=Depends(current_user)):
 
 
 @app.get("/api/learning/scenarios/today")
-def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None = None, scenario_id: str | None = None):
+def today_scenario(response: Response, user=Depends(current_user), exclude_scenario_id: str | None = None, scenario_id: str | None = None):
     evidence = storage.list_learning_evidence(user["id"])
     completed_scenarios = {
         scenario_id for scenario_id in {item["scenario_id"] for item in evidence}
@@ -212,6 +214,8 @@ def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None =
     tasks = list(scenario["tasks"])
     identity = storage.get_user_identity(user["id"])
     protagonist = identity["protagonist"] if identity else "leon"
+    response.headers["X-EJ-Scenario-ID"] = scenario["id"]
+    response.headers["X-EJ-Requested-Scenario-ID"] = scenario_id or ""
     return learning.public_scenario({**scenario, "tasks": tasks}, protagonist=protagonist)
 
 
