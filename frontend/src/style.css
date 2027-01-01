@@ -343,3 +343,7 @@ button:disabled{cursor:not-allowed}
  .home-companion-bubble{padding:12px 11px;}
  .home-companion-bubble p{font-size:14px;}
 }
+
+/* Keep the College Library entry card visually intact if its image asset is unavailable. */
+.home-library-card{background-color:#d8d5c8;background-image:linear-gradient(180deg,rgba(224,228,219,.3),rgba(44,60,65,.74)),linear-gradient(90deg,#c7c9bd 0%,#e2d7c3 48%,#b7c2bd 100%);}
+.home-library-background{display:block;}
