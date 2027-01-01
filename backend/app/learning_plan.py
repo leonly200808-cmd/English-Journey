@@ -34,7 +34,7 @@ def choose_scenario(
         usage[scene_id] = usage.get(scene_id, 0) + 1
         last_seen[scene_id] = index
 
-    def rank(scene: dict[str, Any]) -> tuple[int, int, int, str]:
+    def rank(scene: dict[str, Any]) -> tuple[int, int, int, int, str]:
         scene_id = str(scene.get("id") or "")
         skills = set(scene.get("skills") or [])
         focus_match = 1 if focus and focus in skills else 0
