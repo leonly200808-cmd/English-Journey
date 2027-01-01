@@ -29,3 +29,24 @@ def test_every_scenario_task_has_a_character_dialogue_pair():
             for line in dialogue:
                 assert line["text"].strip()
                 assert line["translation_zh"].strip()
+
+
+def test_library_includes_a_real_open_spoken_response_task():
+    from app.learning import evaluate, find_scenario
+
+    library = find_scenario("cambridge-library-01")
+    task = next(item for item in library["tasks"] if item["id"] == "library-01-find")
+    assert task["kind"] == "spoken_response"
+    assert task["skill"] == "speaking"
+    assert "options" not in task
+    result = evaluate("cambridge-library-01", "library-01-find", "Where can I find the history books?")
+    assert result["correct"] is True
+    assert result["correct_option_id"] == "spoken-response"
+
+
+def test_spoken_response_rejects_unmatched_transcription_without_exposing_answer():
+    from app.learning import evaluate
+
+    result = evaluate("cambridge-library-01", "library-01-find", "I want a cup of coffee")
+    assert result["correct"] is False
+    assert "暂不评价完整语义或发音准确度" in result["feedback_zh"]
