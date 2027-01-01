@@ -302,6 +302,34 @@ def issue_speech_evidence_token(user_id: int, transcript: str, scenario_id: str,
     return token
 
 
+def validate_speech_evidence_token(
+    user_id: int, token: str, transcript: str, scenario_id: str, task_id: str,
+) -> bool:
+    normalized = " ".join(transcript.casefold().strip().split())
+    with _LOCK:
+        data = _read()
+        existing = next((item for item in data["learning_evidence"] if item.get("speech_evidence_token") == token), None)
+        if existing is not None:
+            if all(existing.get(key) == value for key, value in {
+                "user_id": user_id, "answer": transcript,
+                "scenario_id": scenario_id, "task_id": task_id,
+            }.items()):
+                return True
+            raise ValueError("这段录音已经用于另一条提交，不能重复计入学习证据")
+        token_record = next((item for item in data.get("speech_evidence_tokens", []) if item.get("token") == token), None)
+        if token_record is None:
+            raise ValueError("录音凭证无效或已过期，请重新录音")
+        if token_record.get("user_id") != user_id:
+            raise ValueError("录音凭证与当前账号不匹配")
+        if token_record.get("scenario_id") != scenario_id or token_record.get("task_id") != task_id:
+            raise ValueError("录音凭证与当前情境任务不匹配")
+        if token_record.get("expires_at", "") <= datetime.now(timezone.utc).isoformat():
+            raise ValueError("录音凭证已过期，请重新录音")
+        if token_record.get("transcript") != normalized:
+            raise ValueError("提交文本与录音识别结果不一致，请重新录音")
+    return True
+
+
 def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         data = _read()
