@@ -17,9 +17,9 @@ The backend task contract currently supports:
 - Multiple choice.
 - Fill in the blank.
 - Word/sentence ordering.
-- Exact-match short response.
+- Exact-match short response.\n- Open spoken-response task: the browser speech-recognition interface can provide a transcript for a learner's spoken answer; the learner can review and correct the transcript before submission. The current evaluator accepts a small set of authored phrase variants only.
 
-Choice IDs are validated against the available options. Text normalization handles case and redundant whitespace for English responses. Correctness is deterministic and testable; the task engine does not ask an AI model to decide whether an answer is correct. More expressive open-ended writing and speech feedback require separate evaluation workflows and must not be falsely represented as deterministic exact-match scoring.
+Choice IDs are validated against the available options. Text normalization handles case and redundant whitespace for English responses. Correctness is deterministic and testable; the task engine does not ask an AI model to decide whether an answer is correct. More expressive open-ended writing and speech feedback require separate evaluation workflows and must not be falsely represented as deterministic exact-match scoring. Browser speech recognition support and processing location vary by browser and operating system; this first pilot is not guaranteed to work offline. Transcript matching is not semantic conversation understanding or phoneme-level pronunciation assessment.
 
 The learner's selected option and its correctness result are separate UI states. The interface must preserve the selected highlight after evaluation. Incorrect feedback may reveal the expected answer only after submission; hints before submission must not disclose it.
 
