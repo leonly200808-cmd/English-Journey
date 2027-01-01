@@ -329,7 +329,11 @@ def submit_focused_practice_recording(
         expected_texts = skill_practice.expected_speech_texts(skill, item_id)
         if not expected_texts:
             raise HTTPException(status_code=422, detail="这道练习暂时没有可供发音对照的示范句。")
-        analysis = speech_service.transcribe_upload(audio, expected_texts)
+        analysis = speech_service.transcribe_upload(
+            audio,
+            expected_texts,
+            use_transcript_as_reference=(skill == "speaking"),
+        )
         transcript = str(analysis.get("transcript") or "").strip()
         result = skill_practice.evaluate(skill, item_id, transcript)
         pronunciation = analysis.get("pronunciation")
