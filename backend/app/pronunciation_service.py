@@ -131,8 +131,7 @@ def assess_wav(wav_path: Path, expected_text: str) -> dict[str, Any]:
         "MKL_NUM_THREADS": "4",
         "TOKENIZERS_PARALLELISM": "false",
     })
-    cached_model = MODEL_CACHE / "hub" / "models--OpenPronounce--wav2vec2-base-phones-en"
-    if cached_model.is_dir() and any(cached_model.iterdir()):
+    if (LOCAL_ROOT / "openpronounce.ready").is_file():
         env["HF_HUB_OFFLINE"] = "1"
 
     try:
