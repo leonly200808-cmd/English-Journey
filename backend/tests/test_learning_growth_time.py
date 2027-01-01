@@ -266,7 +266,7 @@ def test_skill_growth_requires_three_attempts_and_consecutive_weeks(monkeypatch,
             "user_id": learner["id"], "scenario_id": "focused-writing",
             "task_id": f"current-{index}", "answer": "example",
             "correct": correct, "skill": "writing", "modality": "written",
-            "created_at": datetime.combine(current_week + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc).isoformat(),
+            "created_at": datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc).isoformat(),
         })
     response = client.get("/api/learning/growth", headers=headers)
     assert response.status_code == 200
@@ -291,7 +291,7 @@ def test_skill_growth_does_not_compare_non_consecutive_weeks(monkeypatch, tmp_pa
                 "user_id": learner["id"], "scenario_id": "focused-writing",
                 "task_id": f"{prefix}-{index}", "answer": "example",
                 "correct": correct, "skill": "writing", "modality": "written",
-                "created_at": datetime.combine(week + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc).isoformat(),
+                "created_at": datetime.combine(event_day, datetime.min.time(), tzinfo=timezone.utc).isoformat(),
             })
     response = client.get("/api/learning/growth", headers=headers)
     assert response.status_code == 200
@@ -761,6 +761,7 @@ def test_pronunciation_growth_uses_only_reliable_numeric_scores(monkeypatch, tmp
         (previous_week, [60, 70, 80], "previous"),
         (current_week, [80, 90, 100], "current"),
     ):
+        event_day = today if prefix == "current" else week + timedelta(days=1)
         for index, score in enumerate(scores):
             storage.append_learning_evidence({
                 "user_id": learner["id"], "scenario_id": "focused-pronunciation",
