@@ -71,8 +71,9 @@ test("My page controls and nested account dialog", async ({ page }) => {
   await selected.locator("select").nth(0).selectOption("admin");
   await selected.getByRole("button", { name: "停用账号" }).click();
   await selected.getByRole("button", { name: "恢复账号" }).click();
-  await selected.locator("select").nth(1).selectOption("female");
-  await expect(selected.locator("select").nth(1)).toHaveValue("female");
+  // Gender is permanently locked after first identity confirmation; admin UI must not expose a gender selector.
+  await expect(selected.locator("select")).toHaveCount(1);
+  await expect(selected.getByText(/性别/)).toHaveCount(0);
   await selected.getByPlaceholder("输入至少 10 位新密码").fill("short");
   await selected.getByRole("button", { name: "确认重置密码" }).click();
   await expect(page.getByText("新密码至少需要 10 位。")).toBeVisible();
