@@ -565,19 +565,16 @@ function JourneyApp() {
         </div>
       </section>
 
-      <section className="home-library-card" aria-label="学院图书馆学习入口">
+      <button type="button" className="home-library-card" aria-label="进入学院图书馆学习" onClick={() => hasDiagnostic ? startScenario("cambridge-library-01") : setTab("diagnostic")}>
         <img className="home-library-background" src="/assets/cambridge-library.webp" alt="" onError={event => { event.currentTarget.style.display = "none"; }} />
         <div className="home-library-overlay" />
         <div className="home-library-content">
           <p className="eyebrow">CAMBRIDGE COLLEGE</p>
           <h1>在学院图书馆</h1>
           <p>走进校园，开始今天的英语旅程。</p>
-          <button className="primary-button home-library-action" onClick={() => hasDiagnostic ? startScenario("cambridge-library-01") : setTab("diagnostic")} disabled={hasDiagnostic && !scenario}>
-            {hasDiagnostic ? "开始学习" : "开始水平诊断"}
-            <span className="ui-icon ui-icon-next" aria-hidden="true" />
-          </button>
+          <span className="home-library-hint">点击进入 <span aria-hidden="true">→</span></span>
         </div>
-      </section>
+      </button>
 
       <section className="home-scenes" aria-label="更多校园学习场景">
         <div className="home-scenes-heading">

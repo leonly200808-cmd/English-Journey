@@ -391,3 +391,12 @@ button:disabled{cursor:not-allowed}
 
 .home-scene-copy .home-scene-cta{display:inline-flex;align-items:center;gap:5px;margin-top:9px;color:#8b7048;font-size:10px;font-weight:700;letter-spacing:.02em;}
 .home-scene-card:hover .home-scene-cta{color:#6d5432;}
+
+/* Compact library scene: the whole card is the single learning entry. */
+.home-library-card{width:100%;min-height:210px;align-items:flex-end;padding:0;text-align:left;cursor:pointer;font:inherit;appearance:none;transition:transform .18s ease,box-shadow .18s ease;}
+.home-library-card:hover{transform:translateY(-2px);box-shadow:0 17px 38px rgba(53,69,80,.16);}
+.home-library-card:focus-visible{outline:3px solid rgba(189,152,88,.72);outline-offset:4px;}
+.home-library-content{padding:20px 24px 18px;}
+.home-library-content>p:not(.eyebrow){margin-bottom:9px;}
+.home-library-hint{display:inline-flex;align-items:center;gap:6px;color:#f4dcae;font-size:12px;font-weight:650;}
+@media(max-width:640px){.home-library-card{min-height:184px;border-radius:20px;}.home-library-content{padding:17px 18px 16px;}}
