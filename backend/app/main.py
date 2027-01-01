@@ -249,6 +249,7 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
             "correct": result["correct"],
             "skill": task_definition["skill"],
             "modality": modality,
+            "error_tags": result.get("error_tags", []),
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
     identity = storage.get_user_identity(user["id"])
