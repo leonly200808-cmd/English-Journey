@@ -422,3 +422,29 @@ def test_verified_scenario_submission_updates_the_adaptive_plan(monkeypatch, tmp
     after_uncertain = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
     assert after_uncertain.status_code == 200
     assert after_uncertain.json()["observed_attempts"] == 1
+
+
+def test_adaptive_plan_uses_only_reliable_pronunciation_scores():
+    from app.learning_plan import build_plan
+
+    plan = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {}},
+        [
+            {
+                "skill": "pronunciation",
+                "correct": True,
+                "pronunciation": {"reliable": False, "score": 10},
+            },
+            {
+                "skill": "pronunciation",
+                "correct": True,
+                "pronunciation": {"reliable": True, "score": 82},
+            },
+        ],
+    )
+    pronunciation = next(
+        item for item in plan["priority_skills"] if item["skill"] == "pronunciation"
+    )
+    assert pronunciation["evidence_count"] == 1
+    assert pronunciation["estimated_accuracy"] == 82
+    assert plan["observed_attempts"] == 1
