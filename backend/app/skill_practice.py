@@ -17,6 +17,18 @@ SKILLS = {
     "pronunciation": "发音",
 }
 
+PRONUNCIATION_TARGETS: dict[str, dict[str, str]] = {
+    "θ": {"id": "pron-target-think", "word": "think", "tip_zh": "舌尖轻触上下齿之间，让气流轻轻通过。"},
+    "ð": {"id": "pron-target-this", "word": "this", "tip_zh": "舌尖轻触齿间，并让声带振动。"},
+    "r": {"id": "pron-target-red", "word": "red", "tip_zh": "舌尖不要顶住上齿龈，保持自然卷舌或后缩。"},
+    "l": {"id": "pron-target-light", "word": "light", "tip_zh": "舌尖轻触上齿龈，保持清晰的舌边音。"},
+    "v": {"id": "pron-target-very", "word": "very", "tip_zh": "上齿轻触下唇，让声带振动。"},
+    "w": {"id": "pron-target-water", "word": "water", "tip_zh": "双唇先收圆，再自然打开，不要用 /v/ 代替。"},
+    "æ": {"id": "pron-target-cat", "word": "cat", "tip_zh": "嘴巴打开一些，舌位较低，短促发出元音。"},
+    "ɪ": {"id": "pron-target-sit", "word": "sit", "tip_zh": "发音短而放松，不要拉成长音 /iː/。"},
+}
+
+
 BANK: dict[str, list[dict[str, Any]]] = {
     "vocabulary": [
         {"id": "vocab-cafe-01", "level": "A1", "kind": "choice", "prompt": "At a café, you order a cup of _____.", "options": ["coffee", "window", "quiet"], "answer": "coffee", "feedback_zh": "coffee 是“咖啡”。"},
@@ -201,12 +213,45 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
         and recurring_tags.get(str(item["target_error_tag"]), 0) >= 2
         and level_order.get(item["level"], 99) <= level_order.get(level, 1)
     ]
+    pronunciation_focus: dict[str, str] | None = None
+    if skill == "pronunciation":
+        phone_counts: dict[str, int] = {}
+        phone_tips: dict[str, str] = {}
+        for record in evidence:
+            assessment = record.get("pronunciation")
+            if record.get("skill") != "pronunciation" or not isinstance(assessment, dict) or not assessment.get("reliable"):
+                continue
+            seen: set[str] = set()
+            for issue in assessment.get("issues", []):
+                if not isinstance(issue, dict):
+                    continue
+                phone = str(issue.get("expected_phone") or issue.get("expected") or "").strip()
+                if phone in PRONUNCIATION_TARGETS and phone not in seen:
+                    phone_counts[phone] = phone_counts.get(phone, 0) + 1
+                    phone_tips[phone] = str(issue.get("tip_zh") or PRONUNCIATION_TARGETS[phone]["tip_zh"])
+                    seen.add(phone)
+        repeated_phones = [phone for phone, count in phone_counts.items() if count >= 2]
+        if repeated_phones:
+            phone = max(repeated_phones, key=lambda value: phone_counts[value])
+            pronunciation_focus = {**PRONUNCIATION_TARGETS[phone], "phone": phone, "tip_zh": phone_tips[phone]}
+    if pronunciation_focus:
+        targeted_item = {
+            "id": pronunciation_focus["id"],
+            "level": level,
+            "kind": "repeat",
+            "prompt": f"Listen, then repeat the word “{pronunciation_focus['word']}”. Focus on /{pronunciation_focus['phone']}/.",
+            "audio_text": pronunciation_focus["word"],
+            "answer": pronunciation_focus["word"],
+            "target_phone": pronunciation_focus["phone"],
+            "feedback_zh": pronunciation_focus["tip_zh"],
+        }
+        targeted = [targeted_item]
     # Prefer the most challenging targeted task that remains within the learner's
     # independently estimated level; never jump to advanced material because of a tag. 
     targeted.sort(key=lambda item: level_order.get(item["level"], 0), reverse=True)
     candidates = [item for item in BANK[skill] if item["level"] == level]
     item = targeted[0] if targeted else (candidates[snapshot.get("practice_attempts", 0) % len(candidates)] if candidates else BANK[skill][0])
-    public = {key: value for key, value in item.items() if key not in {"answer", "accepted", "target_error_tag"}}
+    public = {key: value for key, value in item.items() if key not in {"answer", "accepted", "target_error_tag", "target_phone"}}
     return {
         "skill": skill,
         "skill_zh": SKILLS[skill],
@@ -226,6 +271,23 @@ def get_item(skill: str, item_id: str) -> dict[str, Any]:
     if skill not in BANK:
         raise KeyError("不支持的专项能力")
     item = next((entry for entry in BANK[skill] if entry["id"] == item_id), None)
+    if item is None and skill == "pronunciation":
+        item = next(
+            (
+                {
+                    "id": target["id"],
+                    "level": "A1",
+                    "kind": "repeat",
+                    "prompt": f"Listen, then repeat the word “{target['word']}”.",
+                    "audio_text": target["word"],
+                    "answer": target["word"],
+                    "feedback_zh": target["tip_zh"],
+                }
+                for target in PRONUNCIATION_TARGETS.values()
+                if target["id"] == item_id
+            ),
+            None,
+        )
     if item is None:
         raise KeyError("专项练习题目不存在")
     return dict(item)
@@ -248,9 +310,7 @@ def normalize_spoken_answer(value: str) -> str:
 def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
     if skill not in BANK:
         raise KeyError("不支持的专项能力")
-    item = next((entry for entry in BANK[skill] if entry["id"] == item_id), None)
-    if item is None:
-        raise KeyError("专项练习题目不存在")
+    item = get_item(skill, item_id)
     normalized = " ".join(answer.casefold().strip().split())
     if not normalized:
         raise ValueError("请先完成这道练习")
