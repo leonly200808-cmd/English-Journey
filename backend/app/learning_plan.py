@@ -175,11 +175,24 @@ def build_plan(
     # Due retrieval gets priority, but it must fit inside the remaining daily budget.
     review_minutes = min(remaining_goal, 15, max(0, review_due_count * 2)) if has_diagnostic else 0
     remaining = max(0, remaining_goal - review_minutes)
+    # Shift the remaining-time mix towards the weakest evidenced skill family.
+    # Oral communication remains the foundation, while literacy and pronunciation
+    # receive more time when their own verified evidence shows they need it.
+    if focus in {"speaking", "listening"}:
+        weights = (0.45, 0.25, 0.20, 0.10)
+    elif focus == "pronunciation":
+        weights = (0.40, 0.25, 0.25, 0.10)
+    elif focus in {"reading", "writing"}:
+        weights = (0.35, 0.30, 0.10, 0.25)
+    elif focus in {"grammar", "vocabulary"}:
+        weights = (0.40, 0.35, 0.10, 0.15)
+    else:
+        weights = (0.40, 0.25, 0.20, 0.15)
     blocks_raw = [
-        (0.40, "真实情境交流", ["speaking", "listening"]),
-        (0.25, "薄弱点强化", [weak_focus]),
-        (0.20, "听辨与表达迁移", ["listening", "pronunciation"]),
-        (0.15, "阅读与简短表达", ["reading", "writing"]),
+        (weights[0], "真实情境交流", ["speaking", "listening"]),
+        (weights[1], "薄弱点强化", [weak_focus]),
+        (weights[2], "听辨与表达迁移", ["listening", "pronunciation"]),
+        (weights[3], "阅读与简短表达", ["reading", "writing"]),
     ] if has_diagnostic and remaining > 0 else []
     # Largest-remainder allocation keeps short plans usable: no zero-minute
     # activities are shown, and all integer minutes still add up exactly.
