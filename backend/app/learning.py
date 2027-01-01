@@ -429,6 +429,42 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
                 {"speaker": "leon", "text": "I can prepare the introduction. Which part would you like to do?", "translation_zh": "我可以准备开场介绍。你想负责哪一部分？"},
             ],
         ],
+        "dialogues": [
+            [
+                {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同班同学", "text": "I love the survey idea! What if we ask students over lunch? It could be fun.", "translation_zh": "我喜欢问卷这个主意！要不我们午餐时问问同学？这样会很有意思。"},
+                {"speaker": "leon", "text": "That could work. We should keep the questions short.", "translation_zh": "这个办法不错。我们应该把问题设计得简短一些。"},
+                {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同班同学", "text": "Exactly! Three good questions, not twenty. Let's make it easy for everyone.", "translation_zh": "没错！三个好问题就够了，不用二十个。让大家都能轻松回答。"}
+            ],
+            [
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "A clear plan will make the presentation easier. Shall we agree on who introduces each section?", "translation_zh": "清晰的计划会让展示更顺利。我们先确定每个人负责介绍哪一部分，好吗？"},
+                {"speaker": "leon", "text": "Good idea. Could you review the slides after your seminar?", "translation_zh": "好主意。你研讨课结束后能帮我们看看幻灯片吗？"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "Of course. I'll give you a few suggestions, and you can decide what works best.", "translation_zh": "当然。我会给你几点建议，最后由你们决定哪些最合适。"}
+            ]
+        ],
+        "tasks": [
+            {"id": "classroom-08-venus-survey", "kind": "spoken_response", "skill": "speaking", "prompt": "Suggest one short question for the student survey.", "instruction_zh": "Venus 想让问卷有趣又简短。请用英文提出一个你想问同学的问题。", "accepted_answers": ["What is your favourite subject?", "Which subject do you enjoy most?", "How do you usually study?", "What do you like doing after class?"], "answer": "What is your favourite subject?", "feedback_zh": "你正在为真实的小组项目提出问题。问题可以有不同答案，重点是清楚、简短。"},
+            {"id": "classroom-09-clara-review", "kind": "short_text", "skill": "writing", "prompt": "Write a polite message asking Clara to review your slides after her seminar.", "instruction_zh": "请写一句礼貌的英文，邀请 Clara 在研讨课后帮忙检查幻灯片。", "accepted_answers": ["Could you review our slides after your seminar?", "Would you mind looking at our slides after your seminar?", "Can you check our slides after your seminar?"], "answer": "Could you review our slides after your seminar?", "feedback_zh": "Could you…? 可以礼貌地请求同学帮忙；review 表示检查并提出修改建议。"},
+        ],
+    },
+    "cambridge-campus-01": {
+        "dialogues": [
+            [
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "The society fair starts at noon. If you have time, it is worth having a look.", "translation_zh": "社团展览中午开始。如果你有时间，值得去看看。"},
+                {"speaker": "leon", "text": "I'm not sure which society would suit me.", "translation_zh": "我还不确定哪个社团适合我。"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "Take your time. Think about what you enjoy, not just what looks impressive.", "translation_zh": "慢慢考虑。想想自己真正喜欢什么，而不只是哪个看起来更厉害。"}
+            ],
+            [
+                {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同学", "text": "Come on, let's check the photography society! They sometimes organise walks by the river.", "translation_zh": "走吧，我们去看看摄影社团！他们有时会组织河边漫步活动。"},
+                {"speaker": "leon", "text": "That sounds fun. Do we need to sign up today?", "translation_zh": "听起来很有趣。我们今天就需要报名吗？"},
+                {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同学", "text": "Let's ask them first. No pressure — we can decide afterwards.", "translation_zh": "我们先去问问吧。不用有压力，之后再决定也不迟。"}
+            ]
+        ],
+        "tasks": [
+            {"id": "campus-08-clara-advice", "kind": "spoken_response", "skill": "speaking", "prompt": "Tell Clara one thing you enjoy and explain which society might suit you.", "instruction_zh": "Clara 提醒你根据真正的兴趣选择社团。请用简单英文说出一个兴趣，以及你想参加的社团。", "accepted_answers": ["I enjoy taking photos, so the photography society might suit me.", "I like reading, so I might join the book society.", "I enjoy sports, so the sports society could be a good choice.", "I like music, so I might join the music society."], "answer": "I enjoy taking photos, so the photography society might suit me.", "feedback_zh": "你把个人兴趣和选择联系起来了。so 可以自然地引出结果或决定。"},
+            {"id": "campus-09-venus-sign-up", "kind": "short_text", "skill": "writing", "prompt": "Write a short question asking a society member whether you need to sign up today.", "instruction_zh": "Venus 想先问清楚报名方式。请写一句英文，询问今天是否需要报名。", "accepted_answers": ["Do we need to sign up today?", "Do I need to sign up today?", "Should we sign up today?"], "answer": "Do we need to sign up today?", "feedback_zh": "Do we need to…? 可以自然地询问是否有必要做某事。"},
+        ],
+    },
+    "cambridge-classroom-01": {
         "tasks": [
             {"id": "classroom-06-reason", "kind": "spoken_response", "skill": "speaking", "prompt": "Give one reason why a short survey could help your group project.", "instruction_zh": "导师追问你的理由。请用自己的英文说出一个理由，不要求和示例完全相同。", "accepted_answers": ["It can help us understand people's opinions.", "We can learn what people think.", "It gives us useful information.", "We can collect information quickly."], "answer": "It can help us understand people's opinions.", "feedback_zh": "表达观点时，补充 because 或一个具体理由，会让意思更完整。"},
             {"id": "classroom-07-role", "kind": "short_text", "skill": "writing", "prompt": "Write one sentence to tell your group which part you can prepare.", "instruction_zh": "请自己写一句话，告诉小组你愿意负责项目的哪一部分。", "accepted_answers": ["I can prepare the introduction.", "I can prepare the conclusion.", "I can make the slides.", "I can collect the information."], "answer": "I can prepare the introduction.", "feedback_zh": "I can… 可以清楚表达你愿意承担的任务；你也可以替换成自己真正想负责的工作。"},
