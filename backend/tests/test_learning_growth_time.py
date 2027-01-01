@@ -385,3 +385,40 @@ def test_daily_goal_uses_unrounded_time_for_completion_boundary():
     assert almost["study_minutes_today"] == 59.9
     assert complete["remaining_minutes_today"] == 0
     assert complete["daily_blocks"] == []
+
+
+def test_verified_scenario_submission_updates_the_adaptive_plan(monkeypatch, tmp_path):
+    client, headers, learner = _client(monkeypatch, tmp_path, "plan-evidence-loop")
+    storage.save_diagnostic_result(learner["id"], {
+        "estimated_level": "A1",
+        "skill_breakdown": {},
+    })
+
+    submitted = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+        json={"answer": "Where can I find the history books?"},
+        headers=headers,
+    )
+    assert submitted.status_code == 200
+    assert submitted.json()["correct"] is True
+    assert submitted.json().get("evidence_id")
+
+    refreshed_plan = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
+    assert refreshed_plan.status_code == 200
+    plan = refreshed_plan.json()
+    speaking = next(item for item in plan["priority_skills"] if item["skill"] == "speaking")
+    assert speaking["evidence_count"] == 1
+    assert plan["observed_attempts"] == 1
+
+    uncertain = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+        json={"answer": "I want a cup of coffee"},
+        headers=headers,
+    )
+    assert uncertain.status_code == 200
+    assert uncertain.json()["correct"] is None
+    assert uncertain.json().get("evidence_id") is None
+
+    after_uncertain = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
+    assert after_uncertain.status_code == 200
+    assert after_uncertain.json()["observed_attempts"] == 1
