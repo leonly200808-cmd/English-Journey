@@ -40,6 +40,16 @@ async function openAppWithCompletedDiagnostic(page: Page) {
       completed_tasks: 0, correct_tasks: 0, total_attempts: 0, evidence: [],
     });
     if (path === "/api/learning/review") return json({ items: [], total_lookups: 0 });
+    if (path === "/api/learning/words/lookup" && request.method() === "POST") {
+      const word = request.postDataJSON().word;
+      return json({
+        word, phonetic: "/wʊd/", meaning: "会；愿意",
+        part_of_speech: "情态动词",
+        usage: "常用于礼貌地提出请求或表达意愿。",
+        example: "Would you like some tea?", example_zh: "你想喝点茶吗？",
+        lookup_count: 1, added_to_review: true, is_mastered: false,
+      });
+    }
 
     if (path === "/api/learning/scenarios/today") {
       const requestedId = url.searchParams.get("scenario_id") || "cambridge-library-01";
@@ -107,4 +117,21 @@ test("all four home learning scenes open the selected lesson and accept an answe
   }
 
   await expect(page.getByRole("article", { name: "学院社团，敬请期待" })).toBeVisible();
+});
+
+
+test("tapping an English word shows its Chinese meaning inside the viewport", async ({ page }) => {
+  await openAppWithCompletedDiagnostic(page);
+  await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
+  await page.locator(".dialogue-scene .word-inline").first().click();
+  const card = page.getByRole("dialog", { name: "would 单词释义" });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("会；愿意")).toBeVisible();
+  await expect(card.getByText("中文释义")).toBeVisible();
+  const bounds = await card.boundingBox();
+  const viewport = page.viewportSize();
+  expect(bounds).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport!.height);
 });
