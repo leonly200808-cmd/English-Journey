@@ -12,6 +12,29 @@ type Option = { id: string; text: string };
 type DialogueLine = { speaker: string; speaker_name?: string; speaker_role_zh?: string; text: string; translation_zh: string };
 type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[]; audio_text?: string };
 type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; location_zh?: string; episode_title?: string; story_goal_zh?: string; story_arc_zh?: string; scene_image?: string; dialogues: DialogueLine[][]; tasks: Task[] };
+
+function isValidScenarioPayload(value: unknown): value is Scenario {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.id !== "string" || !Array.isArray(candidate.tasks) || candidate.tasks.length === 0 ||
+      !Array.isArray(candidate.dialogues) || !Array.isArray(candidate.dialogue_task_ids)) return false;
+  const tasks = candidate.tasks as Array<Record<string, unknown>>;
+  const dialogues = candidate.dialogues as DialogueLine[][];
+  const dialogueTaskIds = candidate.dialogue_task_ids;
+  if (dialogues.length !== tasks.length || dialogueTaskIds.length !== tasks.length) return false;
+  const taskIds = tasks.map(item => typeof item?.id === "string" ? item.id : "");
+  if (taskIds.some(id => !id) || new Set(taskIds).size !== taskIds.length) return false;
+  return tasks.every((item, index) => {
+    const dialogue = dialogues[index];
+    if (dialogueTaskIds[index] !== item.id || typeof item.prompt !== "string" || !item.prompt.trim() ||
+        !Array.isArray(dialogue) || dialogue.length < 2) return false;
+    const speakers = new Set(dialogue.map(line => line?.speaker).filter(Boolean));
+    return speakers.size >= 2 && dialogue.every(line =>
+      typeof line?.text === "string" && !!line.text.trim() &&
+      typeof line?.translation_zh === "string" && !!line.translation_zh.trim()
+    );
+  });
+}
 type Submission = { correct: boolean | null; needs_review?: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { has_diagnostic?: boolean; daily_goal_minutes: number; estimated_level: string; focus_skill_zh?: string; explanation_zh?: string; next_step_zh?: string; study_minutes_today?: number; remaining_minutes_today?: number; planned_minutes_today?: number; review_due_count?: number; focus_skill?: string; focus_accuracy?: number | null; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
@@ -185,9 +208,8 @@ function JourneyApp() {
       if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
         throw new Error("前后端版本不匹配：学习内容接口版本过旧，请更新并重启 English Journey 服务。");
       }
-      if (!body || typeof body.id !== "string" || !Array.isArray(body.tasks) || body.tasks.length === 0 ||
-          !Array.isArray(body.dialogues) || body.dialogues.length !== body.tasks.length) {
-        throw new Error("今日情境数据不完整：任务与人物对话未能正确对应，已阻止显示空白课程。");
+      if (!isValidScenarioPayload(body)) {
+        throw new Error("今日情境数据不完整：任务 ID、人物对话或中英文内容没有正确绑定，已阻止显示冲突课程。");
       }
       return body as Scenario;
     }).then(today => {
@@ -439,9 +461,8 @@ function JourneyApp() {
       if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
         throw new Error("前后端版本不匹配：新情境接口尚未更新，请先更新并重启 English Journey。");
       }
-      if (typeof body.id !== "string" || !Array.isArray(body.tasks) || body.tasks.length === 0 ||
-          !Array.isArray(body.dialogues) || body.dialogues.length !== body.tasks.length) {
-        throw new Error("新情境内容不完整：任务和人物对话没有正确对应，本次不会覆盖当前学习进度。");
+      if (!isValidScenarioPayload(body)) {
+        throw new Error("新情境内容不完整：任务 ID、人物对话或中英文内容没有正确绑定，本次不会覆盖当前学习进度。");
       }
       setScenario(body as Scenario);
       const progressResponse = await fetch("/api/learning/overview", { headers: { Authorization: "Bearer " + token } });
@@ -650,7 +671,8 @@ function JourneyApp() {
   const task = scenario?.tasks[taskIndex];
   const growthMaxMinutes = Math.max(1, ...(growthSummary?.daily ?? []).slice(-7).map(item => item.minutes));
   const tasks = scenario?.tasks ?? [];
-  const currentDialogue = scenario?.dialogues?.[taskIndex] ?? [];
+  const dialogueIndex = scenario && task ? scenario.dialogue_task_ids.indexOf(task.id) : -1;
+  const currentDialogue = dialogueIndex >= 0 ? scenario?.dialogues[dialogueIndex] ?? [] : [];
   const completedCount = scenario ? new Set((overview?.evidence ?? []).filter(item => item.scenario_id === scenario.id).map(item => item.task_id)).size : 0;
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
@@ -799,10 +821,8 @@ function JourneyApp() {
       if (acknowledgedScenarioId !== scenarioId || returnedScenarioId !== scenarioId || body.id !== scenarioId) {
         throw new Error(`场景链路校验失败：前端请求 ${scenarioId}，后端确认请求 ${acknowledgedScenarioId || "缺失"}，返回场景 ${returnedScenarioId || "缺失"}，数据内容 ${body.id || "未知"}。本次不会加载错误场景。`);
       }
-      if (!Array.isArray(body.tasks) || body.tasks.length === 0 ||
-          !Array.isArray(body.dialogues) || body.dialogues.length !== body.tasks.length ||
-          body.tasks.some((item: unknown) => !item || typeof item !== "object" || !("id" in item) || !("prompt" in item))) {
-        throw new Error("情境内容结构不完整：后端没有返回可用任务或对应人物对话，请检查前后端版本。");
+      if (!isValidScenarioPayload(body)) {
+        throw new Error("情境内容结构不完整：任务 ID、人物对话或中英文内容没有正确绑定，请检查前后端版本。");
       }
       setScenario(body as Scenario);
     } catch (error) {
