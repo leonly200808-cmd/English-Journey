@@ -155,9 +155,9 @@ jobs:
           assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound"
 
           submitted, _ = request(
-              "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+              "/api/learning/scenarios/cambridge-library-01/tasks/library-05-writing/submit",
               "POST",
-              {"answer": "Where can I find the history books?"},
+              {"answer": "I'd like to borrow this book, please."},
               token=token
           )
           assert submitted["correct"] is True and submitted.get("evidence_id"), submitted
