@@ -600,6 +600,13 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     assert transcribed.status_code == 200
     token = transcribed.json()["speech_evidence_token"]
 
+    wrong_task = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-06-renew/submit",
+        json={"answer": "Where can I find the history books?", "speech_evidence_token": token},
+        headers=headers,
+    )
+    assert wrong_task.status_code == 422
+
     other = storage.save_user({
         "username": "other-spoken-user",
         "password_hash": hash_password("TimePass123!"),
