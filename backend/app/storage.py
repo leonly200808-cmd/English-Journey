@@ -118,6 +118,31 @@ def register_learner(username: str, password_hash: str) -> dict[str, Any]:
         return _public(user)
 
 
+def create_admin_managed_user(username: str, password_hash: str, role: str) -> dict[str, Any]:
+    """Create a non-owner account with a unique username under the store lock."""
+    normalized = username.strip()
+    if normalized.casefold() == "leon":
+        raise ValueError("Leon 是系统最高管理员保留账号")
+    if role not in {"learner", "admin"}:
+        raise ValueError("只能创建管理员或学习者账号")
+    with _LOCK:
+        data = _read()
+        if any(item["username"].casefold() == normalized.casefold() for item in data["users"]):
+            raise ValueError("用户名已被使用，请换一个用户名")
+        user = {
+            "id": data["next_user_id"],
+            "username": normalized,
+            "password_hash": password_hash,
+            "role": role,
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        data["next_user_id"] += 1
+        data["users"].append(user)
+        _write(data)
+        return _public(user)
+
+
 def update_user(user_id: int, **changes: Any) -> dict[str, Any] | None:
     with _LOCK:
         data = _read()
