@@ -237,6 +237,8 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         raise HTTPException(status_code=404, detail=str(exc).strip("'"))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    task_definition = next(task for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id)
+    modality = {"spoken_response": "spoken", "short_text": "written"}.get(task_definition["kind"], "recognition")
     record = None
     if result["correct"] is not None:
         record = storage.append_learning_evidence({
@@ -245,7 +247,8 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
             "task_id": task_id,
             "answer": payload.answer,
             "correct": result["correct"],
-            "skill": next(task["skill"] for task in learning.find_scenario(scenario_id)["tasks"] if task["id"] == task_id),
+            "skill": task_definition["skill"],
+            "modality": modality,
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
     identity = storage.get_user_identity(user["id"])
@@ -312,6 +315,7 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
             "answer": payload.answer,
             "correct": result["correct"],
             "skill": skill,
+            "modality": skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill}),
             "source": "focused_practice",
             "error_tags": result.get("error_tags", []),
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -358,6 +362,7 @@ def submit_focused_practice_recording(
                 "answer": transcript,
                 "correct": result["correct"],
                 "skill": skill,
+                "modality": "spoken",
                 "source": "focused_practice_recording",
                 "pronunciation": pronunciation,
                 "created_at": datetime.now(timezone.utc).isoformat(),
