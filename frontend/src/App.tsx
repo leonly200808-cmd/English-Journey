@@ -970,10 +970,17 @@ function JourneyApp() {
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
       setSubmission(body as Submission);
       setActiveSubmissionId("");
-      const refreshed = await fetch("/api/learning/overview", { headers: { Authorization: "Bearer " + token } });
+      const headers = { Authorization: "Bearer " + token };
+      const [refreshed, planResponse, skillsResponse, weakPointsResponse] = await Promise.all([
+        fetch("/api/learning/overview", { headers }),
+        fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers }),
+        fetch("/api/learning/skills", { headers }),
+        fetch("/api/learning/weak-points", { headers }),
+      ]);
       if (refreshed.ok) setOverview(await refreshed.json() as Overview);
-      const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
       if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+      if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
+      if (weakPointsResponse.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
     } catch (error) {
       setLessonError(error instanceof Error ? error.message : "提交失败，请检查网络");
     } finally { setSubmitting(false); }
