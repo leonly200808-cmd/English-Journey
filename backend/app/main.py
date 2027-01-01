@@ -651,8 +651,11 @@ def save_profile_preferences(payload: ProfilePreferencesInput, user=Depends(curr
 
 
 @app.get("/api/learning/plan")
-def get_learning_plan(user=Depends(current_user)):
+def get_learning_plan(timezone_offset_minutes: int = 0, user=Depends(current_user)):
+    from datetime import timedelta
+    offset = max(-840, min(840, int(timezone_offset_minutes)))
     now = datetime.now(timezone.utc)
+    local_today = (now - timedelta(minutes=offset)).date()
     preferences = storage.get_user_preferences(user["id"])
     due_count = 0
     for item in storage.list_vocabulary_review_states(user["id"]):
@@ -669,7 +672,7 @@ def get_learning_plan(user=Depends(current_user)):
             started = datetime.fromisoformat(session["started_at"])
             if started.tzinfo is None:
                 started = started.replace(tzinfo=timezone.utc)
-            if started.astimezone(timezone.utc).date() == now.date():
+            if (started.astimezone(timezone.utc) - timedelta(minutes=offset)).date() == local_today:
                 today_minutes += max(0, int(session.get("duration_seconds", 0))) / 60
         except (KeyError, TypeError, ValueError):
             continue
