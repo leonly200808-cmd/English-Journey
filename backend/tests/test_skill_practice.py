@@ -754,3 +754,35 @@ def test_two_successful_transfer_checks_in_different_scenes_clear_old_writing_we
     ]
     assert active_error_evidence(evidence) == []
     assert build_error_insights(evidence)["recurring_errors"] == []
+
+
+def test_unscored_evidence_does_not_change_skill_mastery():
+    snapshot = skill_practice.skill_snapshot(
+        "grammar",
+        None,
+        [{"skill": "grammar", "correct": None}],
+    )
+    assert snapshot["evidence_count"] == 0
+    assert snapshot["practice_attempts"] == 0
+    assert snapshot["accuracy"] is None
+    assert snapshot["estimated_level"] == "待评估"
+
+
+def test_pronunciation_mastery_counts_only_reliable_scored_assessments():
+    evidence = [
+        {
+            "skill": "pronunciation",
+            "correct": True,
+            "pronunciation": {"reliable": False, "score": 99},
+        },
+        {
+            "skill": "pronunciation",
+            "correct": True,
+            "pronunciation": {"reliable": True, "score": 82},
+        },
+    ]
+    snapshot = skill_practice.skill_snapshot("pronunciation", None, evidence)
+    assert snapshot["evidence_count"] == 1
+    assert snapshot["practice_attempts"] == 1
+    assert snapshot["accuracy"] == 82
+    assert "已积累 1 次可靠发音分析" in snapshot["status_zh"]
