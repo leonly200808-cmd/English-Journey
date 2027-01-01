@@ -46,11 +46,13 @@ def evaluate(answers: dict[str, str]) -> dict[str, Any]:
     for skill in {question["skill"] for question in QUESTIONS}:
         group = [question for question in QUESTIONS if question["skill"] == skill]
         scored = [item for item in group if correctness[item["id"]] is not None]
-        by_skill[skill] = {
+        skill_result = {
             "correct": sum(correctness[item["id"]] is True for item in scored),
             "total": len(scored),
-            "unscored": len(group) - len(scored),
         }
+        if len(group) > len(scored):
+            skill_result["unscored"] = len(group) - len(scored)
+        by_skill[skill] = skill_result
     note = "这是初步估测，不是最终定级。系统会根据后续情境练习、表达表现和复习情况动态调整。"
     if unscored_total:
         note += " 开放式写作答案未命中示范句时不会直接判错，本次暂不计分，后续通过更多写作证据评估。"
