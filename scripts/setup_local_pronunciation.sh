@@ -20,6 +20,7 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 say -o "$TMP_DIR/warmup.aiff" "Hello, Emma."
 ffmpeg -nostdin -v error -y -i "$TMP_DIR/warmup.aiff" -ar 16000 -ac 1 "$TMP_DIR/warmup.wav"
+unset HF_HUB_OFFLINE
 HF_HOME="$CACHE" \
 OPENPRONOUNCE_DEVICE=cpu \
 OPENPRONOUNCE_PHONEME_MODEL="OpenPronounce/wav2vec2-base-phones-en" \
