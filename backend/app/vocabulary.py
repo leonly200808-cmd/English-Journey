@@ -796,6 +796,7 @@ WORDS = {
     "exactly": ("/ɪɡˈzæktli/", "确切地；正是", "副词", "用于强调信息准确或完全一致。", "That's exactly right.", "那完全正确。"),
     "today's": ("/təˈdeɪz/", "今天的", "所有格形式", "today's + 名词表示“今天的……”。", "Today's lesson is about travel.", "今天的课程是关于出行的。"),
     "two": ("/tuː/", "二；两个", "数词", "数字 2；two people 表示两个人。", "A table for two, please.", "请给我们一张双人桌。"),
+    "café": ("/kæˈfeɪ/", "咖啡馆；咖啡厅", "名词", "café 是 cafe 的带重音符号写法，表示供应咖啡和简餐的店。", "Let's meet at the café.", "我们在咖啡馆见面吧。"),
     # Additional words used by the extended story episodes.
     "beside": ("/bɪˈsaɪd/", "在……旁边", "介词", "表示位置相邻。", "The café is beside the library.", "咖啡馆在图书馆旁边。"),
     "check": ("/tʃek/", "检查；查看", "动词 / 名词", "check the details 表示核对细节。", "Let me check the time.", "让我看一下时间。"),
