@@ -101,3 +101,26 @@ def test_vocabulary_lookup_preserves_context_for_unknown_words():
     assert result["part_of_speech"] == "暂未收录"
     assert result["example"] == "The librarian recommends this title."
     assert "不会猜测词义" in result["usage"]
+
+
+def test_homepage_scenarios_have_distinct_content_and_aligned_dialogues():
+    from app.learning import find_scenario
+
+    expected = {
+        "cambridge-library-01": ("在学院图书馆", "library-01-find", "history books"),
+        "cambridge-cafe-01": ("在剑桥咖啡馆", "cafe-01-choice", "window"),
+        "cambridge-classroom-01": ("在学院教室", "classroom-01-ready", "today's lesson"),
+        "cambridge-campus-01": ("漫步剑桥校园", "campus-01-directions", "college library"),
+    }
+    all_task_ids = set()
+    for scenario_id, (title, first_task_id, dialogue_phrase) in expected.items():
+        scenario = find_scenario(scenario_id)
+        assert scenario is not None
+        assert scenario["title"] == title
+        assert scenario["tasks"][0]["id"] == first_task_id
+        assert dialogue_phrase.casefold() in scenario["dialogues"][0][0]["text"].casefold()
+        assert len(scenario["tasks"]) == len(scenario["dialogues"])
+        task_ids = {task["id"] for task in scenario["tasks"]}
+        assert len(task_ids) == len(scenario["tasks"])
+        assert not (all_task_ids & task_ids)
+        all_task_ids.update(task_ids)
