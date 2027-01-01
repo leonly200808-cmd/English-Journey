@@ -21,25 +21,42 @@ def public_assessment() -> dict[str, Any]:
 def evaluate(answers: dict[str, str]) -> dict[str, Any]:
     if set(answers) != {question["id"] for question in QUESTIONS}:
         raise ValueError("请完成全部诊断题目后再提交")
-    def is_correct(question: dict[str, Any]) -> bool:
+    def is_correct(question: dict[str, Any]) -> bool | None:
         answer = answers[question["id"]]
         if question.get("kind") == "short_text":
             normalized = " ".join(answer.casefold().strip().split())
             accepted = {" ".join(value.casefold().strip().split()) for value in question.get("accepted_answers", [question["answer"]])}
             if not normalized or len(normalized) > 300:
                 raise ValueError("请填写英文句子（不超过300个字符）")
-            return normalized in accepted
+            # A single open writing prompt cannot safely reject every valid
+            # sentence outside the curated examples. Unknown wording is unscored.
+            return True if normalized in accepted else None
         if answer not in {option["id"] for option in question["options"]}:
             raise ValueError("存在无效选项，请重新检查")
         return answer == question["answer"]
 
     correctness = {question["id"]: is_correct(question) for question in QUESTIONS}
-    correct = sum(correctness.values())
-    score = round(correct / len(QUESTIONS) * 100)
+    correct = sum(value is True for value in correctness.values())
+    scored_questions = [question for question in QUESTIONS if correctness[question["id"]] is not None]
+    scored_total = len(scored_questions)
+    unscored_total = len(QUESTIONS) - scored_total
+    score = round(correct / scored_total * 100) if scored_total else 0
     level = "A1" if score < 38 else "A2" if score < 63 else "B1" if score < 88 else "B2"
     by_skill = {}
     for skill in {question["skill"] for question in QUESTIONS}:
         group = [question for question in QUESTIONS if question["skill"] == skill]
-        by_skill[skill] = {"correct":sum(correctness[item["id"]] for item in group),"total":len(group)}
-    return {"assessment_id":"initial-placement-01","score":score,"correct":correct,"total":len(QUESTIONS),"estimated_level":level,"skill_breakdown":by_skill,"note_zh":"这是初步估测，不是最终定级。系统会根据后续情境练习、表达表现和复习情况动态调整。"}
+        scored = [item for item in group if correctness[item["id"]] is not None]
+        by_skill[skill] = {
+            "correct": sum(correctness[item["id"]] is True for item in scored),
+            "total": len(scored),
+            "unscored": len(group) - len(scored),
+        }
+    note = "这是初步估测，不是最终定级。系统会根据后续情境练习、表达表现和复习情况动态调整。"
+    if unscored_total:
+        note += " 开放式写作答案未命中示范句时不会直接判错，本次暂不计分，后续通过更多写作证据评估。"
+    return {
+        "assessment_id": "initial-placement-01", "score": score, "correct": correct,
+        "total": scored_total, "question_count": len(QUESTIONS), "unscored_total": unscored_total,
+        "estimated_level": level, "skill_breakdown": by_skill, "note_zh": note,
+    }
 
