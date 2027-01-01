@@ -13,7 +13,7 @@ type Task = { id: string; kind: string; skill: string; prompt: string; instructi
 type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; location_zh?: string; episode_title?: string; story_goal_zh?: string; story_arc_zh?: string; scene_image?: string; dialogues: DialogueLine[][]; tasks: Task[] };
 type Submission = { correct: boolean | null; needs_review?: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
-type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
+type StudyPlan = { daily_goal_minutes: number; estimated_level: string; focus_skill_zh?: string; explanation_zh?: string; next_step_zh?: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
 type WordCard = { word: string; phonetic: string; meaning: string; speaker?: "emma" | "leon"; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[]; repetitions?: number; interval_days?: number; due_at?: string; review_status?: string };
@@ -737,6 +737,8 @@ function JourneyApp() {
           <p>准备好了吗？<br />我们一起开始学习。</p>
         </div>
       </section>
+
+      <section className="task-card home-next-step-card"><div className="task-top"><span className="pill">Emma · 今日建议</span><span className="task-count">{hasDiagnostic ? "动态学习" : "学习起点"}</span></div><h2>{!hasDiagnostic ? "先了解你的英语起点" : reviewWords.length > 0 ? `先回顾 ${reviewWords.length} 个到期词汇` : studyPlan?.focus_skill_zh ? `今天重点巩固：${studyPlan.focus_skill_zh}` : "继续今天的情境学习"}</h2><p className="task-chinese">{!hasDiagnostic ? "完成多维度起点诊断，Emma 才能为你安排合适的学习内容。" : reviewWords.length > 0 ? "这些词曾经查过或还不够稳定。先主动回忆，再查看释义并记录掌握情况。" : studyPlan?.explanation_zh || "进入一个真实情境，在交流中继续积累英语能力。"}</p><button type="button" className="primary-button" onClick={() => !hasDiagnostic ? setTab("diagnostic") : reviewWords.length > 0 ? setTab("growth") : startLesson()}>{!hasDiagnostic ? "开始起点诊断" : reviewWords.length > 0 ? "开始今日复习" : studyPlan?.next_step_zh || "继续今天的学习"} <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></section>
 
       <button type="button" className="home-library-card" aria-label="进入学院图书馆学习" onClick={() => hasDiagnostic ? startScenario("cambridge-library-01") : setTab("diagnostic")}>
         <img className="home-library-background" src="/assets/scenes/cambridge-library.svg" alt="" onError={event => { event.currentTarget.style.display = "none"; }} />
