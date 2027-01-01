@@ -753,8 +753,7 @@ function JourneyApp() {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = selectedVoice.lang || "en-GB";
     utterance.voice = selectedVoice;
-    const level = String(studyPlan?.estimated_level || "").toUpperCase();
-    const learnerPace = /A1|PRE-A1/.test(level) ? 0.84 : /A2/.test(level) ? 0.90 : /B1/.test(level) ? 0.96 : 1.0;
+    // Reuse the learner level and pace calculated at the start of speakEnglish().
     utterance.rate = (profile?.rate ?? 0.98) * learnerPace;
     utterance.pitch = profile?.pitch ?? 1;
     utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
