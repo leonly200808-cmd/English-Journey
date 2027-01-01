@@ -171,3 +171,12 @@ def test_unassessed_skill_uses_placement_only_as_a_temporary_material_starting_p
     assert "暂按综合诊断" in snapshot["status_zh"]
     practice = skill_practice.build_practice("reading", snapshot, [])
     assert practice["item"]["id"] == "read-b2-01"
+
+
+def test_speaking_practice_uses_voice_response_and_accepts_natural_variants():
+    snapshot = skill_practice.skill_snapshot("speaking", None, [])
+    practice = skill_practice.build_practice("speaking", snapshot, [])
+    assert practice["item"]["kind"] == "speak_response"
+    assert "answer" not in practice["item"]
+    result = skill_practice.evaluate("speaking", practice["item"]["id"], "Hi Emma!")
+    assert result["correct"] is True
