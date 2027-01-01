@@ -7,12 +7,12 @@ type Tab = "home" | "learn" | "growth" | "practice" | "me" | "diagnostic";
 type StoryProtagonist = "leon" | "emma";
 type StoryGender = "male" | "female";
 type Option = { id: string; text: string };
-type DialogueLine = { speaker: "emma" | "leon"; text: string; translation_zh: string };
+type DialogueLine = { speaker: string; speaker_name?: string; speaker_role_zh?: string; text: string; translation_zh: string };
 type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[]; audio_text?: string };
 type SpeechRecognitionResultLike = { [index: number]: { transcript: string }; isFinal: boolean };
 type SpeechRecognitionEventLike = { results: ArrayLike<SpeechRecognitionResultLike> };
 type SpeechRecognitionLike = { lang: string; interimResults: boolean; maxAlternatives: number; onresult: ((event: SpeechRecognitionEventLike) => void) | null; onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null; start(): void; stop(): void };
-type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; dialogues: DialogueLine[][]; tasks: Task[] };
+type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; location_zh?: string; episode_title?: string; story_goal_zh?: string; story_arc_zh?: string; scene_image?: string; dialogues: DialogueLine[][]; tasks: Task[] };
 type Submission = { correct: boolean; correct_option_id: string; feedback_zh: string };
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
@@ -609,7 +609,7 @@ function JourneyApp() {
       </section>
 
       <button type="button" className="home-library-card" aria-label="进入学院图书馆学习" onClick={() => hasDiagnostic ? startScenario("cambridge-library-01") : setTab("diagnostic")}>
-        <img className="home-library-background" src="/assets/cambridge-library.webp" alt="" onError={event => { event.currentTarget.style.display = "none"; }} />
+        <img className="home-library-background" src="/assets/scenes/cambridge-library.svg" alt="" onError={event => { event.currentTarget.style.display = "none"; }} />
         <div className="home-library-overlay" />
         <div className="home-library-content">
           <p className="eyebrow">CAMBRIDGE COLLEGE</p>
@@ -628,7 +628,7 @@ function JourneyApp() {
         </div>
         <div className="home-scenes-grid">
           <button type="button" className="home-scene-card home-scene-cafe" onClick={() => startScenario("cambridge-cafe-01")} aria-label="进入学院咖啡馆学习">
-            <div className="home-scene-art" aria-hidden="true"><span>☕</span></div>
+            <img className="home-scene-image" src="/assets/scenes/cambridge-cafe.svg" alt="剑桥学院咖啡馆室内场景" />
             <div className="home-scene-copy">
               <p>MEET & CHAT</p>
               <h3>学院咖啡馆</h3>
@@ -637,7 +637,7 @@ function JourneyApp() {
             </div>
           </button>
           <button type="button" className="home-scene-card home-scene-classroom" onClick={() => startScenario("cambridge-classroom-01")} aria-label="进入学院教室学习">
-            <div className="home-scene-art" aria-hidden="true"><span>▤</span></div>
+            <img className="home-scene-image" src="/assets/scenes/cambridge-classroom.svg" alt="剑桥学院教室场景" />
             <div className="home-scene-copy">
               <p>LEARN TOGETHER</p>
               <h3>学院教室</h3>
@@ -646,7 +646,7 @@ function JourneyApp() {
             </div>
           </button>
           <button type="button" className="home-scene-card home-scene-campus" onClick={() => startScenario("cambridge-campus-01")} aria-label="进入剑桥校园学习">
-            <div className="home-scene-art" aria-hidden="true"><span>⌖</span></div>
+            <img className="home-scene-image" src="/assets/scenes/cambridge-campus.svg" alt="剑桥学院庭院与校园场景" />
             <div className="home-scene-copy">
               <p>EXPLORE CAMBRIDGE</p>
               <h3>剑桥校园</h3>
@@ -668,11 +668,17 @@ function JourneyApp() {
     {tab === "learn" && <main className="page lesson-page">
       <div className="lesson-heading"><button className="back-button" onClick={() => setTab("home")} aria-label="返回首页"><span className="ui-icon ui-icon-back" aria-hidden="true" /></button><div><span className="eyebrow">情境学习 · CAMBRIDGE</span><strong>{scenario?.title ?? "今日情境"}</strong></div><span className="task-count">{task ? taskIndex + 1 : 0} / {tasks.length}</span></div>
       <div className="lesson-progress"><i style={{ width: (tasks.length ? ((taskIndex + (submission ? 1 : 0)) / tasks.length * 100) : 0) + "%" }} /></div>
-      <section className="dialogue-scene"><div className="scene-topline"><span>CAMBRIDGE · {scenario?.title ?? "情境对话"}</span><span>第 {taskIndex + 1} 段对话</span></div>
+      {scenario?.scene_image && <section className="lesson-scene-cover">
+        <img src={scenario.scene_image} alt={scenario.location_zh || scenario.title} onError={event => { event.currentTarget.style.display = "none"; }} />
+        <div className="lesson-scene-cover-copy"><span>{scenario.location_zh || "CAMBRIDGE"}</span><h2>{scenario.episode_title || scenario.title}</h2><p>{scenario.story_goal_zh || scenario.summary}</p></div>
+      </section>}
+      <section className="dialogue-scene"><div className="scene-topline"><span>{scenario?.location_zh || ("CAMBRIDGE · " + (scenario?.title ?? "情境对话"))}</span><span>第 {taskIndex + 1} 段互动</span></div>
         {currentDialogue.map((line, index) => line.speaker === "emma" ? (
           <div className="dialogue-row emma-row" key={index}><img src="/assets/emma-avatar.jpg" alt="Emma" /><div className="bubble-wrap"><span className="speaker">EMMA</span><div className="speech-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "emma")}>▶ 听 Emma 说</button></div></div></div>
-        ) : (
+        ) : line.speaker === "leon" ? (
           <div className="dialogue-row leon-row" key={index}><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble learner-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text, "leon")}>▶ 听 Leon 说</button></div></div><img src="/assets/leon-avatar.jpg" alt="Leon" /></div>
+        ) : (
+          <div className="dialogue-row npc-row" key={index}><div className="npc-avatar" aria-hidden="true">{(line.speaker_name || "访").slice(0, 1)}</div><div className="bubble-wrap"><span className="speaker">{line.speaker_name || "校园人物"}{line.speaker_role_zh ? " · " + line.speaker_role_zh : ""}</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.translation_zh)}</p><small hidden={!showChineseHelp}>{line.translation_zh}</small><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听一听</button></div></div></div>
         ))}
       </section>
       <section className="task-card">
