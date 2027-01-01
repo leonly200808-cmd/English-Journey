@@ -193,6 +193,93 @@ def test_new_foreground_session_closes_previous_tab_session(monkeypatch, tmp_pat
     assert current.status_code == 200
 
 
+def test_goal_completion_takes_priority_over_optional_due_reviews():
+    from app.learning_plan import build_plan
+
+    plan = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {}},
+        [],
+        goal_minutes=60,
+        review_due_count=8,
+        study_minutes_today=60,
+    )
+    assert plan["remaining_minutes_today"] == 0
+    assert plan["daily_blocks"] == []
+    assert plan["focus_skill"] != "vocabulary"
+    assert "目标已完成" in plan["next_step_zh"]
+    assert "不会再给你安排额外的必做时长" in plan["explanation_zh"]
+
+
+def test_study_time_heartbeat_preserves_fractional_seconds(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    client, headers, learner = _client(monkeypatch, tmp_path, "fractional-time")
+    session = storage.start_study_session(learner["id"], "lesson")
+    data = storage._read()
+    entry = next(item for item in data["study_sessions"] if item["id"] == session["id"])
+    entry["last_heartbeat_at"] = (datetime.now(timezone.utc) - timedelta(seconds=15.25)).isoformat()
+    storage._write(data)
+
+    result = storage.heartbeat_study_session(learner["id"], session["id"], active=True)
+    assert result is not None
+    assert isinstance(result["duration_seconds"], float)
+    assert 15.0 < result["duration_seconds"] < 16.0
+
+
+def test_skill_growth_requires_three_attempts_and_consecutive_weeks(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    client, headers, learner = _client(monkeypatch, tmp_path, "weekly-evidence")
+    today = datetime.now(timezone.utc).date()
+    current_week = today - timedelta(days=today.weekday())
+    previous_week = current_week - timedelta(days=7)
+    for index, correct in enumerate([True, True, False]):
+        storage.append_learning_evidence({
+            "user_id": learner["id"], "scenario_id": "focused-writing",
+            "task_id": f"previous-{index}", "answer": "example",
+            "correct": correct, "skill": "writing", "modality": "written",
+            "created_at": datetime.combine(previous_week + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc).isoformat(),
+        })
+    for index, correct in enumerate([False, False, True]):
+        storage.append_learning_evidence({
+            "user_id": learner["id"], "scenario_id": "focused-writing",
+            "task_id": f"current-{index}", "answer": "example",
+            "correct": correct, "skill": "writing", "modality": "written",
+            "created_at": datetime.combine(current_week + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc).isoformat(),
+        })
+    response = client.get("/api/learning/growth", headers=headers)
+    assert response.status_code == 200
+    trend = next(item for item in response.json()["skill_trends"] if item["skill"] == "writing")
+    assert len(trend["points"]) == 2
+    assert trend["points"][0]["attempts"] == 3
+    assert trend["points"][1]["attempts"] == 3
+    assert trend["change_percentage_points"] < 0
+    assert trend["trend_zh"] == "需要巩固"
+
+
+def test_skill_growth_does_not_compare_non_consecutive_weeks(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    client, headers, learner = _client(monkeypatch, tmp_path, "weekly-gap")
+    today = datetime.now(timezone.utc).date()
+    current_week = today - timedelta(days=today.weekday())
+    old_week = current_week - timedelta(days=14)
+    for week, prefix in ((old_week, "old"), (current_week, "current")):
+        for index, correct in enumerate([True, True, False]):
+            storage.append_learning_evidence({
+                "user_id": learner["id"], "scenario_id": "focused-writing",
+                "task_id": f"{prefix}-{index}", "answer": "example",
+                "correct": correct, "skill": "writing", "modality": "written",
+                "created_at": datetime.combine(week + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc).isoformat(),
+            })
+    response = client.get("/api/learning/growth", headers=headers)
+    assert response.status_code == 200
+    trend = next(item for item in response.json()["skill_trends"] if item["skill"] == "writing")
+    assert len(trend["points"]) == 2
+    assert trend["change_percentage_points"] is None
+    assert trend["trend_zh"] == "证据不足，继续观察"
+
+
 def test_adaptive_plan_does_not_assign_another_full_hour_after_goal_is_met():
     from app import learning_plan
 
