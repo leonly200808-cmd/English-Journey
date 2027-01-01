@@ -497,23 +497,24 @@ def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
         if not normalized or len(normalized) > 300:
             raise ValueError("请输入不超过300个字符的英文表达")
         correct = normalized in accepted
-        if task["kind"] == "spoken_response":
-            if not correct:
-                return {
-                    "correct": None,
-                    "needs_review": True,
-                    "correct_option_id": "",
-                    "feedback_zh": "我听到了你的表达，但它和当前题目收录的示范说法不完全一致。自然口语可以有很多正确说法；在没有可靠语义判断前，这次先不判错，也不计入能力评分。你可以查看提示，或换一种说法再试。",
-                }
+        if task["kind"] == "spoken_response" and not correct:
             return {
-                "correct": True,
-                "correct_option_id": "spoken-response",
-                "feedback_zh": task["feedback_zh"],
+                "correct": None,
+                "needs_review": True,
+                "correct_option_id": "",
+                "feedback_zh": "我听到了你的表达，但它和当前题目收录的示范说法不完全一致。自然口语可以有很多正确说法；在没有可靠语义判断前，这次先不判错，也不计入能力评分。你可以查看提示，或换一种说法再试。",
+            }
+        if task["kind"] == "short_text" and not correct:
+            return {
+                "correct": None,
+                "needs_review": True,
+                "correct_option_id": "",
+                "feedback_zh": "你的句子和示范句不完全一样，但写作可以有不同的正确表达。当前题目还不能可靠判断其他表达的语义，这次先不判错，也不计入能力评分。",
             }
         return {
-            "correct": correct,
-            "correct_option_id": "written-response" if correct else "",
-            "feedback_zh": task["feedback_zh"] if correct else "先检查句型和关键词，再试一次。参考句型：I'd like to…",
+            "correct": True,
+            "correct_option_id": "spoken-response" if task["kind"] == "spoken_response" else "written-response",
+            "feedback_zh": task["feedback_zh"],
         }
     option_ids = {option["id"] for option in task["options"]}
     if answer not in option_ids:
