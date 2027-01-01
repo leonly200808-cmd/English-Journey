@@ -127,6 +127,9 @@ def build_plan(
     elif review_due_count:
         explanation = f"今天有 {review_due_count} 个词到期需要回忆。先完成少量间隔复习，再进入{SKILL_NAMES[weak_focus]}练习。"
         next_step = "先复习到期词汇，再继续情境学习"
+    elif study_minutes_today >= goal_minutes:
+        explanation = f"今天已经完成约 {int(study_minutes_today)} 分钟学习，达到每日 {goal_minutes} 分钟目标。可以自由选择感兴趣的情境继续探索。"
+        next_step = "今日目标已完成，可自由选择学习内容"
     elif verified_count < 5:
         explanation = f"初步参考为 {level}。目前只有 {verified_count} 条可验证练习证据，系统会继续观察，不急着下结论。"
         next_step = f"继续情境练习，观察{SKILL_NAMES[weak_focus]}"
@@ -188,7 +191,7 @@ def build_plan(
         "daily_goal_minutes": daily_goal,
         "study_minutes_today": studied_today,
         "remaining_minutes_today": remaining_goal,
-        "planned_minutes_today": sum(block["minutes"] for block in blocks) + review_minutes,
+        "planned_minutes_today": sum(block["minutes"] for block in blocks),
         "review_due_count": max(0, int(review_due_count)),
         "daily_structure": [
             {"minutes": block["minutes"], "label": block["focus"],
