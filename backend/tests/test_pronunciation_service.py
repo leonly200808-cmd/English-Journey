@@ -1,4 +1,4 @@
-from app import pronunciation_service, skill_practice
+from app import pronunciation_service, skill_practice, speech_service
 
 
 def test_pronunciation_feedback_explains_high_confidence_phone_errors():
@@ -100,3 +100,30 @@ def test_low_confidence_word_difference_is_not_presented_as_certain_error():
     })
     assert result["issues"] == []
     assert "没有发现达到提示阈值" in result["feedback_zh"]
+
+
+def test_open_ended_speaking_scores_the_words_the_learner_actually_said():
+    reference = speech_service._select_pronunciation_reference(
+        "I would love a cup of tea.",
+        ["Can I have a cup of tea, please?", "I'd like some tea."],
+        use_transcript_as_reference=True,
+    )
+    assert reference == "I would love a cup of tea."
+
+
+def test_speaking_uses_curated_reference_when_a_natural_variant_matches():
+    reference = speech_service._select_pronunciation_reference(
+        "Hi Emma!",
+        ["Hello, Emma.", "hi emma"],
+        use_transcript_as_reference=True,
+    )
+    assert reference == "hi emma"
+
+
+def test_pronunciation_repeat_keeps_its_fixed_reference_sentence():
+    reference = speech_service._select_pronunciation_reference(
+        "I said something different.",
+        ["Hello, Emma."],
+        use_transcript_as_reference=False,
+    )
+    assert reference == "Hello, Emma."
