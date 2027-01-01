@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 import ipaddress
 import time
 import uuid
@@ -108,6 +109,9 @@ app.include_router(auth_router)
 
 class TaskSubmission(BaseModel):
     answer: str = Field(min_length=1, max_length=200)
+    # Only an actual recording/transcription may contribute speaking evidence.
+    # Manual text entry on a spoken prompt is retained as written modality instead.
+    modality: Literal["spoken", "written"] = "written"
 
 
 class VocabularyLookupInput(BaseModel):
@@ -360,7 +364,11 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         task_definition = learning.build_transfer_task(scenario_id, task_id.removeprefix("transfer-"))
     if task_definition is None:
         raise HTTPException(status_code=404, detail="任务不存在")
-    modality = {"spoken_response": "spoken", "short_text": "written"}.get(task_definition["kind"], "recognition")
+    modality = (
+        payload.modality if task_definition["kind"] == "spoken_response"
+        else "written" if task_definition["kind"] == "short_text"
+        else "recognition"
+    )
     record = None
     if result["correct"] is not None:
         record = storage.append_learning_evidence({
