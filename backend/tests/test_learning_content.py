@@ -48,8 +48,9 @@ def test_spoken_response_rejects_unmatched_transcription_without_exposing_answer
     from app.learning import evaluate
 
     result = evaluate("cambridge-library-01", "library-01-find", "I want a cup of coffee")
-    assert result["correct"] is False
-    assert "暂不评价完整语义或发音准确度" in result["feedback_zh"]
+    assert result["correct"] is None
+    assert result["needs_review"] is True
+    assert "先不判错" in result["feedback_zh"]
 
 
 def test_each_core_campus_scenario_has_at_least_one_open_spoken_response():
