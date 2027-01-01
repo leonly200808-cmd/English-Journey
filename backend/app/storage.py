@@ -25,7 +25,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": [], "vocabulary_review_states": []}
 
 
 def _read() -> dict[str, Any]:
@@ -42,6 +42,7 @@ def _read() -> dict[str, Any]:
     data.setdefault("diagnostic_results", [])
     data.setdefault("vocabulary_lookups", [])
     data.setdefault("user_preferences", [])
+    data.setdefault("vocabulary_review_states", [])
     return data
 
 
@@ -318,13 +319,23 @@ def append_vocabulary_lookup(user_id: int, word: str, context: str) -> dict[str,
         data = _read()
         matches = [item for item in data["vocabulary_lookups"]
                    if item["user_id"] == user_id and item["word"] == normalized]
+        now = datetime.now(timezone.utc)
+        states = data.setdefault("vocabulary_review_states", [])
+        state = next((item for item in states if item["user_id"] == user_id and item["word"] == normalized), None)
+        if state is None:
+            state = {
+                "user_id": user_id, "word": normalized, "repetitions": 0,
+                "interval_days": 0, "due_at": now.isoformat(),
+                "last_reviewed_at": None, "status": "new",
+            }
+            states.append(state)
         entry = {
             "id": len(data["vocabulary_lookups"]) + 1,
             "user_id": user_id,
             "word": normalized,
             "context": context[:500],
             "lookup_count": len(matches) + 1,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": now.isoformat(),
         }
         data["vocabulary_lookups"].append(entry)
         _write(data)
@@ -421,7 +432,48 @@ def delete_user_and_learning_data(user_id: int) -> bool:
         if not any(item["id"] == user_id for item in data["users"]):
             return False
         data["users"] = [item for item in data["users"] if item["id"] != user_id]
-        for key in ("sessions", "learning_evidence", "diagnostic_results", "vocabulary_lookups", "user_preferences"):
+        for key in ("sessions", "learning_evidence", "diagnostic_results", "vocabulary_lookups", "user_preferences", "vocabulary_review_states"):
             data[key] = [item for item in data.get(key, []) if item.get("user_id") != user_id]
         _write(data)
         return True
+
+
+def list_vocabulary_review_states(user_id: int) -> list[dict[str, Any]]:
+    """Return the learner's persisted spaced-repetition state, never another user's."""
+    with _LOCK:
+        data = _read()
+        return [dict(item) for item in data.get("vocabulary_review_states", []) if item.get("user_id") == user_id]
+
+
+def grade_vocabulary_review(user_id: int, word: str, rating: str) -> dict[str, Any] | None:
+    """Schedule the next retrieval attempt using a conservative, explainable interval ladder."""
+    if rating not in {"again", "remember"}:
+        raise ValueError("复习结果无效")
+    normalized = word.strip().casefold()
+    if not normalized:
+        raise ValueError("单词不能为空")
+    with _LOCK:
+        data = _read()
+        state = next(
+            (item for item in data.setdefault("vocabulary_review_states", [])
+             if item.get("user_id") == user_id and item.get("word") == normalized),
+            None,
+        )
+        if state is None:
+            return None
+        now = datetime.now(timezone.utc)
+        if rating == "again":
+            state["repetitions"] = 0
+            state["interval_days"] = 0
+            state["due_at"] = (now + timedelta(minutes=10)).isoformat()
+            state["status"] = "learning"
+        else:
+            repetitions = int(state.get("repetitions", 0)) + 1
+            interval = {1: 1, 2: 3, 3: 7, 4: 14}.get(repetitions, min(60, max(14, int(state.get("interval_days", 14)) * 2)))
+            state["repetitions"] = repetitions
+            state["interval_days"] = interval
+            state["due_at"] = (now + timedelta(days=interval)).isoformat()
+            state["status"] = "reviewing" if repetitions < 3 else "stable"
+        state["last_reviewed_at"] = now.isoformat()
+        _write(data)
+        return dict(state)
