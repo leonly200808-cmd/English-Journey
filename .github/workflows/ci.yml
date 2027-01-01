@@ -104,7 +104,7 @@ jobs:
           health = json.load(open(sys.argv[1], encoding="utf-8"))
           assert health["status"] == "ok", health
           assert health["app"] == "English Journey", health
-          assert health["api_fingerprint"] == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v3", health
+          assert health["api_fingerprint"] == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound", health
           assert health["account_store"] == "ready", health
           assert health["account_store_fingerprint"] == sys.argv[2], health
           required = {"/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/admin/users/{user_id}/reset-password", "/api/admin/users/{user_id}/revoke-sessions"}
@@ -152,12 +152,12 @@ jobs:
           )
           assert scene["id"] == "cambridge-library-01", scene
           assert len(scene["tasks"]) > 0 and len(scene["tasks"]) == len(scene["dialogues"]), scene
-          assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v3"
+          assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound"
 
           submitted, _ = request(
               "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
               "POST",
-              {"answer": "Where can I find the history books?", "modality": "spoken"},
+              {"answer": "Where can I find the history books?"},
               token=token
           )
           assert submitted["correct"] is True and submitted.get("evidence_id"), submitted
