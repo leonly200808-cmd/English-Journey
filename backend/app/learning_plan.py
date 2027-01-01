@@ -158,17 +158,29 @@ def build_plan(
     review_minutes = min(remaining_goal, 15, max(0, review_due_count * 2))
     remaining = max(0, remaining_goal - review_minutes)
     blocks_raw = [
-        (remaining * 0.40, "真实情境交流", ["speaking", "listening"]),
-        (remaining * 0.25, "薄弱点强化", [weak_focus]),
-        (remaining * 0.20, "听辨与表达迁移", ["listening", "pronunciation"]),
-        (remaining * 0.15, "阅读与简短表达", ["reading", "writing"]),
+        (0.40, "真实情境交流", ["speaking", "listening"]),
+        (0.25, "薄弱点强化", [weak_focus]),
+        (0.20, "听辨与表达迁移", ["listening", "pronunciation"]),
+        (0.15, "阅读与简短表达", ["reading", "writing"]),
     ] if remaining > 0 else []
-    blocks = []
-    for minutes, label, skills in blocks_raw:
-        blocks.append({"minutes": int(minutes), "focus": label, "skills": skills})
-    # Distribute rounding remainder so the plan always adds up to the target.
-    if blocks:
-        blocks[0]["minutes"] += remaining - sum(item["minutes"] for item in blocks)
+    # Largest-remainder allocation keeps short plans usable: no zero-minute
+    # activities are shown, and all integer minutes still add up exactly.
+    allocations = [
+        {
+            "minutes": int(remaining * weight),
+            "fraction": remaining * weight - int(remaining * weight),
+            "focus": label,
+            "skills": skills,
+        }
+        for weight, label, skills in blocks_raw
+    ]
+    leftover = remaining - sum(item["minutes"] for item in allocations)
+    for item in sorted(allocations, key=lambda value: value["fraction"], reverse=True)[:leftover]:
+        item["minutes"] += 1
+    blocks = [
+        {"minutes": item["minutes"], "focus": item["focus"], "skills": item["skills"]}
+        for item in allocations if item["minutes"] > 0
+    ]
     if review_minutes:
         blocks.insert(0, {"minutes": review_minutes, "focus": "到期词汇回忆", "skills": ["vocabulary"]})
 
