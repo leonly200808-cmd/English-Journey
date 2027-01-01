@@ -272,3 +272,25 @@ button:disabled{cursor:not-allowed}
  .my-preference-card select{max-width:112px}
  .my-section-heading h2{font-size:16px}
 }
+
+
+/* Unified My-page identity and account-security card. */
+.my-profile-hero-combined{display:block;padding:20px 22px}
+.my-profile-identity{display:flex;align-items:center;gap:16px;min-width:0}
+.my-profile-security{margin-top:18px;padding-top:15px;border-top:1px solid #e9e2d6}
+.my-profile-security-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.my-profile-security-heading strong{font-size:12px;color:#405365;font-weight:650}
+.my-profile-security-heading span{font-size:10px;color:#78917c}
+.my-profile-security-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.my-profile-security-actions .security-action-button{min-height:42px}
+.my-profile-security .my-password-card{margin-top:14px;padding:16px;background:#fff;border:1px solid #ebe6dc}
+.my-profile-security .my-password-card h2{font-size:16px}
+@media(max-width:520px){
+ .my-profile-hero-combined{padding:16px 14px}
+ .my-profile-identity{gap:11px;flex-wrap:wrap}
+ .my-profile-identity .my-profile-avatar{width:58px;height:58px}
+ .my-profile-identity .my-profile-copy h2{font-size:18px}
+ .my-profile-identity .my-profile-status{margin-left:auto}
+ .my-profile-security{margin-top:14px;padding-top:13px}
+ .my-profile-security-actions{gap:8px}
+}
