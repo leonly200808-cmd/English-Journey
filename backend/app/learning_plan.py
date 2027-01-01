@@ -113,16 +113,19 @@ def build_plan(
     ]
 
     daily_goal = max(15, min(int(goal_minutes), 180))
-    # The daily structure is flexible: due retrieval receives time first, then the
-    # learner's weakest verified skill; the remaining time keeps the seven skills balanced.
-    review_minutes = min(15, max(0, review_due_count * 2))
-    remaining = max(0, daily_goal - review_minutes)
+    # A plan is a remaining-time recommendation, not a fresh full-hour assignment
+    # every time the learner opens the app. Never let elapsed time create extra work.
+    studied_today = round(max(0.0, float(study_minutes_today)), 1)
+    remaining_goal = max(0, int(round(daily_goal - studied_today)))
+    # Due retrieval gets priority, but it must fit inside the remaining daily budget.
+    review_minutes = min(remaining_goal, 15, max(0, review_due_count * 2))
+    remaining = max(0, remaining_goal - review_minutes)
     blocks_raw = [
         (remaining * 0.40, "真实情境交流", ["speaking", "listening"]),
         (remaining * 0.25, "薄弱点强化", [weak_focus]),
         (remaining * 0.20, "听辨与表达迁移", ["listening", "pronunciation"]),
         (remaining * 0.15, "阅读与简短表达", ["reading", "writing"]),
-    ]
+    ] if remaining > 0 else []
     blocks = []
     for minutes, label, skills in blocks_raw:
         blocks.append({"minutes": int(minutes), "focus": label, "skills": skills})
@@ -151,7 +154,9 @@ def build_plan(
         "explanation_zh": explanation,
         "next_step_zh": next_step,
         "daily_goal_minutes": daily_goal,
-        "study_minutes_today": round(max(0, study_minutes_today), 1),
+        "study_minutes_today": studied_today,
+        "remaining_minutes_today": remaining_goal,
+        "planned_minutes_today": sum(block["minutes"] for block in blocks) + review_minutes,
         "review_due_count": max(0, int(review_due_count)),
         "daily_structure": [
             {"minutes": block["minutes"], "label": block["focus"],
