@@ -160,7 +160,9 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
 def get_item(skill: str, item_id: str) -> dict[str, Any]:
     if skill not in BANK:
         raise KeyError("不支持的专项能力")
-    item = get_item(skill, item_id)
+    item = next((entry for entry in BANK[skill] if entry["id"] == item_id), None)
+    if item is None:
+        raise KeyError("专项练习题目不存在")
     return dict(item)
 
 
