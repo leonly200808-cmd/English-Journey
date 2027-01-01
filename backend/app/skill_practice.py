@@ -77,12 +77,43 @@ BANK: dict[str, list[dict[str, Any]]] = {
 }
 
 
+def evidence_modality(record: dict[str, Any]) -> str:
+    """Resolve whether an attempt measured speech, writing, or recognition."""
+    explicit = record.get("modality")
+    if explicit in {"spoken", "written", "recognition"}:
+        return str(explicit)
+    scenario_id = str(record.get("scenario_id") or "")
+    task_id = str(record.get("task_id") or "")
+    if scenario_id.startswith("focused-"):
+        try:
+            kind = get_item(str(record.get("skill") or ""), task_id)["kind"]
+        except (KeyError, TypeError):
+            return "unknown"
+    else:
+        from . import learning
+        scenario = learning.find_scenario(scenario_id)
+        task = next((item for item in scenario["tasks"] if item["id"] == task_id), None) if scenario else None
+        kind = task.get("kind") if task else None
+    if kind in {"spoken_response", "speak_response", "repeat"}:
+        return "spoken"
+    if kind in {"short_text", "write_text"}:
+        return "written"
+    if kind == "single_choice" or kind in {"choice", "listen_choice", "read_choice"}:
+        return "recognition"
+    return "unknown"
+
+
 def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list[dict[str, Any]]) -> dict[str, Any]:
-    """Estimate a per-skill level from diagnostic and dated practice evidence."""
+    """Estimate each skill from evidence that actually measures that skill."""
     initial = (diagnostic or {}).get("skill_breakdown", {}).get(skill, {})
     initial_total = int(initial.get("total", 0))
     initial_correct = int(initial.get("correct", 0))
-    attempts = [item for item in evidence if item.get("skill") == skill][-12:]
+    skill_evidence = [item for item in evidence if item.get("skill") == skill]
+    if skill == "speaking":
+        skill_evidence = [item for item in skill_evidence if evidence_modality(item) == "spoken"]
+    elif skill == "writing":
+        skill_evidence = [item for item in skill_evidence if evidence_modality(item) == "written"]
+    attempts = skill_evidence[-12:]
     recent_total = len(attempts)
     recent_correct = sum(bool(item.get("correct")) for item in attempts)
     # Give the placement result at most two votes; practice gradually carries more weight.
