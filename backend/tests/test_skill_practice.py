@@ -471,3 +471,59 @@ def test_error_insights_only_promote_repeated_verified_evidence():
     assert {item["domain"] for item in result["recurring_errors"]} == {"spoken", "written"}
     assert all(item["evidence_count"] == 2 for item in result["recurring_errors"])
     assert all(item["skill"] in {"writing", "pronunciation"} for item in result["recurring_errors"])
+
+
+def test_speaking_progress_ignores_multiple_choice_items_tagged_as_speaking():
+    evidence = [
+        {
+            "scenario_id": "cambridge-cafe-01",
+            "task_id": "cafe-02-order",
+            "skill": "speaking",
+            "correct": True,
+        },
+        {
+            "scenario_id": "cambridge-library-01",
+            "task_id": "library-01-find",
+            "skill": "speaking",
+            "correct": True,
+        },
+        {
+            "scenario_id": "focused-speaking",
+            "task_id": "speak-a1-01",
+            "skill": "speaking",
+            "correct": True,
+        },
+    ]
+
+    snapshot = skill_practice.skill_snapshot("speaking", None, evidence)
+
+    assert snapshot["practice_attempts"] == 2
+    assert snapshot["evidence_count"] == 2
+
+
+def test_writing_progress_counts_written_output_not_recognition():
+    evidence = [
+        {
+            "scenario_id": "cambridge-library-01",
+            "task_id": "library-05-writing",
+            "skill": "writing",
+            "correct": True,
+        },
+        {
+            "scenario_id": "focused-writing",
+            "task_id": "write-a1-02",
+            "skill": "writing",
+            "correct": True,
+        },
+        {
+            "scenario_id": "focused-grammar",
+            "task_id": "grammar-a1-01",
+            "skill": "grammar",
+            "correct": True,
+        },
+    ]
+
+    snapshot = skill_practice.skill_snapshot("writing", None, evidence)
+
+    assert snapshot["practice_attempts"] == 2
+    assert snapshot["evidence_count"] == 2
