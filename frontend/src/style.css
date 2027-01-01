@@ -429,3 +429,10 @@ button:disabled{cursor:not-allowed}
 .npc-row{align-items:flex-start;}
 .npc-avatar{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#e7e1d2,#c8d8d3);border:1px solid rgba(163,145,111,.35);color:#6e6b5c;font:500 17px "Noto Serif SC",serif;}
 .npc-bubble{background:#fffdf8;border:1px solid #e9dfce;}
+
+
+/* The learner is the protagonist: learner utterances use a distinct treatment, never an NPC portrait. */
+.learner-row{justify-content:flex-end;padding-left:clamp(28px,8vw,120px);}
+.learner-row .bubble-wrap{align-items:flex-end;}
+.learner-row .speaker{color:#738c80;}
+.learner-row .learner-bubble{background:#edf3ec;border:1px solid #d7e2d5;border-radius:18px 18px 5px 18px;}
