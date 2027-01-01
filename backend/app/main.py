@@ -123,7 +123,7 @@ class VocabularyReviewGrade(BaseModel):
     rating: str = Field(pattern="^(again|remember)$")
 
 class StudySessionStart(BaseModel):
-    activity: str = Field(pattern="^(lesson|practice)$")
+    activity: str = Field(pattern="^(lesson|practice|diagnostic)$")
 
 
 class StudySessionHeartbeat(BaseModel):
