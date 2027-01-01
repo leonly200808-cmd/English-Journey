@@ -123,3 +123,31 @@ def test_every_word_in_all_four_scene_dialogues_has_offline_translation_and_pron
                 entry = vocabulary.lookup(word, text)
                 assert entry["meaning"] and "还没有可靠的中文词条" not in entry["meaning"], (scene_id, word)
                 assert entry["phonetic"], (scene_id, word)
+
+
+def test_scenario_api_returns_the_exact_requested_scene_id(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app import storage
+    from app.dependencies import current_user
+    from app.main import app
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        current_user,
+        lambda: {"id": 1, "username": "scene-test", "role": "user"},
+    )
+    with TestClient(app) as client:
+        for scene_id, expected_title in (
+            ("cambridge-cafe-01", "在剑桥咖啡馆"),
+            ("cambridge-library-01", "在学院图书馆"),
+        ):
+            response = client.get(
+                "/api/learning/scenarios/today",
+                params={"scenario_id": scene_id},
+            )
+            assert response.status_code == 200
+            body = response.json()
+            assert body["id"] == scene_id
+            assert body["title"] == expected_title
