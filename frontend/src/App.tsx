@@ -478,19 +478,44 @@ function JourneyApp() {
     );
   }
 
-  // Temporary device-voice fallback only. Dedicated Emma/Leon voice assets will replace this path.
-  function speakEnglish(text: string, _speaker?: "emma" | "leon") {
+  // Bind Emma to an explicitly feminine English system voice instead of the browser's default voice.
+  async function speakEnglish(text: string, speaker?: "emma" | "leon") {
     if (!("speechSynthesis" in window)) {
       setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
       return;
     }
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    let voices = synth.getVoices();
+    if (!voices.length) {
+      await new Promise<void>(resolve => {
+        const timer = window.setTimeout(resolve, 1200);
+        synth.addEventListener("voiceschanged", () => {
+          window.clearTimeout(timer);
+          resolve();
+        }, { once: true });
+      });
+      voices = synth.getVoices();
+    }
+    const englishVoices = voices.filter(voice => /^en([-_]|$)/i.test(voice.lang));
+    const femaleVoiceNames = /samantha|ava|serena|victoria|karen|moira|fiona|tessa|allison|susan|zira|jenny|aria|libby|sonia|amy|emma|female/i;
+    const maleVoiceNames = /daniel|alex|fred|tom|jorge|david|guy|男性|male/i;
+    const preferred = speaker === "emma"
+      ? englishVoices.find(voice => femaleVoiceNames.test(voice.name))
+      : speaker === "leon"
+        ? englishVoices.find(voice => maleVoiceNames.test(voice.name))
+        : undefined;
+    if (speaker === "emma" && !preferred) {
+      setLessonError("没有找到可用的女性英语语音。请在 Mac「系统设置 → 辅助功能 → 朗读内容」或语音设置中安装英文女性语音后重试。");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-GB";
+    utterance.lang = preferred?.lang || "en-GB";
+    if (preferred) utterance.voice = preferred;
     utterance.rate = 0.82;
-    utterance.pitch = 1;
+    utterance.pitch = speaker === "emma" ? 1.04 : 1;
     utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
-    window.speechSynthesis.speak(utterance);
+    synth.speak(utterance);
   }
 
 
