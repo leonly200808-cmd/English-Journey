@@ -118,7 +118,7 @@ export default function App() {
         if (!response.ok) {
           throw new Error(health.detail || "English Journey 后端健康检查失败，暂时不能安全地进行账号操作。");
         }
-        if (health.api_fingerprint !== "english-journey-api-0.3.0-registration-v1") {
+        if (health.api_fingerprint !== "english-journey-api-0.3.1-auth-recovery-v2") {
           throw new Error("检测到旧版或不匹配的后端服务。为保护账号，请先关闭旧服务，再用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。");
         }
         return health;
