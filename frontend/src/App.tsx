@@ -680,11 +680,11 @@ function JourneyApp() {
 
   // Bind Emma to an explicitly feminine English system voice instead of the browser's default voice.
   async function speakEnglish(text: string, speaker?: CharacterSpeaker) {
+    const level = String(studyPlan?.estimated_level || "A1").toUpperCase();
+    const learnerPace = /A1|PRE-A1/.test(level) ? 0.84 : /A2/.test(level) ? 0.90 : /B1/.test(level) ? 0.96 : /B2/.test(level) ? 0.98 : 1.0;
     // Prefer the four distinct, offline neural character voices when installed.
     if (speaker) {
       try {
-        const level = String(studyPlan?.estimated_level || "").toUpperCase();
-        const learnerPace = /A1|PRE-A1/.test(level) ? 0.84 : /A2/.test(level) ? 0.90 : /B1/.test(level) ? 0.96 : 1.0;
         const response = await fetch("/api/learning/speech/synthesize", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
