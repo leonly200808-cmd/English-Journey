@@ -369,6 +369,9 @@ def today_scenario(response: Response, user=Depends(current_user), exclude_scena
     protagonist = identity["protagonist"] if identity else "leon"
     response.headers["X-EJ-Scenario-ID"] = scenario["id"]
     response.headers["X-EJ-Requested-Scenario-ID"] = scenario_id or ""
+    # This payload is personalised by learner evidence and protagonist identity.
+    # Never let a browser or intermediary reuse a stale or cross-account scene.
+    response.headers["Cache-Control"] = "private, no-store"
     return learning.public_scenario(scenario_payload, protagonist=protagonist)
 
 
