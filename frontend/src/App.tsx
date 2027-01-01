@@ -18,6 +18,8 @@ const skillLabels: Record<string, string> = { speaking: "口语", listening: "�
 type WordCard = { word: string; phonetic: string; meaning: string; speaker?: "emma" | "leon"; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[] };
 type SkillProgress = { skill: string; label_zh: string; estimated_level: string; accuracy: number | null; evidence_count: number; practice_attempts: number; status_zh: string; measurement_note_zh?: string };
+type WeakPoint = { label_zh: string; description_zh: string; domain: "spoken" | "written"; skill: string; evidence_count: number; status_zh: string; tips: string[] };
+type WeakPointSummary = { recurring_errors: WeakPoint[]; watching: WeakPoint[]; note_zh: string };
 type FocusedPractice = { skill: string; skill_zh: string; level: string; item: { id: string; kind: string; prompt: string; options?: string[]; audio_text?: string }; mastery: SkillProgress };
 type PronunciationIssue = { word: string; expected: string; actual: string; expected_phone: string; heard_phone: string; confidence: number; missing: boolean; tip_zh: string };
 type PronunciationAssessment = { available: boolean; reliable: boolean; score: number | null; issues: PronunciationIssue[]; feedback_zh: string; reasons?: string[] };
@@ -81,6 +83,7 @@ function JourneyApp() {
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
   const [skillProgress, setSkillProgress] = useState<SkillProgress[]>([]);
+  const [weakPoints, setWeakPoints] = useState<WeakPointSummary | null>(null);
   const [focusedSkill, setFocusedSkill] = useState("");
   const [focusedPractice, setFocusedPractice] = useState<FocusedPractice | null>(null);
   const [focusedAnswer, setFocusedAnswer] = useState("");
@@ -231,6 +234,18 @@ function JourneyApp() {
   }, [token, user, tab]);
 
   useEffect(() => {
+    if (!token || !user || tab !== "practice") return;
+    fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
+      .then(async response => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || "薄弱点暂时无法加载");
+        return body as WeakPointSummary;
+      })
+      .then(setWeakPoints)
+      .catch(() => setWeakPoints(null));
+  }, [token, user, tab]);
+
+  useEffect(() => {
     if (!token || !user || !hasDiagnostic) return;
     fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } })
       .then(async response => {
@@ -302,12 +317,14 @@ function JourneyApp() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
       setFocusedResult(body as FocusedResult);
-      const [skillsResponse, planResponse] = await Promise.all([
+      const [skillsResponse, planResponse, weakPointsResponse] = await Promise.all([
         fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } }),
-        fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } })
+        fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } }),
+        fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
       ]);
       if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
       if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+      if (weakPointsResponse.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
     } catch (error) {
       setFocusedError(error instanceof Error ? error.message : "提交失败，请稍后再试");
     } finally {
@@ -793,6 +810,7 @@ function JourneyApp() {
       <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></main>}
 
     {tab === "practice" && <main className="page simple-page"><p className="eyebrow">PRACTICE STUDIO</p><h1>把学到的，练成自己的。</h1>
+      {weakPoints && <section className="task-card"><div className="task-top"><span className="pill">基于可靠学习证据</span><span className="task-count">持续更新</span></div><h2>反复出现的薄弱点</h2>{weakPoints.recurring_errors.length > 0 ? <div className="answer-list">{weakPoints.recurring_errors.map((item,index)=><article className="setting-card" key={item.label_zh + index}><div><strong>{item.domain === "spoken" ? "口语 · " : "写作 · "}{item.label_zh}</strong><span>{item.description_zh}</span><small>已观察 {item.evidence_count} 次 · {item.status_zh}</small>{item.tips.map((tip,tipIndex)=><small key={tipIndex}>{tip}</small>)}</div><button type="button" className="text-button" onClick={() => loadFocusedPractice(item.skill)}>针对性练习 →</button></article>)}</div> : <p className="task-chinese">目前还没有足够重复的可靠错误证据。系统不会因为一次答错或语音识别不确定，就把它列为长期薄弱点。</p>}{weakPoints.watching.length > 0 && <p className="muted-note">另有 {weakPoints.watching.length} 项正在观察，等出现重复证据后再列为重点。</p>}<p className="muted-note">{weakPoints.note_zh}</p></section>}
       <section className="task-card skill-practice-section"><div className="task-top"><span className="pill">七项能力 · 独立成长</span><span className="task-count">专项强化</span></div><h2>今天想加强哪一项？</h2><p className="task-chinese">系统会根据每项能力自己的练习证据调整难度。证据不足时先从基础开始。</p>
         <div className="skill-grid">{["vocabulary","grammar","listening","speaking","reading","writing","pronunciation"].map(skill => { const item = skillProgress.find(entry => entry.skill === skill); return <button key={skill} className={"skill-tile" + (focusedSkill === skill ? " selected" : "")} onClick={() => loadFocusedPractice(skill)}><strong>{skillLabels[skill]}</strong><span>{item?.estimated_level ?? "待评估"}</span><small>{item?.status_zh ?? "等待练习证据"}</small></button>; })}</div>
         {focusedLoading && <p className="task-chinese">Emma 正在准备这项专项练习…</p>}
