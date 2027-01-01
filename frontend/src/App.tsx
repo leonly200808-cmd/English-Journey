@@ -136,6 +136,7 @@ function JourneyApp() {
   const [voiceEngineStatus, setVoiceEngineStatus] = useState<VoiceEngineStatus | null>(null);
   const [studyTimeError, setStudyTimeError] = useState("");
   const speechAudioRef = useRef<HTMLAudioElement | null>(null);
+  const scenarioRequestSequenceRef = useRef(0);
   const [skillProgress, setSkillProgress] = useState<SkillProgress[]>([]);
   const [weakPoints, setWeakPoints] = useState<WeakPointSummary | null>(null);
   const [focusedSkill, setFocusedSkill] = useState("");
@@ -202,6 +203,7 @@ function JourneyApp() {
   useEffect(() => {
     if (!token || !user || tab !== "home") return;
     let active = true;
+    const requestSequence = ++scenarioRequestSequenceRef.current;
     const headers = { Authorization: "Bearer " + token };
 
     // Load the lesson independently from progress. A temporary /overview failure
@@ -218,9 +220,9 @@ function JourneyApp() {
       }
       return body as Scenario;
     }).then(today => {
-      if (active) { setScenario(today); setLessonError(""); }
+      if (active && scenarioRequestSequenceRef.current === requestSequence) { setScenario(today); setLessonError(""); }
     }).catch(error => {
-      if (active) {
+      if (active && scenarioRequestSequenceRef.current === requestSequence) {
         setScenario(null);
         setLessonError(error instanceof Error ? error.message : "学习内容加载失败");
       }
@@ -233,7 +235,10 @@ function JourneyApp() {
     }).then(progress => { if (active) setOverview(progress); })
       .catch(() => { if (active) setOverview(null); });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (scenarioRequestSequenceRef.current === requestSequence) scenarioRequestSequenceRef.current += 1;
+    };
   }, [token, user, tab]);
 
   // Count only active foreground learning/practice. Hidden tabs pause immediately;
@@ -807,6 +812,7 @@ function JourneyApp() {
   }
 
   async function startScenario(scenarioId: string) {
+    const requestSequence = ++scenarioRequestSequenceRef.current;
     // Clear the previous lesson immediately: a failed or stale response must never
     // leave the library lesson visible after the learner selected another scene.
     setLessonError("");
@@ -836,8 +842,10 @@ function JourneyApp() {
       if (!isValidScenarioPayload(body)) {
         throw new Error("情境内容结构不完整：任务 ID、人物对话或中英文内容没有正确绑定，请检查前后端版本。");
       }
+      if (scenarioRequestSequenceRef.current !== requestSequence) return;
       setScenario(body as Scenario);
     } catch (error) {
+      if (scenarioRequestSequenceRef.current !== requestSequence) return;
       setScenario(null);
       setLessonError(error instanceof Error ? error.message : "学习场景加载失败，请重试。");
     }
@@ -1098,7 +1106,7 @@ function JourneyApp() {
       setHasDiagnostic(true);
       const headers = { Authorization: "Bearer " + token };
       fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers }).then(response => response.ok ? response.json() : null).then(value => { if (value) setStudyPlan(value as StudyPlan); }).catch(() => {});
-      fetch("/api/learning/scenarios/today", { headers }).then(response => response.ok ? response.json() : null).then(value => { if (value) setScenario(value as Scenario); }).catch(() => {});
+      // Returning to Home triggers the guarded, fingerprint-checked scenario loader.
     } setTab("home"); }} />}
 
     {tab === "learn" && <main className="page lesson-page">
