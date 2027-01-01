@@ -720,7 +720,7 @@ function JourneyApp() {
       leon: { gender: "male", rate: 0.96, pitch: 0.98 },
       emma: { gender: "female", rate: 0.98, pitch: 1.04 },
       venus: { gender: "female", rate: 1.04, pitch: 1.10 },
-      clara: { gender: "female", rate: 0.94, pitch: 0.97 },
+      clara: { gender: "female", rate: 0.92, pitch: 0.92 },
     };
     const profile = speaker ? profiles[speaker] : undefined;
     const selectedVoice = profile?.gender === "female"
