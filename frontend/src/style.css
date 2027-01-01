@@ -509,3 +509,6 @@ button:disabled{cursor:not-allowed}
 .pronunciation-issue>div span{font-size:11px;color:#92764d}
 .pronunciation-issue p{font-size:12px;line-height:1.7;color:#647581;margin:7px 0}
 .pronunciation-issue .text-button{padding:3px 0;font-size:11px}
+
+.speech-transcript{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f1f5f6;color:#647581;font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.speech-transcript strong{display:block;margin-top:3px;color:#35485a;font-size:14px;font-weight:600}
