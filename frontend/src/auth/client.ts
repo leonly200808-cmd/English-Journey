@@ -13,7 +13,7 @@ export class AuthApiError extends Error {
 }
 
 const TOKEN_KEY = "ej_token";
-export const AUTH_API_FINGERPRINT = "english-journey-api-0.4.0-auth-core-v1";
+export const AUTH_API_FINGERPRINT = "english-journey-api-0.4.1-admin-reset-v2";
 
 export function readStoredToken(): string {
   return window.localStorage.getItem(TOKEN_KEY) || "";
@@ -66,7 +66,11 @@ export async function checkBackend(): Promise<void> {
     throw new AuthApiError(typeof health.detail === "string" ? health.detail : "后端健康检查失败。", response.status);
   }
   if (health.app !== "English Journey" || health.api_fingerprint !== AUTH_API_FINGERPRINT) {
-    throw new AuthApiError("检测到旧版或不匹配的后端服务。请使用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。", 409);
+    throw new AuthApiError("检测到旧版或不匹配的后端服务。请完全退出 English Journey，再使用最新版启动器重新启动；本次没有执行账号管理操作。", 409);
+  }
+  const requiredRoutes = Array.isArray(health.required_routes) ? health.required_routes : [];
+  if (!requiredRoutes.includes("/api/admin/users/{user_id}/reset-password")) {
+    throw new AuthApiError("当前后端缺少管理员重置密码接口。请完全退出 English Journey，再使用最新版启动器重新启动；账号密码没有被修改。", 409);
   }
 }
 
