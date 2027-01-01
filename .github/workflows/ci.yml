@@ -22,12 +22,48 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: pytest -q
 
-  macos-launcher:
+  macos-health-smoke:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate launcher with macOS Bash
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend and frontend dependencies
+        run: |
+          python -m pip install -e "backend[dev]"
+          cd frontend
+          npm install
+      - name: Validate launcher syntax on macOS
         run: bash -n scripts/start_english_journey.sh
+      - name: Start API and Vite, then verify health through the proxy
+        shell: bash
+        run: |
+          set -euo pipefail
+          export USER_STORE_PATH="$RUNNER_TEMP/english-journey-users.json"
+          PYTHONPATH="$GITHUB_WORKSPACE/backend" python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 >"$RUNNER_TEMP/backend.log" 2>&1 &
+          BACKEND_PID=$!
+          (cd frontend && npm run dev -- --strictPort) >"$RUNNER_TEMP/frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          trap 'kill "$FRONTEND_PID" "$BACKEND_PID" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:5173/api/health >"$RUNNER_TEMP/health.json"; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat "$RUNNER_TEMP/backend.log"
+            cat "$RUNNER_TEMP/frontend.log"
+            exit 1
+          fi
+          EXPECTED_STORE_FINGERPRINT="$(PYTHONPATH=backend python -c 'from app import storage; print(storage.store_path_fingerprint())')"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["app"] == "English Journey"; assert d["api_fingerprint"] == "english-journey-api-0.4.0-auth-core-v1"; assert d["account_store_fingerprint"] == sys.argv[2]' "$RUNNER_TEMP/health.json" "$EXPECTED_STORE_FINGERPRINT"
 
   frontend:
     runs-on: ubuntu-latest
