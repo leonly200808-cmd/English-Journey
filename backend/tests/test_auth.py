@@ -957,3 +957,50 @@ def test_super_admin_can_delete_ordinary_account_but_cannot_delete_owner():
         assert deleted.status_code == 200
         assert storage.find_user(username) is None
         assert client.get("/api/auth/me", headers=learner_headers).status_code == 401
+
+
+def test_each_homepage_scenario_api_returns_the_requested_scenario():
+    expected = {
+        "cambridge-library-01": ("在学院图书馆", "library-01-find"),
+        "cambridge-cafe-01": ("在剑桥咖啡馆", "cafe-01-choice"),
+        "cambridge-classroom-01": ("在学院教室", "classroom-01-ready"),
+        "cambridge-campus-01": ("漫步剑桥校园", "campus-01-directions"),
+    }
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        for requested_id, (expected_title, first_task_id) in expected.items():
+            response = client.get(
+                "/api/learning/scenarios/today",
+                params={"scenario_id": requested_id},
+                headers=headers,
+            )
+            assert response.status_code == 200, response.text
+            scenario = response.json()
+            assert scenario["id"] == requested_id
+            assert scenario["title"] == expected_title
+            assert scenario["tasks"][0]["id"] == first_task_id
+            assert len(scenario["tasks"]) == len(scenario["dialogues"])
+            assert scenario["tasks"][0]["id"].startswith({
+                "cambridge-library-01": "library-",
+                "cambridge-cafe-01": "cafe-",
+                "cambridge-classroom-01": "classroom-",
+                "cambridge-campus-01": "campus-",
+            }[requested_id])
+
+
+def test_vocabulary_lookup_api_returns_chinese_definition_and_records_context():
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.post(
+            "/api/learning/words/lookup",
+            json={"word": "classroom", "context": "We have today's lesson in the classroom."},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        word = response.json()
+        assert word["meaning"] and "教室" in word["meaning"]
+        assert word["part_of_speech"] != "暂未收录"
+        assert word["lookup_count"] >= 1
+        assert word["added_to_review"] is True
