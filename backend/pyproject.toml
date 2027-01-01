@@ -3,7 +3,7 @@ name = "english-journey"
 version = "0.2.0"
 description = "English Journey API"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115,<1.0", "uvicorn[standard]>=0.30,<1.0", "pwdlib[argon2]>=0.2,<1.0", "pydantic>=2.8,<3.0"]
+dependencies = ["fastapi>=0.115,<1.0", "uvicorn[standard]>=0.30,<1.0", "pwdlib[argon2]>=0.2,<1.0", "pydantic>=2.8,<3.0", "python-multipart>=0.0.9,<1.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "httpx>=0.27,<1.0"]
