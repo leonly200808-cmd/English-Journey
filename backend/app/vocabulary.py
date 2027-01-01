@@ -738,37 +738,6 @@ WORDS = {
     "cambridge": ("/ˈkeɪmbrɪdʒ/", "剑桥", "专有名词", "英国英格兰的一座城市，也以剑桥大学闻名。", "I study in Cambridge.", "我在剑桥学习。"),
     "emma": ("/ˈemə/", "Emma（人名）", "专有名词", "常见女性英文名；本软件中的校园伙伴角色名。", "Emma is my classmate.", "Emma 是我的同学。"),
     "leon": ("/ˈliːɑːn/", "Leon（人名）", "专有名词", "男性英文名；本软件故事中的角色名。", "Leon is a student.", "Leon 是一名学生。"),
-}
-
-def _word_form_candidates(word: str) -> list[tuple[str, str]]:
-    """Return conservative base-form candidates with an explanation of the inflection."""
-    candidates: list[tuple[str, str]] = []
-    if len(word) > 5 and word.endswith("ies"):
-        candidates.append((word[:-3] + "y", "这是以 -ies 结尾的第三人称单数或复数形式，基础词形通常以辅音字母+y 结尾。"))
-    if len(word) > 5 and word.endswith("ing"):
-        stem = word[:-3]
-        candidates.append((stem, "这是动词的 -ing 形式，常用于进行时或作动名词。"))
-        if len(stem) > 2 and stem[-1] == stem[-2]:
-            candidates.append((stem[:-1], "这是动词的 -ing 形式，词尾辅音字母发生了双写。"))
-        candidates.append((stem + "e", "这是动词的 -ing 形式，基础词形通常以不发音的 e 结尾。"))
-    if len(word) > 4 and word.endswith("ied"):
-        candidates.append((word[:-3] + "y", "这是以 -ied 结尾的过去式或过去分词，基础词形通常以辅音字母+y 结尾。"))
-    if len(word) > 4 and word.endswith("ed"):
-        stem = word[:-2]
-        candidates.append((stem, "这是动词的过去式或过去分词。"))
-        if len(stem) > 2 and stem[-1] == stem[-2]:
-            candidates.append((stem[:-1], "这是动词过去式或过去分词，词尾辅音字母发生了双写。"))
-        candidates.append((stem + "e", "这是以 -d 结尾的过去式或过去分词，基础词形通常以 e 结尾。"))
-    if len(word) > 4 and word.endswith("es"):
-        candidates.append((word[:-2], "这是以 -es 结尾的复数或第三人称单数形式。"))
-        candidates.append((word[:-1], "这是词尾加 -s/-es 的变化形式。"))
-    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
-        candidates.append((word[:-1], "这是名词复数或动词第三人称单数形式。"))
-    # Preserve order while removing duplicate candidates.
-    seen: set[str] = set()
-    return [(base, note) for base, note in candidates if base not in seen and not seen.add(base)]
-
-
     # Additional offline entries for the four authored Cambridge learning scenes.
     "announcement": ("/əˈnaʊnsmənt/", "通知；公告", "名词", "指公开发布的消息或活动通知。", "There is an announcement today.", "今天有一则公告。"),
     "buildings": ("/ˈbɪldɪŋz/", "建筑物（复数）", "名词复数", "building 的复数形式，指多栋建筑。", "The buildings are very old.", "这些建筑很古老。"),
@@ -827,6 +796,38 @@ def _word_form_candidates(word: str) -> list[tuple[str, str]]:
     "exactly": ("/ɪɡˈzæktli/", "确切地；正是", "副词", "用于强调信息准确或完全一致。", "That's exactly right.", "那完全正确。"),
     "today's": ("/təˈdeɪz/", "今天的", "所有格形式", "today's + 名词表示“今天的……”。", "Today's lesson is about travel.", "今天的课程是关于出行的。"),
     "two": ("/tuː/", "二；两个", "数词", "数字 2；two people 表示两个人。", "A table for two, please.", "请给我们一张双人桌。"),
+}
+
+def _word_form_candidates(word: str) -> list[tuple[str, str]]:
+    """Return conservative base-form candidates with an explanation of the inflection."""
+    candidates: list[tuple[str, str]] = []
+    if len(word) > 5 and word.endswith("ies"):
+        candidates.append((word[:-3] + "y", "这是以 -ies 结尾的第三人称单数或复数形式，基础词形通常以辅音字母+y 结尾。"))
+    if len(word) > 5 and word.endswith("ing"):
+        stem = word[:-3]
+        candidates.append((stem, "这是动词的 -ing 形式，常用于进行时或作动名词。"))
+        if len(stem) > 2 and stem[-1] == stem[-2]:
+            candidates.append((stem[:-1], "这是动词的 -ing 形式，词尾辅音字母发生了双写。"))
+        candidates.append((stem + "e", "这是动词的 -ing 形式，基础词形通常以不发音的 e 结尾。"))
+    if len(word) > 4 and word.endswith("ied"):
+        candidates.append((word[:-3] + "y", "这是以 -ied 结尾的过去式或过去分词，基础词形通常以辅音字母+y 结尾。"))
+    if len(word) > 4 and word.endswith("ed"):
+        stem = word[:-2]
+        candidates.append((stem, "这是动词的过去式或过去分词。"))
+        if len(stem) > 2 and stem[-1] == stem[-2]:
+            candidates.append((stem[:-1], "这是动词过去式或过去分词，词尾辅音字母发生了双写。"))
+        candidates.append((stem + "e", "这是以 -d 结尾的过去式或过去分词，基础词形通常以 e 结尾。"))
+    if len(word) > 4 and word.endswith("es"):
+        candidates.append((word[:-2], "这是以 -es 结尾的复数或第三人称单数形式。"))
+        candidates.append((word[:-1], "这是词尾加 -s/-es 的变化形式。"))
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        candidates.append((word[:-1], "这是名词复数或动词第三人称单数形式。"))
+    # Preserve order while removing duplicate candidates.
+    seen: set[str] = set()
+    return [(base, note) for base, note in candidates if base not in seen and not seen.add(base)]
+
+
+
 
 def lookup(word: str, context: str = "") -> dict:
     normalized = word.strip().casefold()
