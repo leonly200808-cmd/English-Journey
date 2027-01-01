@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from app import learning, storage
+from app.main import app
+from app.security import hash_password
+
+
+def _client(monkeypatch, tmp_path, username="timelearner"):
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / f"{username}.json")
+    storage._write(storage._empty())
+    learner = storage.save_user({
+        "username": username,
+        "password_hash": hash_password("TimePass123!"),
+        "role": "learner",
+        "is_active": True,
+    })
+    client = TestClient(app)
+    response = client.post("/api/auth/login", json={
+        "username": username, "password": "TimePass123!"
+    })
+    assert response.status_code == 200
+    headers = {"Authorization": "Bearer " + response.json()["access_token"]}
+    return client, headers, learner
+
+
+def test_foreground_learning_session_and_growth_api_are_account_scoped(monkeypatch, tmp_path):
+    client, headers, learner = _client(monkeypatch, tmp_path)
+    started = client.post("/api/learning/time/sessions", json={"activity": "lesson"}, headers=headers)
+    assert started.status_code == 200
+    session_id = started.json()["id"]
+    assert started.json()["user_id"] == learner["id"]
+
+    heartbeat = client.post(
+        f"/api/learning/time/sessions/{session_id}/heartbeat",
+        json={"active": False},
+        headers=headers,
+    )
+    assert heartbeat.status_code == 200
+    assert heartbeat.json()["is_active"] is False
+
+    finished = client.post(f"/api/learning/time/sessions/{session_id}/finish", headers=headers)
+    assert finished.status_code == 200
+    assert finished.json()["duration_seconds"] >= 0
+
+    growth = client.get("/api/learning/growth?timezone_offset_minutes=480", headers=headers)
+    assert growth.status_code == 200
+    body = growth.json()
+    assert len(body["daily"]) == 14
+    assert body["daily_goal_minutes"] == 60
+    assert body["last_30_days_minutes"] >= 0
+    assert "前台学习" in body["note_zh"]
+
+    missing = client.post(
+        f"/api/learning/time/sessions/{session_id}/heartbeat",
+        json={"active": True},
+        headers={"Authorization": "Bearer invalid"},
+    )
+    assert missing.status_code == 401
+
+
+def test_adaptive_plan_prioritises_due_vocabulary_and_uses_verified_evidence(monkeypatch, tmp_path):
+    client, headers, learner = _client(monkeypatch, tmp_path, "planlearner")
+    storage.append_vocabulary_lookup(learner["id"], "appointment", "I have an appointment.")
+    storage.append_learning_evidence({
+        "user_id": learner["id"], "scenario_id": "test", "task_id": "grammar-1",
+        "answer": "wrong", "correct": False, "skill": "grammar",
+        "modality": "written", "source": "focused_practice",
+        "created_at": "2027-01-01T10:00:00+00:00",
+    })
+    plan = client.get("/api/learning/plan", headers=headers)
+    assert plan.status_code == 200
+    body = plan.json()
+    assert body["review_due_count"] == 1
+    assert body["daily_blocks"][0]["focus"] == "到期词汇回忆"
+    assert body["daily_goal_minutes"] == 60
+    assert sum(block["minutes"] for block in body["daily_blocks"]) == 60
+    assert body["focus_skill"] == "grammar"
+
+
+def test_story_extensions_include_venus_and_clara_with_aligned_tasks():
+    for scenario_id, expected in (
+        ("cambridge-classroom-01", {"venus", "clara"}),
+        ("cambridge-campus-01", {"venus", "clara"}),
+    ):
+        scenario = learning.find_scenario(scenario_id)
+        assert scenario is not None
+        assert len(scenario["tasks"]) == len(scenario["dialogues"])
+        assert len({task["id"] for task in scenario["tasks"]}) == len(scenario["tasks"])
+        speakers = {line["speaker"] for turn in scenario["dialogues"] for line in turn}
+        assert expected.issubset(speakers)
+        assert all(line.get("text") and line.get("translation_zh") for turn in scenario["dialogues"] for line in turn)
+
+
+def test_four_character_local_voice_profiles_are_distinct_and_british():
+    from app import local_tts
+
+    assert set(local_tts.VOICE_PROFILES) == {"leon", "emma", "venus", "clara"}
+    voices = {profile["voice"] for profile in local_tts.VOICE_PROFILES.values()}
+    assert len(voices) == 4
+    assert all(profile["lang"] == "en-gb" for profile in local_tts.VOICE_PROFILES.values())
