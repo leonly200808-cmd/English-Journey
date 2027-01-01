@@ -66,7 +66,7 @@ def build_error_insights(evidence: list[dict[str, Any]]) -> dict[str, Any]:
     from .skill_practice import has_reliable_pronunciation_score
     for record in evidence:
         assessment = record.get("pronunciation")
-        if not has_reliable_pronunciation_score(assessment):
+        if record.get("skill") not in {"speaking", "pronunciation"} or not has_reliable_pronunciation_score(assessment):
             continue
         # One recording contributes at most one vote per phoneme, even if the
         # sound appears in several words in the same sentence.
