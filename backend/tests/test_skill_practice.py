@@ -825,3 +825,36 @@ def test_focused_practice_submission_is_idempotent_and_rejects_reused_id_with_ch
         changed = {**payload, "answer": "window"}
         rejected = client.post("/api/learning/practice/vocabulary/submit", json=changed, headers=headers)
         assert rejected.status_code == 422
+
+
+def test_typed_pronunciation_fallback_is_never_saved_as_spoken_evidence(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+    import uuid
+
+    username = "typedpronunciation" + uuid.uuid4().hex[:10]
+    storage.save_user({
+        "username": username,
+        "password_hash": hash_password("TypedPronunciationPass123!"),
+        "role": "learner",
+        "is_active": True,
+    })
+    saved = []
+    monkeypatch.setattr(storage, "append_learning_evidence", lambda record: saved.append(dict(record)) or {"id": "typed-pronunciation-evidence"})
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "TypedPronunciationPass123!",
+        })
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.post(
+            "/api/learning/practice/pronunciation/submit",
+            json={"item_id": "pron-a1-01", "answer": "Hello, Emma."},
+            headers=headers,
+        )
+    assert response.status_code == 200
+    assert len(saved) == 1
+    assert saved[0]["modality"] == "written"
+    assert "pronunciation" not in saved[0]
