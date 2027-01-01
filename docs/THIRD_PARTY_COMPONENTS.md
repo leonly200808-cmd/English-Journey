@@ -43,3 +43,29 @@
 ## 其他运行时组件
 
 Whisper.cpp、FFmpeg、Python 依赖、浏览器端依赖以及未来可能使用的语音模型/声音包，均应单独登记其版本、来源、许可证、修改情况和分发方式。本文件当前尚未完成这些组件的完整许可证审查，不应据此宣称项目已经完成全部第三方合规审计。
+
+
+## Kokoro ONNX local character speech
+
+| 项目 | 登记内容 |
+|---|---|
+| 组件 | kokoro-onnx |
+| 用途 | Leon、Emma、Venus、Clara 四位角色的本地英式英语神经语音 |
+| 包来源 | https://pypi.org/project/kokoro-onnx/ |
+| 上游仓库 | https://github.com/thewh1teagle/kokoro-onnx |
+| Python 包许可证 | MIT（以安装版本内的 LICENSE 为准） |
+| 模型与声音包 | Kokoro-82M ONNX 模型及 voices 文件；上游标注 Apache-2.0 |
+| 运行模型 | INT8 `kokoro-v1.0.int8.onnx` 与 `voices-v1.0.bin` |
+| 下载来源 | 上游 `model-files-v1.1` release |
+| 角色音色 | Leon `bm_lewis`；Emma `bf_emma`；Venus `bf_isabella`；Clara `bf_alice` |
+| 安装方式 | `backend/scripts/install_local_tts.sh`；安装至项目 Python 环境，模型保存在 `backend/.local/tts` |
+| 运行方式 | FastAPI 本地进程通过 ONNX Runtime 推理，输出 WAV；不调用付费云端 TTS |
+| 传输边界 | 对话文本只发送到本机 English Journey 后端；首次安装需要从上游下载软件和模型 |
+| 当前状态 | 适配器、API、前端调用和一次性安装脚本已提交；M4 实际安装、声音试听、性能与许可证归档待验收 |
+
+### 角色语音与限制
+
+- 四个声音均为预训练的公开声音包，不是对真人或用户声音进行克隆。
+- 四个音色均使用英式英语；通过固定音色、语速和角色文案表现性格差异。
+- `kokoro-onnx` 的依赖链包含 espeak-ng / phonemizer 等组件，应保留各自随包许可证；上游登记包含 GPL-3.0 组件。
+- 不能把“模型文件已下载”或“API 已接入”描述为“Mac 上已经安装并通过试听”。目标设备安装和听感验收仍是独立步骤。
