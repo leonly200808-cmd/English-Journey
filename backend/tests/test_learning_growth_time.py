@@ -747,3 +747,38 @@ def test_initial_diagnostic_accepts_natural_equivalent_coffee_orders():
     }
     result = diagnostic.evaluate(answers)
     assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
+
+
+
+def test_pronunciation_growth_uses_only_reliable_numeric_scores(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    client, headers, learner = _client(monkeypatch, tmp_path, "pronunciation-weekly")
+    today = datetime.now(timezone.utc).date()
+    current_week = today - timedelta(days=today.weekday())
+    previous_week = current_week - timedelta(days=7)
+    for week, scores, prefix in (
+        (previous_week, [60, 70, 80], "previous"),
+        (current_week, [80, 90, 100], "current"),
+    ):
+        for index, score in enumerate(scores):
+            storage.append_learning_evidence({
+                "user_id": learner["id"], "scenario_id": "focused-pronunciation",
+                "task_id": f"{prefix}-{index}", "answer": "hello",
+                "correct": True, "skill": "pronunciation", "modality": "spoken",
+                "pronunciation": {"reliable": True, "score": score, "issues": []},
+                "created_at": datetime.combine(week + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc).isoformat(),
+            })
+    storage.append_learning_evidence({
+        "user_id": learner["id"], "scenario_id": "focused-pronunciation",
+        "task_id": "unreliable", "answer": "hello",
+        "correct": True, "skill": "pronunciation", "modality": "spoken",
+        "pronunciation": {"reliable": True, "issues": [{"expected_phone": "h"}]},
+        "created_at": datetime.combine(current_week + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc).isoformat(),
+    })
+    response = client.get("/api/learning/growth", headers=headers)
+    assert response.status_code == 200
+    trend = next(item for item in response.json()["skill_trends"] if item["skill"] == "pronunciation")
+    assert [point["accuracy"] for point in trend["points"]] == [70, 90]
+    assert [point["attempts"] for point in trend["points"]] == [3, 3]
+    assert trend["change_percentage_points"] == 20
