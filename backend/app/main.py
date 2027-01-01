@@ -326,6 +326,8 @@ def today_scenario(response: Response, user=Depends(current_user), exclude_scena
         # and scene history, rather than always returning the first catalogue item.
         selected_id = learning_plan.choose_scenario(available_scenarios, plan, evidence)
         scenario = learning.find_scenario(selected_id) if selected_id else None
+    if scenario is None:
+        raise HTTPException(status_code=503, detail="暂时没有可用的学习情境，请稍后重试")
     # After a repeated, verified writing issue is practised, bring it back once
     # in a different story scene to check transfer rather than memorisation.
     tasks = list(scenario["tasks"])
@@ -354,16 +356,20 @@ def today_scenario(response: Response, user=Depends(current_user), exclude_scena
         transfer_task = learning.build_transfer_task(scenario["id"], str(transfer["pattern_tag"]))
         if transfer_task:
             tasks.append(transfer_task)
-            dialogues.append([{
-                "speaker": "emma",
-                "text": "Let's try using that expression in a different situation.",
-                "translation_zh": "我们换一个情境，试着把刚才练习的表达用出来吧。",
-            }])
+            transfer_dialogue = learning.build_transfer_dialogue(str(transfer["pattern_tag"]))
+            if not transfer_dialogue:
+                raise HTTPException(status_code=503, detail="迁移练习缺少对应的情境对话，已阻止加载不完整课程")
+            dialogues.append(transfer_dialogue)
+    scenario_payload = {**scenario, "tasks": tasks, "dialogues": dialogues}
+    content_issues = learning.scenario_content_issues(scenario_payload)
+    if content_issues:
+        logger.error("invalid_scenario_content scenario_id=%s issues=%s", scenario["id"], content_issues)
+        raise HTTPException(status_code=503, detail="学习情境内容未通过完整性检查：" + "；".join(content_issues))
     identity = storage.get_user_identity(user["id"])
     protagonist = identity["protagonist"] if identity else "leon"
     response.headers["X-EJ-Scenario-ID"] = scenario["id"]
     response.headers["X-EJ-Requested-Scenario-ID"] = scenario_id or ""
-    return learning.public_scenario({**scenario, "tasks": tasks, "dialogues": dialogues}, protagonist=protagonist)
+    return learning.public_scenario(scenario_payload, protagonist=protagonist)
 
 
 @app.post("/api/learning/scenarios/{scenario_id}/tasks/{task_id}/submit")
