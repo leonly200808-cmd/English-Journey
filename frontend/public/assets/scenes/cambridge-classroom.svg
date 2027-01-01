@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Cambridge Classroom scene</title><desc id="desc">A soft, detailed Cambridge campus watercolor environment illustration with no people or character portraits.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dce9e8"/><stop offset="1" stop-color="#f3ead9"/></linearGradient>
+ <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#f2e6cf"/><stop offset="1" stop-color="#d8c6a8"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#9c7858"/><stop offset="1" stop-color="#654f40"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#9bb8bd"/><stop offset="1" stop-color="#d9e5df"/></linearGradient>
+ <filter id="wash"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="270" cy="150" rx="390" ry="150" fill="#fff7df" opacity=".55" filter="url(#soft)"/>
+<ellipse cx="1310" cy="250" rx="420" ry="180" fill="#c2d7d0" opacity=".42" filter="url(#soft)"/>
+
+<path d="M0 230 Q350 140 700 230 V900 H0Z" fill="#e3d7c2"/><path d="M900 210 Q1250 130 1600 220 V900 H900Z" fill="#e0d1b8"/>
+<rect x="80" y="180" width="1440" height="600" rx="12" fill="url(#wall)" stroke="#c4b08f" stroke-width="14"/>
+<g fill="url(#glass)" stroke="#a68d6c" stroke-width="16"><rect x="160" y="230" width="300" height="320"/><rect x="520" y="230" width="300" height="320"/><rect x="880" y="230" width="300" height="320"/><rect x="1240" y="230" width="220" height="320"/></g>
+<g stroke="#a68d6c" stroke-width="10"><path d="M310 230 V550 M160 390 H460 M670 230 V550 M520 390 H820 M1030 230 V550 M880 390 H1180 M1350 230 V550"/></g>
+<rect x="550" y="600" width="500" height="130" rx="8" fill="#536b66"/><path d="M590 630 H1000 M590 670 H900" stroke="#e9e3d2" stroke-width="8" opacity=".8"/>
+<g fill="#9a7756"><path d="M130 740 H500 L470 790 H160Z"/><path d="M1100 740 H1470 L1440 790 H1130Z"/></g>
+<g fill="#d2b78b"><rect x="190" y="790" width="22" height="110"/><rect x="430" y="790" width="22" height="110"/><rect x="1160" y="790" width="22" height="110"/><rect x="1400" y="790" width="22" height="110"/></g>
+<path d="M0 870 Q400 830 800 870 T1600 850 V900 H0Z" fill="#b4b39d"/>
+
+<g opacity=".22" filter="url(#wash)"><rect x="0" y="0" width="1600" height="900" fill="#d5c29e"/></g>
+<rect x="12" y="12" width="1576" height="876" rx="34" fill="none" stroke="#fff8e8" stroke-width="24" opacity=".28"/>
+</svg>
