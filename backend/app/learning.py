@@ -469,14 +469,14 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
                 {"speaker": "leon", "text": "That sounds interesting. What time does it start?", "translation_zh": "听起来很有意思。活动几点开始？"},
             ],
             [
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I have a project about the campus garden.", "translation_zh": "我现在读本科四年级，同时也在攻读博士学位。我已经开始了自己的科研项目。"},
-                {"speaker": "leon", "text": "What is your project about?", "translation_zh": "听起来很有挑战。你正在研究什么？"},
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I want to learn how the garden can help students.", "translation_zh": "我研究校园绿地对学生身心状态的影响。下周我会展示初步研究结果。"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I have a project about the campus garden.", "translation_zh": "我有一个关于校园花园的项目。"},
+                {"speaker": "leon", "text": "What is your project about?", "translation_zh": "你的项目是关于什么的？"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I want to learn how the garden can help students.", "translation_zh": "我想了解花园怎样帮助学生。"},
             ],
             [
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "My talk is on Thursday. Can you help me?", "translation_zh": "我的科研研讨会在周四下午。你愿意帮我看看演示文稿吗？"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "My talk is on Thursday. Can you help me?", "translation_zh": "我的展示在周四。你能帮我吗？"},
                 {"speaker": "leon", "text": "Of course. I'd be happy to help.", "translation_zh": "当然，我很乐意帮忙。"},
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "Good. I will see you then.", "translation_zh": "谢谢。多一个人帮忙检查，总能发现新的问题。"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "Good. I will see you then.", "translation_zh": "好。到时见。"},
             ],
         ],
         "tasks": [
