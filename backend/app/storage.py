@@ -281,7 +281,7 @@ def store_path_fingerprint() -> str:
     return hashlib.sha256(resolved.encode("utf-8")).hexdigest()
 
 
-def issue_speech_evidence_token(user_id: int, transcript: str) -> str:
+def issue_speech_evidence_token(user_id: int, transcript: str, scenario_id: str, task_id: str) -> str:
     normalized = " ".join(transcript.casefold().strip().split())
     if not normalized:
         raise ValueError("录音转写为空，不能签发口语证据")
@@ -295,6 +295,7 @@ def issue_speech_evidence_token(user_id: int, transcript: str) -> str:
         ]
         data["speech_evidence_tokens"].append({
             "token": token, "user_id": user_id, "transcript": normalized,
+            "scenario_id": scenario_id, "task_id": task_id,
             "expires_at": (now + timedelta(minutes=10)).isoformat(),
         })
         _write(data)
@@ -333,6 +334,8 @@ def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("录音凭证无效或已过期，请重新录音")
             if token_record.get("user_id") != entry.get("user_id"):
                 raise ValueError("录音凭证与当前账号不匹配")
+            if token_record.get("scenario_id") != entry.get("scenario_id") or token_record.get("task_id") != entry.get("task_id"):
+                raise ValueError("录音凭证与当前情境任务不匹配")
             if token_record.get("expires_at", "") <= datetime.now(timezone.utc).isoformat():
                 data["speech_evidence_tokens"].remove(token_record)
                 _write(data)
