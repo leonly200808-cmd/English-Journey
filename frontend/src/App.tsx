@@ -56,6 +56,7 @@ function JourneyApp() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const speechChunksRef = useRef<Blob[]>([]);
   const speechTimerRef = useRef<number | null>(null);
+  const speechTargetRef = useRef<"lesson" | "practice">("lesson");
   const [speechError, setSpeechError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [lessonError, setLessonError] = useState("");
@@ -285,15 +286,16 @@ function JourneyApp() {
     }
   }
 
-  async function submitFocusedPractice() {
-    if (!focusedPractice || !focusedAnswer || focusedLoading || focusedResult) return;
+  async function submitFocusedPractice(answerOverride?: string) {
+    const answer = answerOverride ?? focusedAnswer;
+    if (!focusedPractice || !answer || focusedLoading || focusedResult) return;
     setFocusedLoading(true);
     setFocusedError("");
     try {
       const response = await fetch(`/api/learning/practice/${focusedPractice.skill}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ item_id: focusedPractice.item.id, answer: focusedAnswer })
+        body: JSON.stringify({ item_id: focusedPractice.item.id, answer })
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
@@ -555,7 +557,7 @@ function JourneyApp() {
     setTab("learn"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowHint(false); setShowChineseHelp(false); setLessonError("");
   }
 
-  async function uploadSpeechRecording(blob: Blob) {
+  async function uploadSpeechRecording(blob: Blob, target: "lesson" | "practice") {
     setSpeechListening(false);
     setSpeechProcessing(true);
     setSpeechError("");
@@ -570,8 +572,13 @@ function JourneyApp() {
       if (!response.ok) throw new Error(body.detail || "语音识别失败，请重试。");
       const transcript = String(body.transcript || "").trim();
       if (!transcript) throw new Error("没有听清这段英语。请靠近麦克风再说一次。");
-      setSelected(transcript);
-      await submit(transcript);
+      if (target === "practice") {
+        setFocusedAnswer(transcript);
+        await submitFocusedPractice(transcript);
+      } else {
+        setSelected(transcript);
+        await submit(transcript);
+      }
       setSpeechProcessing(false);
     } catch (error) {
       setSpeechProcessing(false);
@@ -579,7 +586,7 @@ function JourneyApp() {
     }
   }
 
-  async function startSpeechInput() {
+  async function startSpeechInput(target: "lesson" | "practice" = "lesson") {
     if (submission || submitting || speechProcessing) return;
     setSpeechError("");
     if (speechListening) {
@@ -590,6 +597,7 @@ function JourneyApp() {
       setSpeechError("当前浏览器不支持录音。请使用最新版 Safari，并通过安全的 HTTPS 页面打开。");
       return;
     }
+    speechTargetRef.current = target;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const mimeType = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
@@ -603,7 +611,7 @@ function JourneyApp() {
         stream.getTracks().forEach(track => track.stop());
         const audio = new Blob(speechChunksRef.current, { type: recorder.mimeType || "audio/webm" });
         if (!audio.size) { setSpeechError("没有录到声音，请再试一次。"); return; }
-        void uploadSpeechRecording(audio);
+        void uploadSpeechRecording(audio, speechTargetRef.current);
       };
       mediaRecorderRef.current = recorder;
       recorder.start();
@@ -778,7 +786,7 @@ function JourneyApp() {
         {focusedError && <p className="auth-error" role="alert">{focusedError}</p>}
         {focusedPractice && <div className="focused-practice"><div className="task-top"><span className="task-kind">{focusedPractice.skill_zh}专项</span><span className="task-count">{focusedPractice.level}</span></div><h3>{focusedPractice.item.prompt}</h3>{focusedPractice.mastery.measurement_note_zh && <p className="muted-note">{focusedPractice.mastery.measurement_note_zh}</p>}
           {focusedPractice.item.audio_text && <button className="text-button" onClick={() => speakEnglish(focusedPractice.item.audio_text!)}>▶ 听一听</button>}
-          {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : focusedPractice.item.kind === "repeat" ? <button className={"answer-option" + (focusedAnswer ? " selected" : "")} onClick={() => { speakEnglish(focusedPractice.item.audio_text || ""); setFocusedAnswer("completed"); }} disabled={Boolean(focusedResult)}>▶ 我已经跟读完成</button> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} aria-pressed={focusedAnswer === option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => !focusedResult && setFocusedAnswer(option)} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}{focusedAnswer && !focusedResult && <p className="selection-note" role="status">已记录你的选择。提交后，Emma 会给出结果和解释。</p>}
+          {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : focusedPractice.item.kind === "speak_response" ? <div className="focused-speaking"><button type="button" className={"primary-button speech-record-button" + (speechListening ? " is-recording" : "")} onClick={() => startSpeechInput("practice")} disabled={speechProcessing || Boolean(focusedResult) || focusedLoading}><span aria-hidden="true">{speechProcessing ? "…" : speechListening ? "■" : "🎙"}</span>{speechProcessing ? "正在识别并提交…" : speechListening ? "结束录音并提交" : "准备好，开始说英语"}</button>{speechListening && <p className="selection-note" role="status">正在录音…说完后再点一次按钮。</p>}{speechError && !focusedAnswer && <label className="writing-answer"><span>识别失败，也可以手动输入</span><textarea value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="输入你刚才说的英文…" rows={3} /></label>}{speechError && <p className="auth-error" role="alert">{speechError}</p>}<p className="muted-note">录音由本机 Whisper 识别；系统核对表达内容，不会把转写结果当作发音分数。</p></div> : focusedPractice.item.kind === "repeat" ? <button className={"answer-option" + (focusedAnswer ? " selected" : "")} onClick={() => { speakEnglish(focusedPractice.item.audio_text || ""); setFocusedAnswer("completed"); }} disabled={Boolean(focusedResult)}>▶ 我已经跟读完成</button> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} aria-pressed={focusedAnswer === option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => !focusedResult && setFocusedAnswer(option)} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}{focusedAnswer && !focusedResult && <p className="selection-note" role="status">已记录你的选择。提交后，Emma 会给出结果和解释。</p>}
           {focusedResult && <div className={"feedback " + (focusedResult.correct ? "feedback-good" : "feedback-retry")} role="status"><strong>{focusedResult.correct ? "这一步完成得不错！" : "这次没有选对，别着急。"}</strong><p>{focusedResult.feedback_zh}</p>{!focusedResult.correct && focusedResult.correct_answer && <p className="answer-reveal"><strong>参考表达：</strong>{focusedResult.correct_answer}</p>}<p>{focusedResult.next_step_zh}</p></div>}
           <button className="primary-button task-submit" onClick={focusedResult ? (focusedResult.correct ? returnToStoryAfterPractice : () => { setFocusedResult(null); setFocusedAnswer(""); }) : submitFocusedPractice} disabled={focusedLoading || (!focusedResult && !focusedAnswer)}>{focusedLoading ? "正在提交…" : focusedResult ? (focusedResult.correct ? <><span className="ui-icon ui-icon-next" aria-hidden="true" />进入新故事情境</> : "再试一次") : <><span className="ui-icon ui-icon-confirm" aria-hidden="true" />提交专项练习</>}</button>
         </div>}
