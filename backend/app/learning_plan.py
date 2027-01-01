@@ -137,8 +137,9 @@ def build_plan(
     # rounded down to one decimal so it never appears complete prematurely.
     studied_today = floor(studied_today_exact * 10) / 10
     remaining_goal = max(0, int(ceil(max(0.0, daily_goal - studied_today_exact))))
-    # Due reviews can influence today's focus only while there is still planned time.
-    focus = "vocabulary" if review_due_count >= 5 and remaining_goal > 0 else weak_focus
+    # Due vocabulary reviews get their own first block; they must not overwrite
+    # the independently observed weakest skill shown as the learner's main focus.
+    focus = weak_focus
     focus_name = SKILL_NAMES[focus]
     has_diagnostic = bool(diagnostic_result)
     level = diagnostic_result.get("estimated_level", "待诊断") if diagnostic_result else "待诊断"
