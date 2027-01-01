@@ -170,7 +170,7 @@ function JourneyApp() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "暂时无法加载今日情境");
       const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
-      if (fingerprint !== "english-journey-api-0.4.5-local-pronunciation-v1") {
+      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1") {
         throw new Error("前后端版本不匹配：学习内容接口版本过旧，请更新并重启 English Journey 服务。");
       }
       if (!body || typeof body.id !== "string" || !Array.isArray(body.tasks) || body.tasks.length === 0 ||
@@ -742,7 +742,7 @@ function JourneyApp() {
       const apiFingerprint = response.headers.get("X-EJ-API-Fingerprint");
       const returnedScenarioId = response.headers.get("X-EJ-Scenario-ID");
       const acknowledgedScenarioId = response.headers.get("X-EJ-Requested-Scenario-ID");
-      if (apiFingerprint !== "english-journey-api-0.4.5-local-pronunciation-v1") {
+      if (apiFingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1") {
         throw new Error("前后端版本没有匹配：当前连接的后端不是支持场景精确选择的版本。请使用 English Journey 官方启动脚本更新服务。");
       }
       if (acknowledgedScenarioId !== scenarioId || returnedScenarioId !== scenarioId || body.id !== scenarioId) {
