@@ -76,13 +76,14 @@ def test_only_the_two_highest_confidence_word_issues_are_reported():
                  "phones": [{"expected": "θ", "heard": "s", "confidence": 0.94}]},
                 {"word": "very", "expected": "vɛɹi", "actual": "wɛɹi", "confidence": 0.82,
                  "phones": [{"expected": "v", "heard": "w", "confidence": 0.88}]},
-                {"word": "little", "expected": "lɪtəl", "actual": "lɪtəl", "confidence": 0.99,
+                {"word": "little", "expected": "lɪtəl", "actual": "lɪtəl", "confidence": 0.70,
                  "phones": [{"expected": "l", "heard": "l", "confidence": 0.99}]},
             ]
         },
     })
     assert result["score"] == 79
     assert [issue["word"] for issue in result["issues"]] == ["think", "very"]
+    assert [issue["confidence"] for issue in result["issues"]] == [0.91, 0.82]
     assert result["issues"][0]["expected_phone"] == "θ"
     assert result["issues"][0]["heard_phone"] == "s"
 
