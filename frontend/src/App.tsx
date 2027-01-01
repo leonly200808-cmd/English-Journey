@@ -104,6 +104,7 @@ function JourneyApp() {
   const [hasDiagnostic, setHasDiagnostic] = useState(false);
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
   const [growthSummary, setGrowthSummary] = useState<GrowthSummary | null>(null);
+  const [growthLoadError, setGrowthLoadError] = useState("");
   const [voiceEngineStatus, setVoiceEngineStatus] = useState<VoiceEngineStatus | null>(null);
   const [studyTimeError, setStudyTimeError] = useState("");
   const speechAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -140,6 +141,7 @@ function JourneyApp() {
     setHasDiagnostic(false);
     setStudyPlan(null);
     setGrowthSummary(null);
+    setGrowthLoadError("");
     setVoiceEngineStatus(null);
     setStudyTimeError("");
     setSkillProgress([]);
@@ -280,6 +282,7 @@ function JourneyApp() {
     let active = true;
     const headers = { Authorization: "Bearer " + token };
     const offset = new Date().getTimezoneOffset();
+    setGrowthLoadError("");
     // Allow the previous learning session's final heartbeat to be committed first.
     const timer = window.setTimeout(() => {
       fetch(`/api/learning/growth?timezone_offset_minutes=${offset}`, { headers })
@@ -289,7 +292,7 @@ function JourneyApp() {
           return body as GrowthSummary;
         })
         .then(body => { if (active) setGrowthSummary(body); })
-        .catch(() => { if (active) setGrowthSummary(null); });
+        .catch(error => { if (active) { setGrowthSummary(null); setGrowthLoadError(error instanceof Error ? error.message : "成长数据暂时无法加载"); } });
     }, 450);
     return () => { active = false; window.clearTimeout(timer); };
   }, [token, user, tab]);
@@ -1045,7 +1048,7 @@ function JourneyApp() {
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
       {growthSummary && <section className="task-card growth-time-card"><div className="task-top"><span className="pill">真实学习时长</span><span className="task-count">前台有效会话</span></div><div className="growth-time-grid"><div><small>今天</small><strong>{growthSummary.today_minutes.toFixed(1)} 分钟</strong><span>目标 {growthSummary.daily_goal_minutes} 分钟</span><div className="progress-track"><i style={{width: growthSummary.goal_progress_percent + "%"}} /></div></div><div><small>最近 7 天</small><strong>{growthSummary.last_7_days_minutes.toFixed(1)} 分钟</strong><span>学习 {growthSummary.active_days_7} 天 · {growthSummary.session_count_7} 次有效会话</span><small>{growthSummary.study_time_trend_zh}</small></div><div><small>最近 30 天</small><strong>{growthSummary.last_30_days_minutes.toFixed(1)} 分钟</strong><span>只累计实际学习或专项练习</span></div></div><h3>最近 7 天</h3><div className="growth-bars" role="img" aria-label="最近七天每日有效学习时长柱状图">{growthSummary.daily.slice(-7).map(item=><div className="growth-bar-column" key={item.date}><span>{item.minutes.toFixed(0)}′</span><div className="growth-bar-track"><i style={{height: Math.max(3, item.minutes / growthMaxMinutes * 100) + "%"}} /></div><small>{item.date.slice(5)}</small></div>)}</div><p className="muted-note">{growthSummary.note_zh}</p>{studyTimeError && <p className="auth-error" role="alert">{studyTimeError}</p>}</section>}
-      {!growthSummary && <p className="task-chinese">正在整理真实学习时长与成长趋势…</p>}
+      {!growthSummary && <p className={growthLoadError ? "auth-error" : "task-chinese"} role={growthLoadError ? "alert" : undefined}>{growthLoadError || "正在整理真实学习时长与成长趋势…"}</p>}{studyTimeError && <p className="auth-error" role="alert">{studyTimeError}</p>}
       {studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>今天重点：{studyPlan.focus_skill_zh || "综合练习"}</h2><p className="task-chinese">{studyPlan.explanation_zh || "系统正在根据学习证据安排今天的内容。"}</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div>{studyPlan.daily_blocks.length === 0 && <p className="task-chinese">{studyPlan.review_due_count ? `今日时间目标已完成，仍有 ${studyPlan.review_due_count} 个到期词可选择复习。` : "今天的学习时间目标已经完成，可以自由选择感兴趣的情境继续探索。"}</p>}{studyPlan.priority_skills.length > 0 && <><h3>当前观察重点</h3><div className="answer-list">{studyPlan.priority_skills.slice(0,3).map(item=><div className="setting-card" key={item.skill}><div><strong>{item.label_zh}</strong><span>{item.basis} · 有效练习 {item.evidence_count} 次</span></div><strong>{item.estimated_accuracy}%</strong></div>)}</div></>}<p className="muted-note">今天已学习 {studyPlan.study_minutes_today?.toFixed(1) ?? "0.0"} 分钟 · 今日建议还需 {studyPlan.remaining_minutes_today ?? studyPlan.daily_goal_minutes} 分钟 · {studyPlan.next_step_zh}</p><p className="muted-note">{studyPlan.note_zh}</p></section>}
       {voiceEngineStatus && <section className="task-card voice-engine-card"><div className="task-top"><span className="pill">四位校园人物 · 个性化语音</span><span className="task-count">{voiceEngineStatus.ready ? "本地神经语音" : "设备语音备用"}</span></div><h2>人物声音</h2><p className="task-chinese">{voiceEngineStatus.message_zh}</p><div className="answer-list">{Object.entries(voiceEngineStatus.characters).map(([character,profile])=><div className="setting-card" key={character}><div><strong>{({leon:"Leon",emma:"Emma",venus:"Venus",clara:"Clara"} as Record<string,string>)[character] || character}</strong><span>{profile.label_zh}</span></div><small>{profile.voice_id}</small></div>)}</div>{!voiceEngineStatus.ready && <p className="muted-note">在 Mac 安装一次即可离线使用：<code>bash backend/scripts/install_local_tts.sh</code>。模型不会上传到云端。</p>}</section>}
       {growthSummary && growthSummary.skill_trends.length > 0 && <section className="task-card"><div className="task-top"><span className="pill">能力成长趋势</span><span className="task-count">近 4 周 · 有效证据</span></div><h2>哪些能力正在变化？</h2><div className="answer-list">{growthSummary.skill_trends.map(item=><article className="setting-card" key={item.skill}><div><strong>{item.skill_zh}</strong><span>{item.trend_zh} · {item.points.map(point=>point.accuracy + "%").join(" → ")}</span><small>{item.points.map(point=>point.attempts).join(" / ")} 次有效练习</small></div><strong>{item.change_percentage_points === null ? "继续观察" : (item.change_percentage_points > 0 ? "+" : "") + item.change_percentage_points + "pp"}</strong></article>)}</div><p className="muted-note">每周至少有两次可验证练习才显示准确率；没有足够证据时不会制造虚假的上升曲线。</p></section>}
