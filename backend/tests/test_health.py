@@ -32,8 +32,8 @@ def test_health_exposes_new_auth_core_fingerprint():
         response = client.get("/api/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["api_version"] == "0.4.6"
-    assert body["api_fingerprint"] == "english-journey-api-0.4.7-adaptive-growth-kokoro-v1-recording-proof-v5-required-submission-id"
+    assert body["api_version"] == "0.4.8"
+    assert body["api_fingerprint"] == "english-journey-api-0.4.8-adaptive-growth-kokoro-v1-recording-proof-v6-reliable-pronunciation-evidence"
     assert "/api/auth/login" in body["required_routes"]
     assert "/api/auth/me" in body["required_routes"]
     assert "/api/admin/users/{user_id}/gender" in body["required_routes"]
