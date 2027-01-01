@@ -117,8 +117,12 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     }
 
     if (/^\/api\/learning\/scenarios\/[^/]+\/tasks\/[^/]+\/submit$/.test(path) && request.method() === "POST") {
+      const payload = request.postDataJSON();
+      if (typeof payload.submission_id !== "string" || payload.submission_id.length < 16) {
+        return json({ detail: "Missing idempotency key" }, 422);
+      }
       const submittedScene = sceneCases.find(item => item.id === path.split("/")[4]);
-      const correct = request.postDataJSON().answer === submittedScene?.answer;
+      const correct = payload.answer === submittedScene?.answer;
       if (correct) verifiedAttempts += 1;
       return json({
         correct,
