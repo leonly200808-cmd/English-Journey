@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 
 type Tab = "home" | "learn" | "growth" | "practice" | "me" | "diagnostic";
 type StoryProtagonist = "leon" | "emma";
+type CharacterSpeaker = CharacterSpeaker | "venus" | "clara";
 type StoryGender = "male" | "female";
 type Option = { id: string; text: string };
 type DialogueLine = { speaker: string; speaker_name?: string; speaker_role_zh?: string; text: string; translation_zh: string };
@@ -15,7 +16,7 @@ type Submission = { correct: boolean | null; needs_review?: boolean; correct_opt
 type Overview = { completed_tasks: number; correct_tasks: number; total_attempts: number; evidence: Array<{ task_id: string; scenario_id: string; correct: boolean }> };
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; focus_skill_zh?: string; explanation_zh?: string; next_step_zh?: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
-type WordCard = { word: string; phonetic: string; meaning: string; speaker?: "emma" | "leon"; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
+type WordCard = { word: string; phonetic: string; meaning: string; speaker?: CharacterSpeaker; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
 type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[]; repetitions?: number; interval_days?: number; due_at?: string; review_status?: string };
 type SkillProgress = { skill: string; label_zh: string; estimated_level: string; accuracy: number | null; evidence_count: number; practice_attempts: number; status_zh: string; measurement_note_zh?: string };
 type WeakPoint = { label_zh: string; description_zh: string; domain: "spoken" | "written"; skill: string; evidence_count: number; status_zh: string; tips: string[] };
@@ -511,7 +512,7 @@ function JourneyApp() {
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
 
-  async function openWord(word: string, context: string, contextTranslationZh = "", speaker?: "emma" | "leon") {
+  async function openWord(word: string, context: string, contextTranslationZh = "", speaker?: CharacterSpeaker) {
     const normalized = word.toLowerCase();
     setLookup({ word: normalized, phonetic: "", meaning: "正在查询中文释义…", context_translation_zh: contextTranslationZh, lookup_count: 0, speaker });
     if ("speechSynthesis" in window) {
@@ -537,7 +538,7 @@ function JourneyApp() {
     }
   }
 
-  function renderWordText(text: string, context: string, contextTranslationZh = "", speaker?: "emma" | "leon") {
+  function renderWordText(text: string, context: string, contextTranslationZh = "", speaker?: CharacterSpeaker) {
     return text.split(/([\p{L}]+(?:['’][\p{L}]+)?)/gu).map((part, index) =>
       /^[\p{L}]/u.test(part)
         ? <button type="button" className="word-inline" key={index} onClick={() => openWord(part, context, contextTranslationZh, speaker)}>{part}</button>
@@ -546,7 +547,7 @@ function JourneyApp() {
   }
 
   // Bind Emma to an explicitly feminine English system voice instead of the browser's default voice.
-  async function speakEnglish(text: string, speaker?: "emma" | "leon") {
+  async function speakEnglish(text: string, speaker?: CharacterSpeaker) {
     if (!("speechSynthesis" in window)) {
       setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
       return;
@@ -567,20 +568,36 @@ function JourneyApp() {
     const englishVoices = voices.filter(voice => /^en([-_]|$)/i.test(voice.lang));
     const femaleVoiceNames = /samantha|ava|serena|victoria|karen|moira|fiona|tessa|allison|susan|zira|jenny|aria|libby|sonia|amy|emma|female/i;
     const maleVoiceNames = /daniel|alex|fred|tom|jorge|david|guy|男性|male/i;
-    const preferred = speaker === "emma"
+    // Until the local neural voice runtime is enabled, use distinct character
+    // profiles over the device's offline English voices. These are deliberately
+    // subtle prosody differences, not claims of four cloned voices.
+    const profiles: Record<CharacterSpeaker, { gender: "female" | "male"; rate: number; pitch: number }> = {
+      emma: { gender: "female", rate: 0.86, pitch: 1.05 },
+      leon: { gender: "male", rate: 0.84, pitch: 0.98 },
+      venus: { gender: "female", rate: 0.95, pitch: 1.12 },
+      clara: { gender: "female", rate: 0.82, pitch: 0.97 },
+    };
+    const profile = speaker ? profiles[speaker] : undefined;
+    const preferred = profile?.gender === "female"
       ? englishVoices.find(voice => femaleVoiceNames.test(voice.name))
-      : speaker === "leon"
+      : profile?.gender === "male"
         ? englishVoices.find(voice => maleVoiceNames.test(voice.name))
         : undefined;
-    if (speaker === "emma" && !preferred) {
-      setLessonError("没有找到可用的女性英语语音。请在 Mac「系统设置 → 辅助功能 → 朗读内容」或语音设置中安装英文女性语音后重试。");
+    const fallback = profile?.gender === "female"
+      ? englishVoices.find(voice => femaleVoiceNames.test(voice.name))
+      : profile?.gender === "male"
+        ? englishVoices.find(voice => maleVoiceNames.test(voice.name))
+        : englishVoices.find(voice => /en-GB|en_GB/i.test(voice.lang)) || englishVoices[0];
+    const selectedVoice = preferred || fallback;
+    if (profile && !selectedVoice) {
+      setLessonError("设备没有可用的英语语音。请先在 Mac 或 iPhone 系统语音设置中下载英语语音。");
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = preferred?.lang || "en-GB";
-    if (preferred) utterance.voice = preferred;
-    utterance.rate = 0.82;
-    utterance.pitch = speaker === "emma" ? 1.04 : 1;
+    utterance.lang = selectedVoice?.lang || "en-GB";
+    if (selectedVoice) utterance.voice = selectedVoice;
+    utterance.rate = profile?.rate ?? 0.86;
+    utterance.pitch = profile?.pitch ?? 1;
     utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
     synth.speak(utterance);
   }
@@ -853,7 +870,7 @@ function JourneyApp() {
         ) : line.speaker === "leon" ? (
           <div className="dialogue-row npc-row" key={index}><img className="dialogue-portrait" src="/assets/characters/leon/leon-companion-front.webp" alt="Leon 正面半身像" /><div className="bubble-wrap"><span className="speaker">LEON</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh, "leon")}</p><div className="dialogue-actions"><button className="text-button" onClick={() => speakEnglish(line.text, "leon")}>▶ 听 Leon 说</button><button className="text-button" aria-expanded={!!dialogueTranslations[index]} onClick={() => setDialogueTranslations(previous => ({...previous, [index]: !previous[index]}))}>{dialogueTranslations[index] ? "收起翻译" : "显示翻译"}</button></div>{dialogueTranslations[index] && <small className="dialogue-translation">{line.translation_zh}</small>}</div></div></div>
         ) : (
-          <div className="dialogue-row npc-row" key={index}><div className="npc-avatar" aria-hidden="true">{(line.speaker_name || "访").slice(0, 1)}</div><div className="bubble-wrap"><span className="speaker">{line.speaker_name || "校园人物"}{line.speaker_role_zh ? " · " + line.speaker_role_zh : ""}</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh)}</p><div className="dialogue-actions"><button className="text-button" onClick={() => speakEnglish(line.text)}>▶ 听一听</button><button className="text-button" aria-expanded={!!dialogueTranslations[index]} onClick={() => setDialogueTranslations(previous => ({...previous, [index]: !previous[index]}))}>{dialogueTranslations[index] ? "收起翻译" : "显示翻译"}</button></div>{dialogueTranslations[index] && <small className="dialogue-translation">{line.translation_zh}</small>}</div></div></div>
+          <div className="dialogue-row npc-row" key={index}><div className="npc-avatar" aria-hidden="true">{(line.speaker_name || "访").slice(0, 1)}</div><div className="bubble-wrap"><span className="speaker">{line.speaker_name || "校园人物"}{line.speaker_role_zh ? " · " + line.speaker_role_zh : ""}</span><div className="speech-bubble npc-bubble"><p>{renderWordText(line.text, line.text, line.translation_zh, line.speaker === "venus" ? "venus" : line.speaker === "clara" ? "clara" : undefined)}</p><div className="dialogue-actions"><button className="text-button" onClick={() => speakEnglish(line.text, line.speaker === "venus" ? "venus" : line.speaker === "clara" ? "clara" : undefined)}>▶ 听一听</button><button className="text-button" aria-expanded={!!dialogueTranslations[index]} onClick={() => setDialogueTranslations(previous => ({...previous, [index]: !previous[index]}))}>{dialogueTranslations[index] ? "收起翻译" : "显示翻译"}</button></div>{dialogueTranslations[index] && <small className="dialogue-translation">{line.translation_zh}</small>}</div></div></div>
         ))}
       </section>
       <section className="task-card">
