@@ -627,7 +627,7 @@ function JourneyApp() {
           <span>更多学习场景</span>
         </div>
         <div className="home-scenes-grid">
-          <button type="button" className="home-scene-card home-scene-cafe" onClick={() => startScenario("cambridge-cafe-01")} aria-label="进入学院咖啡馆学习">
+          <button type="button" className="home-scene-card home-scene-cafe" onClick={() => hasDiagnostic ? startScenario("cambridge-cafe-01") : setTab("diagnostic")} aria-label="进入学院咖啡馆学习">
             <img className="home-scene-image" src="/assets/scenes/cambridge-cafe.svg" alt="剑桥学院咖啡馆室内场景" />
             <div className="home-scene-copy">
               <p>MEET & CHAT</p>
@@ -636,7 +636,7 @@ function JourneyApp() {
               <strong className="home-scene-cta">进入学习 <span aria-hidden="true">→</span></strong>
             </div>
           </button>
-          <button type="button" className="home-scene-card home-scene-classroom" onClick={() => startScenario("cambridge-classroom-01")} aria-label="进入学院教室学习">
+          <button type="button" className="home-scene-card home-scene-classroom" onClick={() => hasDiagnostic ? startScenario("cambridge-classroom-01") : setTab("diagnostic")} aria-label="进入学院教室学习">
             <img className="home-scene-image" src="/assets/scenes/cambridge-classroom.svg" alt="剑桥学院教室场景" />
             <div className="home-scene-copy">
               <p>LEARN TOGETHER</p>
@@ -645,7 +645,7 @@ function JourneyApp() {
               <strong className="home-scene-cta">进入学习 <span aria-hidden="true">→</span></strong>
             </div>
           </button>
-          <button type="button" className="home-scene-card home-scene-campus" onClick={() => startScenario("cambridge-campus-01")} aria-label="进入剑桥校园学习">
+          <button type="button" className="home-scene-card home-scene-campus" onClick={() => hasDiagnostic ? startScenario("cambridge-campus-01") : setTab("diagnostic")} aria-label="进入剑桥校园学习">
             <img className="home-scene-image" src="/assets/scenes/cambridge-campus.svg" alt="剑桥学院庭院与校园场景" />
             <div className="home-scene-copy">
               <p>EXPLORE CAMBRIDGE</p>
