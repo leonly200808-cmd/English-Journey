@@ -53,7 +53,7 @@ def _write(data: dict[str, Any]) -> None:
 
 
 def _public(user: dict[str, Any]) -> dict[str, Any]:
-    return {key: user[key] for key in ("id", "username", "role", "is_active")}
+    return {**{key: user[key] for key in ("id", "username", "role", "is_active")}, "profile_gender": user.get("profile_gender") or (user.get("story_identity") or {}).get("gender"), "story_identity_confirmed": bool(user.get("story_identity"))}
 
 
 def health_owner_initialized() -> bool:
