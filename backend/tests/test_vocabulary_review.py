@@ -40,6 +40,13 @@ def test_vocabulary_review_uses_progressive_intervals_and_retry_reset(monkeypatc
     assert third["interval_days"] == 7
     assert third["status"] == "stable"
 
+    # Looking the word up again is fresh evidence that recall was not immediate.
+    storage.append_vocabulary_lookup(learner["id"], "appointment", "I need to make an appointment.")
+    looked_up_again = storage.list_vocabulary_review_states(learner["id"])[0]
+    assert looked_up_again["repetitions"] == 0
+    assert looked_up_again["interval_days"] == 0
+    assert looked_up_again["status"] == "learning"
+
     retry = storage.grade_vocabulary_review(learner["id"], "appointment", "again")
     assert retry["repetitions"] == 0
     assert retry["interval_days"] == 0
