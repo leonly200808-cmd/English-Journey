@@ -494,21 +494,30 @@ function JourneyApp() {
 
 
   async function startScenario(scenarioId: string) {
+    // Clear the previous lesson immediately: a failed or stale response must never
+    // leave the library lesson visible after the learner selected another scene.
     setLessonError("");
+    setScenario(null);
+    setTaskIndex(0);
+    setSelected("");
+    setSubmission(null);
+    setShowHint(false);
+    setShowChineseHelp(false);
+    setTab("learn");
     try {
       const response = await fetch(`/api/learning/scenarios/today?scenario_id=${encodeURIComponent(scenarioId)}`, {
         headers: { Authorization: "Bearer " + token }
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "这个学习场景暂时无法打开");
+      // Never silently accept the default (library) scenario when a specific
+      // scene was requested. This also exposes an outdated backend immediately.
+      if (body.id !== scenarioId) {
+        throw new Error(`场景加载不匹配：你选择的是 ${scenarioId}，服务器返回的是 ${body.id || "未知场景"}。请更新后端服务后重试。`);
+      }
       setScenario(body as Scenario);
-      setTaskIndex(0);
-      setSelected("");
-      setSubmission(null);
-      setShowHint(false);
-      setShowChineseHelp(false);
-      setTab("learn");
     } catch (error) {
+      setScenario(null);
       setLessonError(error instanceof Error ? error.message : "学习场景加载失败，请重试。");
     }
   }
