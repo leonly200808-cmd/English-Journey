@@ -185,3 +185,18 @@ def test_new_foreground_session_closes_previous_tab_session(monkeypatch, tmp_pat
         headers=headers,
     )
     assert current.status_code == 200
+
+
+def test_adaptive_plan_does_not_assign_another_full_hour_after_goal_is_met():
+    from app import learning_plan
+
+    plan = learning_plan.build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {}},
+        [],
+        goal_minutes=60,
+        study_minutes_today=60,
+    )
+    assert plan["remaining_minutes_today"] == 0
+    assert plan["daily_blocks"] == []
+    assert plan["planned_minutes_today"] == 0
+    assert "目标已完成" in plan["next_step_zh"]
