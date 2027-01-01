@@ -593,11 +593,42 @@ def evaluate_transfer(task: dict[str, Any], answer: str) -> dict[str, Any]:
             }
     else:
         keyword = "although" if tag == "writing-although-contrast" else "whereas"
-        correct = bool(re.search(r"\b" + keyword + r"\b", normalized)) and len(normalized.split()) >= (8 if keyword == "although" else 10)
+        if not re.search(r"\\b" + keyword + r"\\b", normalized):
+            correct = False
+        else:
+            # Conservative check: only credit a transfer when both clauses have
+            # an explicit subject and a recognisable finite verb.
+            clause = re.compile(
+                r"\\b(?:i|you|we|they|he|she|it|there|this|that|these|those|"
+                r"(?:the|a|an|my|our|their)\\s+[a-z]+(?:\\s+[a-z]+){0,2}|"
+                r"students|people|books|weather|library|cafe|café|train|journey|class|teacher|friend)"
+                r"\\s+(?:am|is|are|was|were|be|been|being|have|has|had|do|does|did|"
+                r"can|could|will|would|should|may|might|must|go|goes|went|work|works|worked|"
+                r"learn|learns|learned|enjoy|enjoys|enjoyed|like|likes|liked|need|needs|needed|"
+                r"cost|costs|prefer|prefers|preferred|take|takes|took|make|makes|made|"
+                r"help|helps|helped|feel|feels|felt|seem|seems|seemed)\\b",
+                re.IGNORECASE,
+            )
+            before, after = normalized.split(keyword, 1)
+            if keyword == "although" and not before.strip():
+                if "," not in after:
+                    correct = None
+                else:
+                    subordinate, main_clause = after.split(",", 1)
+                    correct = bool(clause.search(subordinate) and clause.search(main_clause))
+            else:
+                correct = bool(clause.search(before) and clause.search(after))
+            if correct is False:
+                correct = None
+    if correct is None:
+        return {
+            "correct": None, "needs_review": True, "correct_option_id": "",
+            "feedback_zh": "我看到了目标连接词，但目前无法可靠确认两部分是否都构成完整句子。这次先不判对错，也不计入掌握度；可以补充主语和动词后再试。",
+        }
     if not correct:
         return {
             "correct": False, "correct_option_id": "",
-            "feedback_zh": "这次还没有在新情境中完整使用目标结构。回想刚才的提示，再试着组织一个完整句子。",
+            "feedback_zh": "这次还没有在新情境中使用目标连接词。回想刚才的提示，再试着组织一个完整句子。",
             "error_tags": [tag],
         }
     return {
