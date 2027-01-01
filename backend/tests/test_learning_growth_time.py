@@ -146,6 +146,8 @@ def test_four_character_local_voice_profiles_are_distinct_and_british():
     voices = {profile["voice"] for profile in local_tts.VOICE_PROFILES.values()}
     assert len(voices) == 4
     assert all(profile["lang"] == "en-gb" for profile in local_tts.VOICE_PROFILES.values())
+    assert local_tts.speed_factor_for_level("A1") < local_tts.speed_factor_for_level("B1")
+    assert local_tts.speed_factor_for_level("B1") < local_tts.speed_factor_for_level("C1")
 
 
 def test_character_speech_api_streams_local_audio_and_reports_engine_status(monkeypatch, tmp_path):
