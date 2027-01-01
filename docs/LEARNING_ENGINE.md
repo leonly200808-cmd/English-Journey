@@ -35,7 +35,7 @@ Evidence is recorded as an observation with an authenticated owner, event type, 
 - The plan shows the remaining daily time, not a fresh full target on every visit. Once the learner has reached the goal, the system does not assign another full session that day.
 - Default scene selection ranks unfinished scenes against the current focus skill and priority skills, then uses scene history to reduce repetitive recommendations. Explicitly selected scenes remain available.
 - Diagnostic sessions are counted alongside lesson and focused-practice sessions; background time, hidden tabs, and idle periods remain excluded.
-- Weekly skill trends require at least two verified observations in a week; do not manufacture a trend from sparse evidence.
+- Weekly skill points require at least three verified observations in that week. Only compare consecutive weeks that both meet the threshold; if a week is missing or sparse, show that evidence is insufficient rather than inferring improvement or decline.
 
 ## Vocabulary lookup
 A word lookup:
