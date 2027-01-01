@@ -218,3 +218,30 @@ def test_transfer_writing_only_scores_clear_complete_clauses():
         whereas, "The library is quiet, and the cafe is busy."
     )
     assert missing_target["correct"] is False
+
+
+def test_every_published_scenario_has_valid_task_id_linked_dialogue_including_extensions_and_transfer():
+    from copy import deepcopy
+    from app.learning import (
+        TRANSFER_PATTERNS,
+        build_transfer_dialogue,
+        build_transfer_task,
+        find_scenario,
+        scenario_content_issues,
+    )
+
+    scenario_ids = {item["id"] for item in SCENARIOS}
+    for scenario_id in scenario_ids:
+        scenario = find_scenario(scenario_id)
+        assert scenario is not None
+        assert scenario_content_issues(scenario) == [], (scenario_id, scenario_content_issues(scenario))
+
+    # Transfer tasks are appended dynamically by the API, so validate every
+    # supported pattern with its own contextual two-way dialogue as well.
+    base = find_scenario("cambridge-library-01")
+    assert base is not None
+    for tag in TRANSFER_PATTERNS:
+        expanded = deepcopy(base)
+        expanded["tasks"].append(build_transfer_task(base["id"], tag))
+        expanded["dialogues"].append(build_transfer_dialogue(tag))
+        assert scenario_content_issues(expanded) == [], (tag, scenario_content_issues(expanded))
