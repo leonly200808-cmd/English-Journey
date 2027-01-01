@@ -221,7 +221,7 @@ def test_daily_scenarios_rotate_after_completion():
 def test_default_json_store_path_is_independent_of_working_directory(monkeypatch):
     from app import storage as storage_module
     monkeypatch.delenv("USER_STORE_PATH", raising=False)
-    assert str(storage_module._resolve_store_path()).endswith("backend/data/users.json")
+    assert str(storage_module._resolve_database_path()).endswith("backend/data/users.sqlite3")
 
 
 def test_daily_goal_preference_changes_adaptive_plan_and_is_account_scoped():
@@ -498,9 +498,11 @@ def test_session_store_keeps_only_a_hash_of_the_bearer_token():
         )
         assert login.status_code == 200
         token = login.json()["access_token"]
-        raw_store = Path(storage.store_path()).read_text(encoding="utf-8")
-        assert token not in raw_store
-        assert "token_hash" in raw_store
+        import sqlite3
+        with sqlite3.connect(storage.store_path()) as database:
+            rows = database.execute("SELECT token_hash FROM sessions").fetchall()
+        assert all(row[0] != token for row in rows)
+        assert rows
 
 def test_regular_admin_cannot_manage_accounts_or_change_roles():
     username = "limitedadmin"

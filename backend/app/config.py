@@ -1,4 +1,5 @@
-"""Runtime configuration for the file-backed development stage.
+"""Runtime storage configuration.
 
-The final SQLite database is intentionally deferred until the application is feature-complete.
+SQLite is the active local persistence layer. USER_DATABASE_PATH may override the
+database location; USER_STORE_PATH remains the optional legacy JSON import source.
 """
