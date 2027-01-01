@@ -106,3 +106,16 @@ def test_listening_episode_plays_the_information_not_the_question():
     assert "this Saturday" in task["audio_text"]
     assert "this Saturday" not in public_task["prompt"]
     assert "audio_text" in public_task
+
+
+def test_every_word_in_all_four_scene_dialogues_has_offline_translation_and_pronunciation():
+    from app import vocabulary
+
+    for scene_id in CORE_SCENES:
+        scene = learning.find_scenario(scene_id)
+        for dialogue in scene["dialogues"]:
+            for line in dialogue:
+                for word in __import__("re").findall(r"\\b[A-Za-z]+(?:'[A-Za-z]+)?\\b", line["text"]):
+                    entry = vocabulary.lookup(word, line.get("translation_zh", ""))
+                    assert entry["meaning"] and "还没有可靠的中文词条" not in entry["meaning"], (scene_id, word)
+                    assert entry["phonetic"], (scene_id, word)
