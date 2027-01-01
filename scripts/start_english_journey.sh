@@ -74,7 +74,7 @@ if ! frontend_matches; then
   fi
   echo "正在启动前端（5173）…"
   cd "$FRONTEND" || exit 1
-  npm run dev -- --host 0.0.0.0 --strictPort >"$LOG_DIR/frontend.log" 2>&1 &
+  "$FRONTEND/node_modules/.bin/vite" --host 0.0.0.0 --strictPort >"$LOG_DIR/frontend.log" 2>&1 &
   FRONTEND_PID=$!
   ready=0
   for _ in $(seq 1 30); do
