@@ -205,11 +205,9 @@ def today_scenario(user=Depends(current_user), exclude_scenario_id: str | None =
         storage.latest_diagnostic_result(user["id"]),
         evidence,
     )
-    available_skills = {task["skill"] for task in scenario["tasks"]}
-    focus = next((item["skill"] for item in plan["priority_skills"] if item["skill"] in available_skills), None)
+    # Keep authored task order: each dialogue turn is paired with the task at the same index.
+    # Reordering tasks alone makes the learner see dialogue from a different activity.
     tasks = list(scenario["tasks"])
-    if focus:
-        tasks.sort(key=lambda task: task["skill"] != focus)
     identity = storage.get_user_identity(user["id"])
     protagonist = identity["protagonist"] if identity else "leon"
     return learning.public_scenario({**scenario, "tasks": tasks}, protagonist=protagonist)
