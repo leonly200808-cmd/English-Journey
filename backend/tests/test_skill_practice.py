@@ -201,3 +201,115 @@ def test_unlisted_natural_speaking_response_is_not_marked_wrong_or_counted_as_ev
     assert result["correct"] is None
     assert result["needs_review"] is True
     assert "先不判错" in result["feedback_zh"]
+
+
+def test_open_speaking_recording_returns_neutral_result_without_saving_learning_evidence(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage, speech_service
+    from app.security import hash_password
+
+    username = "openvoiceguard"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password("OpenVoicePass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+
+    calls = []
+    monkeypatch.setattr(
+        speech_service,
+        "transcribe_upload",
+        lambda *args, **kwargs: {
+            "transcript": "Would you mind repeating that for me?",
+            "engine": "test-local",
+        },
+    )
+    monkeypatch.setattr(storage, "append_learning_evidence", lambda evidence: calls.append(evidence))
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "OpenVoicePass123!",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.post(
+            "/api/learning/practice/speaking/submit-recording",
+            data={"item_id": "speak-a1-02"},
+            files={"audio": ("answer.wav", b"0" * 1024, "audio/wav")},
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["correct"] is None
+    assert payload["needs_review"] is True
+    assert payload["pronunciation"] is None
+    assert "evidence_id" not in payload
+    assert calls == []
+
+
+def test_fixed_pronunciation_recording_keeps_phoneme_analysis_and_saves_evidence(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage, speech_service
+    from app.security import hash_password
+
+    username = "repeatvoiceguard"
+    if storage.find_user(username) is None:
+        storage.save_user({
+            "username": username,
+            "password_hash": hash_password("RepeatVoicePass123!"),
+            "role": "learner",
+            "is_active": True,
+        })
+
+    calls = []
+    pronunciation = {
+        "available": True,
+        "reliable": True,
+        "score": 84,
+        "issues": [],
+        "feedback_zh": "这次没有发现达到提示阈值的明确发音问题。",
+    }
+    monkeypatch.setattr(
+        speech_service,
+        "transcribe_upload",
+        lambda *args, **kwargs: {
+            "transcript": "Hello, Emma.",
+            "engine": "test-local",
+            "pronunciation": pronunciation,
+        },
+    )
+    monkeypatch.setattr(
+        storage,
+        "append_learning_evidence",
+        lambda evidence: calls.append(evidence) or {"id": "test-evidence-repeat"},
+    )
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": username,
+            "password": "RepeatVoicePass123!",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        response = client.post(
+            "/api/learning/practice/pronunciation/submit-recording",
+            data={"item_id": "pron-a1-01"},
+            files={"audio": ("repeat.wav", b"0" * 1024, "audio/wav")},
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["correct"] is True
+    assert payload["pronunciation"] == pronunciation
+    assert payload["evidence_id"] == "test-evidence-repeat"
+    assert len(calls) == 1
+    assert calls[0]["skill"] == "pronunciation"
+    assert calls[0]["pronunciation"] == pronunciation
+
