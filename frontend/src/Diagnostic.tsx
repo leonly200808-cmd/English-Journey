@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const API_FINGERPRINT = "english-journey-api-0.4.9-adaptive-growth-kokoro-v1-recording-proof-v7-seven-skill-diagnostic-coverage";
 
@@ -45,6 +45,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
   const [loading,setLoading] = useState(true);
   const [submitting,setSubmitting] = useState(false);
   const [error,setError] = useState("");
+  const submitInFlight = useRef(false);
   useEffect(() => {
     let active=true;
     const headers = { Authorization: "Bearer " + token };
@@ -84,7 +85,8 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
     return ()=>{active=false;};
   },[token]);
   async function submit(){
-    if(!assessment || Object.keys(answers).length!==assessment.questions.length)return;
+    if(!assessment || Object.keys(answers).length!==assessment.questions.length || submitInFlight.current)return;
+    submitInFlight.current = true;
     setSubmitting(true);setError("");
     try{
       const response=await fetch("/api/learning/diagnostic/submit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(answers)});
@@ -95,7 +97,7 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       if (fingerprint !== API_FINGERPRINT) throw new Error("诊断提交接口版本不匹配，请更新并重启 English Journey。");
       setResult(body);
     }catch(e){setError(e instanceof Error?e.message:"提交失败，请检查网络");}
-    finally{setSubmitting(false);}
+    finally{submitInFlight.current = false;setSubmitting(false);}
   }
   return <main className="page lesson-page">
     <div className="lesson-heading"><button className="back-button" onClick={() => onBack()} aria-label="返回首页">‹</button><div><span className="eyebrow">EMMA'S PLACEMENT CHECK</span><strong>{assessment?.title||"英语起点诊断"}</strong></div><span className="task-count">{Object.keys(answers).length} / {assessment?.questions.length||0}</span></div>
