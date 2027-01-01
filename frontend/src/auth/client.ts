@@ -44,12 +44,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function checkBackend(): Promise<void> {
-  const response = await fetch("/api/health");
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 5000);
+  let response: Response;
+  try {
+    response = await fetch("/api/health", { signal: controller.signal, cache: "no-store" });
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "AbortError") {
+      throw new AuthApiError("连接后端超时（5 秒）。请检查本机服务是否启动；账号数据没有被修改。", 408);
+    }
+    throw new AuthApiError("无法连接 English Journey 后端。请确认桌面启动器已启动服务；账号数据没有被修改。", 0);
+  } finally {
+    window.clearTimeout(timeout);
+  }
+
   const health = await readJson(response);
   if (!response.ok) {
     throw new AuthApiError(typeof health.detail === "string" ? health.detail : "后端健康检查失败。", response.status);
   }
-  if (health.api_fingerprint !== AUTH_API_FINGERPRINT) {
+  if (health.app !== "English Journey" || health.api_fingerprint !== AUTH_API_FINGERPRINT) {
     throw new AuthApiError("检测到旧版或不匹配的后端服务。请使用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。", 409);
   }
 }
