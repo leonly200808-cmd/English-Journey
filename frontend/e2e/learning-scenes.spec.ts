@@ -120,7 +120,7 @@ test("tapping an English word shows its Chinese meaning inside the viewport", as
   await openAppWithCompletedDiagnostic(page);
   await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
   const lookupResponse = page.waitForResponse(response => response.url().includes("/api/learning/words/lookup") && response.request().method() === "POST");
-  await page.getByRole("button", { name: "where", exact: true }).click();
+  await page.getByRole("button", { name: "where", exact: true }).first().click();
   await lookupResponse;
   const card = page.getByRole("dialog", { name: "where 单词释义" });
   await expect(card).toBeVisible();
