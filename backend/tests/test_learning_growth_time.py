@@ -321,3 +321,30 @@ def test_remaining_goal_rounds_up_until_the_target_is_really_reached():
     )
     assert plan["remaining_minutes_today"] == 1
     assert plan["planned_minutes_today"] == 1
+
+
+def test_learning_plan_api_passes_fractional_session_time_to_plan_builder(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    from app import main
+
+    client, headers, learner = _client(monkeypatch, tmp_path, "fractional-plan-api")
+    session = storage.start_study_session(learner["id"], "lesson")
+    data = storage._read()
+    entry = next(item for item in data["study_sessions"] if item["id"] == session["id"])
+    entry["started_at"] = datetime.now(timezone.utc).isoformat()
+    entry["duration_seconds"] = 62.75
+    entry["is_active"] = False
+    entry["ended_at"] = datetime.now(timezone.utc).isoformat()
+    storage._write(data)
+
+    captured = {}
+
+    def capture_plan(*args, **kwargs):
+        captured["study_minutes_today"] = kwargs["study_minutes_today"]
+        return {"study_minutes_today": kwargs["study_minutes_today"]}
+
+    monkeypatch.setattr(main.learning_plan, "build_plan", capture_plan)
+    response = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
+
+    assert response.status_code == 200
+    assert captured["study_minutes_today"] == 62.75 / 60
