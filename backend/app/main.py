@@ -3,7 +3,8 @@ import ipaddress
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile\nfrom fastapi.responses import StreamingResponse
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import storage
@@ -13,7 +14,8 @@ from . import learning_plan
 from . import vocabulary
 from . import skill_practice
 from . import error_insights
-from . import speech_service\nfrom . import local_tts
+from . import speech_service
+from . import local_tts
 from .dependencies import current_user
 from .auth.router import router as auth_router
 from .logging_config import configure_logging
