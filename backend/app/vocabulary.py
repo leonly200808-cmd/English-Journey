@@ -740,18 +740,58 @@ WORDS = {
     "Leon": ("/ˈliːɑːn/", "Leon（人名）", "专有名词", "男性英文名；本软件故事中的角色名。", "Leon is a student.", "Leon 是一名学生。"),
 }
 
-def lookup(word: str) -> dict:
+def _word_form_candidates(word: str) -> list[tuple[str, str]]:
+    """Return conservative base-form candidates with an explanation of the inflection."""
+    candidates: list[tuple[str, str]] = []
+    if len(word) > 5 and word.endswith("ies"):
+        candidates.append((word[:-3] + "y", "这是以 -ies 结尾的第三人称单数或复数形式，基础词形通常以辅音字母+y 结尾。"))
+    if len(word) > 5 and word.endswith("ing"):
+        stem = word[:-3]
+        candidates.append((stem, "这是动词的 -ing 形式，常用于进行时或作动名词。"))
+        if len(stem) > 2 and stem[-1] == stem[-2]:
+            candidates.append((stem[:-1], "这是动词的 -ing 形式，词尾辅音字母发生了双写。"))
+        candidates.append((stem + "e", "这是动词的 -ing 形式，基础词形通常以不发音的 e 结尾。"))
+    if len(word) > 4 and word.endswith("ied"):
+        candidates.append((word[:-3] + "y", "这是以 -ied 结尾的过去式或过去分词，基础词形通常以辅音字母+y 结尾。"))
+    if len(word) > 4 and word.endswith("ed"):
+        stem = word[:-2]
+        candidates.append((stem, "这是动词的过去式或过去分词。"))
+        if len(stem) > 2 and stem[-1] == stem[-2]:
+            candidates.append((stem[:-1], "这是动词过去式或过去分词，词尾辅音字母发生了双写。"))
+        candidates.append((stem + "e", "这是以 -d 结尾的过去式或过去分词，基础词形通常以 e 结尾。"))
+    if len(word) > 4 and word.endswith("es"):
+        candidates.append((word[:-2], "这是以 -es 结尾的复数或第三人称单数形式。"))
+        candidates.append((word[:-1], "这是词尾加 -s/-es 的变化形式。"))
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        candidates.append((word[:-1], "这是名词复数或动词第三人称单数形式。"))
+    # Preserve order while removing duplicate candidates.
+    seen: set[str] = set()
+    return [(base, note) for base, note in candidates if base not in seen and not seen.add(base)]
+
+
+def lookup(word: str, context: str = "") -> dict:
     normalized = word.strip().casefold()
     if not normalized or len(normalized) > 80 or not normalized.replace("-", "").replace("'", "").isalpha():
         raise ValueError("请输入一个有效的英文单词")
     entry = WORDS.get(normalized)
+    inferred_note = ""
+    if entry is None:
+        for base, note in _word_form_candidates(normalized):
+            if base in WORDS:
+                entry = WORDS[base]
+                inferred_note = note
+                break
     if entry:
         phonetic, meaning, part_of_speech, usage, example, example_zh = entry
+        if inferred_note:
+            phonetic = ""
+            part_of_speech = f"{part_of_speech}（词形推断）"
+            usage = f"{inferred_note} {usage}"
     else:
-        phonetic, meaning = "", "这个词暂时没有专门词条。"
-        part_of_speech = "待补充"
-        usage = "先结合当前句子理解这个词。词义和用法会继续完善；你也可以先看下面的原句语境。"
-        example, example_zh = "", ""
+        phonetic, meaning = "", "这个词目前还没有可靠的中文词条。"
+        part_of_speech = "暂未收录"
+        usage = "已保留你点击时的原句语境。当前离线词库没有可靠释义，因此不会猜测词义；后续会补充经过核对的中文释义。"
+        example, example_zh = context.strip(), ""
     return {
         "word": normalized,
         "phonetic": phonetic,
