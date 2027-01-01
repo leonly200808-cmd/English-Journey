@@ -413,7 +413,7 @@ def learning_growth(user=Depends(current_user)):
     ]
     recent_7 = [item for item in daily_series[-7:]]
     recent_30_sessions = sessions
-    last_7_minutes = round(sum(item["minutes"] for item in recent_7"), 1)
+    last_7_minutes = round(sum(item["minutes"] for item in recent_7), 1)
     last_30_minutes = round(sum(
         int(item.get("duration_seconds", 0)) / 60
         for item in recent_30_sessions
@@ -454,7 +454,7 @@ def learning_growth(user=Depends(current_user)):
         "last_30_days_minutes": last_30_minutes,
         "goal_progress_percent": min(100, round(today_minutes / max(goal, 1) * 100)),
         "active_days_7": sum(1 for item in recent_7 if item["minutes"] >= 1),
-        "session_count_7": sum(1 for item in sessions if (today - datetime.fromisoformat(item["started_at"]).date()).days < 7),
+        "session_count_7": sum(1 for item in sessions if 0 <= (today - datetime.fromisoformat(item["started_at"]).date()).days < 7),
         "daily": daily_series,
         "skill_trends": skill_trends,
         "note_zh": "只统计前台实际学习时段；切到后台或长时间无心跳不会持续累计。能力趋势只使用可验证的学习证据。",
