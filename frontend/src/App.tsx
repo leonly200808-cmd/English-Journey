@@ -16,7 +16,7 @@ type Overview = { completed_tasks: number; correct_tasks: number; total_attempts
 type StudyPlan = { daily_goal_minutes: number; estimated_level: string; priority_skills: Array<{skill:string;label_zh:string;estimated_accuracy:number;evidence_count:number;basis:string}>; daily_blocks: Array<{minutes:number;focus:string;skills:string[]}>; adaptive:boolean; note_zh:string };
 const skillLabels: Record<string, string> = { speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" };
 type WordCard = { word: string; phonetic: string; meaning: string; speaker?: "emma" | "leon"; part_of_speech?: string; usage?: string; example?: string; example_zh?: string; context_translation_zh?: string; lookup_count: number; added_to_review?: boolean; is_mastered?: boolean };
-type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[] };
+type ReviewWord = { word: string; phonetic: string; meaning: string; lookup_count: number; contexts: string[]; repetitions?: number; interval_days?: number; due_at?: string; review_status?: string };
 type SkillProgress = { skill: string; label_zh: string; estimated_level: string; accuracy: number | null; evidence_count: number; practice_attempts: number; status_zh: string; measurement_note_zh?: string };
 type WeakPoint = { label_zh: string; description_zh: string; domain: "spoken" | "written"; skill: string; evidence_count: number; status_zh: string; tips: string[] };
 type WeakPointSummary = { recurring_errors: WeakPoint[]; watching: WeakPoint[]; note_zh: string };
@@ -65,7 +65,7 @@ function JourneyApp() {
   const [submitting, setSubmitting] = useState(false);
   const [lessonError, setLessonError] = useState("");
   const [lookup, setLookup] = useState<WordCard | null>(null);
-  const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
+  const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);\n  const [reviewActionWord, setReviewActionWord] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showChineseHelp, setShowChineseHelp] = useState(false);
   const [dialogueTranslations, setDialogueTranslations] = useState<Record<number, boolean>>({});
@@ -106,7 +106,7 @@ function JourneyApp() {
     setSubmitting(false);
     setLessonError("");
     setLookup(null);
-    setReviewWords([]);
+    setReviewWords([]);\n    setReviewActionWord(null);
     setGoalMinutes(60);
     setShowHint(false);
     setShowChineseHelp(false);
@@ -331,6 +331,29 @@ function JourneyApp() {
       setFocusedError(error instanceof Error ? error.message : "提交失败，请稍后再试");
     } finally {
       setFocusedLoading(false);
+    }
+  }
+
+  async function gradeReviewWord(word: string, rating: "again" | "remember") {
+    if (reviewActionWord) return;
+    setReviewActionWord(word);
+    try {
+      const response = await fetch(`/api/learning/review/${encodeURIComponent(word)}/grade`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ rating })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "复习结果保存失败");
+      const refreshed = await fetch("/api/learning/review", { headers: { Authorization: "Bearer " + token } });
+      if (refreshed.ok) {
+        const review = await refreshed.json();
+        setReviewWords(review.items ?? []);
+      }
+    } catch (error) {
+      setLessonError(error instanceof Error ? error.message : "复习结果保存失败，请重试。");
+    } finally {
+      setReviewActionWord(null);
     }
   }
 
@@ -810,7 +833,7 @@ function JourneyApp() {
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
       {studyPlan && <section className="task-card"><span className="pill">你的动态学习路线</span><h2>初始综合参考 {studyPlan.estimated_level}</h2><p className="task-chinese">七项能力分别评估，强项不会掩盖薄弱项。选择一项能力，开始有针对性的强化。</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
       <section className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>故事情境学习记录</strong><p>已完成 {completedCount} 个互动任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></section>
-      {reviewWords.length > 0 && <section className="task-card"><span className="pill">你的待复习词汇</span><h2>{reviewWords.length} 个需要巩固的词</h2><div className="answer-list">{reviewWords.slice(0,12).map(item => <button className="answer-option" key={item.word} onClick={() => openWord(item.word, item.contexts.join("；"))}><span><strong>{item.word}</strong><small style={{display:"block",color:"#8b969c",marginTop:3}}>{item.phonetic} · 查询 {item.lookup_count} 次</small></span><span>{item.meaning}</span></button>)}</div></section>}
+      {reviewWords.length > 0 && <section className="task-card"><span className="pill">间隔复习 · 到期词汇</span><h2>今天有 {reviewWords.length} 个词需要回顾</h2><p className="task-chinese">先回忆意思，再诚实选择记忆情况。答不出来不会惩罚，只会更早安排下一次复习。</p><div className="answer-list">{reviewWords.slice(0,12).map(item => <article className="setting-card" key={item.word}><div><strong>{item.word}</strong><span>{item.phonetic} · 查询 {item.lookup_count} 次</span><small>{item.meaning}</small><button type="button" className="text-button" onClick={() => openWord(item.word, item.contexts.join("；"))}>查看释义与例句</button></div><div className="review-actions"><button type="button" className="text-button" disabled={Boolean(reviewActionWord)} onClick={() => gradeReviewWord(item.word, "again")}>{reviewActionWord === item.word ? "保存中…" : "还不熟"}</button><button type="button" className="text-button" disabled={Boolean(reviewActionWord)} onClick={() => gradeReviewWord(item.word, "remember")}>记住了</button></div></article>)}</div></section>}
       <p className="muted-note">专项练习不是孤立刷题：完成后回到新的故事情境，系统再观察你能否自然运用。</p><button className="primary-button" onClick={startLesson} disabled={!scenario}>继续故事情境 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></main>}
 
     {tab === "practice" && <main className="page simple-page"><p className="eyebrow">PRACTICE STUDIO</p><h1>把学到的，练成自己的。</h1>
