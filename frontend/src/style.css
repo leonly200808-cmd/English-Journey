@@ -206,3 +206,69 @@ button:disabled{cursor:not-allowed}
 .admin-selected-user label{display:grid;gap:7px;font-size:12px;color:#5d6b75}
 .admin-delete-button{min-height:42px;border:1px solid #e7c9c2;border-radius:10px;background:#fff6f4;color:#9a5148;padding:9px 12px;font-size:12px;font-weight:650;cursor:pointer}
 .admin-selected-user input{width:100%;min-height:42px;border:1px solid #e2ddd3;border-radius:10px;padding:10px 12px;color:#405365;background:#fff;font-size:13px}
+
+/* My page: structured profile and settings interior */
+.my-page{max-width:820px;padding-top:38px;padding-bottom:42px}
+.my-page-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.my-page-heading h1{margin:0 0 6px}
+.my-page-heading>div>p:last-child{margin:0;color:#87939a;font-size:13px}
+.my-page-seal{width:48px;height:48px;border:1px solid #d8c49e;border-radius:15px;display:grid;place-items:center;color:#a17d49;font:600 16px Georgia,serif;background:#fbf7ee}
+.my-profile-hero{display:flex;align-items:center;gap:18px;padding:22px 24px;background:linear-gradient(115deg,#fffdf8,#f2f0e8);border:1px solid #e8dfcf;border-radius:22px;box-shadow:0 12px 32px rgba(53,69,80,.05)}
+.my-profile-avatar{width:76px;height:76px;flex:none;display:grid;place-items:center;background:#e9eee9;border-radius:17px;overflow:hidden}
+.my-profile-avatar img{width:100%;height:100%;object-fit:contain}
+.my-profile-copy{min-width:0;flex:1}
+.my-profile-kicker{font-size:9px;letter-spacing:.16em;color:#a17d49;font-weight:700}
+.my-profile-copy h2{font:500 22px "Noto Serif SC",serif;color:#2c4053;margin:5px 0}
+.my-profile-copy p{font-size:12px;color:#849097;margin:0}
+.my-profile-status,.my-lock-label{font-size:10px;color:#728b79;background:#edf3ed;padding:6px 9px;border-radius:20px;white-space:nowrap}
+.my-section{margin-top:27px}
+.my-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.my-section-heading>div{display:flex;align-items:center;gap:12px}
+.my-section-number{font:italic 16px Georgia,serif;color:#b18b51;border-right:1px solid #e4d9c5;padding-right:12px}
+.my-section-heading h2{font:500 17px "Noto Serif SC",serif;color:#35485a;margin:0 0 3px}
+.my-section-heading p{font-size:11px;color:#929ca1;margin:0}
+.my-menu-card{background:#fff;border:1px solid #e9e5dc;border-radius:17px;overflow:hidden}
+.my-menu-row{display:flex;align-items:center;gap:13px;min-height:70px;padding:12px 17px;border-bottom:1px solid #f0ede7}
+.my-menu-row:last-child{border-bottom:0}
+.my-menu-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;background:#f5f0e5;color:#a17d49;font-size:15px}
+.my-menu-row>div{display:grid;gap:4px;min-width:0;flex:1}
+.my-menu-row strong{font-size:13px;color:#405365;font-weight:650}
+.my-menu-row small{font-size:11px;color:#929ca1}
+.my-menu-value{font-size:11px;color:#8b969c;white-space:nowrap}
+.my-inline-action{border:0;background:none;color:#a17d49;font-size:11px;white-space:nowrap;cursor:pointer;padding:8px 0 8px 8px}
+.my-menu-button{width:100%;text-align:left;background:#fff;border-top:0;border-left:0;border-right:0;cursor:pointer;font:inherit}
+.my-menu-button:hover{background:#fcfaf5}
+.my-chevron{font-size:23px;color:#b19a73}
+.my-lock-label{font-size:10px}
+.my-preference-card{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px;background:#fff;border:1px solid #e9e5dc;border-radius:17px}
+.my-preference-copy{display:flex;align-items:center;gap:12px}
+.my-preference-symbol{width:36px;height:36px;display:grid;place-items:center;background:#f5f0e5;border-radius:11px;color:#a17d49;font-size:18px}
+.my-preference-copy strong{font-size:13px;color:#405365}
+.my-preference-copy p{font-size:11px;color:#929ca1;margin:4px 0 0}
+.my-preference-card select{border:1px solid #e2ddd3;border-radius:10px;background:#fff;padding:9px 10px;color:#536473;font-size:12px}
+.my-helper-note{font-size:11px;color:#929ca1;margin:9px 2px 0}
+.my-admin-tag{font-size:9px;letter-spacing:.12em;color:#9b7948;border:1px solid #e6d8bd;border-radius:20px;padding:5px 8px}
+.my-security-section{padding-top:22px;border-top:1px solid #e8e2d7}
+.my-security-status{font-size:10px;color:#78917c}
+.my-security-account{display:flex;align-items:center;gap:10px;padding:13px 15px;background:#f3f5f0;border-radius:12px;margin-bottom:12px}
+.my-security-dot{width:7px;height:7px;border-radius:50%;background:#7e9d80}
+.my-security-account div{display:grid;gap:3px;flex:1}
+.my-security-account strong{font-size:12px;color:#405365}
+.my-security-account small,.my-security-account>span:last-child{font-size:10px;color:#8b969c}
+.my-password-card{margin-top:0;border-radius:15px}
+.my-security-actions{margin-top:12px}
+.my-page-footnote{text-align:center;font-size:10px;letter-spacing:.04em;color:#a0a7a8;margin:30px 0 0}
+@media(max-width:520px){
+ .my-page{padding-top:27px;padding-bottom:30px}
+ .my-profile-hero{padding:17px 15px;gap:12px;flex-wrap:wrap}
+ .my-profile-avatar{width:64px;height:64px}
+ .my-profile-copy h2{font-size:19px}
+ .my-profile-status{font-size:9px}
+ .my-section{margin-top:23px}
+ .my-menu-row{gap:10px;padding:11px 12px;min-height:66px}
+ .my-menu-value{font-size:10px}
+ .my-preference-card{padding:14px;align-items:flex-start}
+ .my-preference-copy p{max-width:180px;line-height:1.5}
+ .my-preference-card select{max-width:112px}
+ .my-section-heading h2{font-size:16px}
+}
