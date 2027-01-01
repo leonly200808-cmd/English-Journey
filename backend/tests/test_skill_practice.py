@@ -408,3 +408,66 @@ def test_neutral_scenario_speaking_result_is_not_saved_as_learning_evidence(monk
     assert payload["needs_review"] is True
     assert "evidence_id" not in payload
     assert calls == []
+
+
+def test_free_form_written_answers_outside_examples_are_not_assumed_wrong():
+    from app import learning
+
+    result = learning.evaluate(
+        "cambridge-library-01",
+        "library-05-writing",
+        "Could I borrow this book, please?",
+    )
+
+    assert result["correct"] is None
+    assert result["needs_review"] is True
+
+
+def test_rule_based_writing_gaps_emit_specific_error_tags():
+    result = skill_practice.evaluate(
+        "writing",
+        "write-b2-01",
+        "Although it was hard.",
+    )
+
+    assert result["correct"] is False
+    assert result["error_tags"] == ["writing-although-contrast"]
+
+
+def test_error_insights_only_promote_repeated_verified_evidence():
+    from app.error_insights import build_error_insights
+
+    writing_record = {
+        "correct": False,
+        "error_tags": ["writing-although-contrast"],
+        "created_at": "2027-01-01T10:00:00+00:00",
+    }
+    reliable_pronunciation = {
+        "correct": True,
+        "pronunciation": {
+            "reliable": True,
+            "issues": [{"word": "think", "expected_phone": "θ", "tip_zh": "注意舌尖轻触齿间。"}],
+        },
+        "created_at": "2027-01-01T11:00:00+00:00",
+    }
+    uncertain_pronunciation = {
+        "correct": True,
+        "pronunciation": {
+            "reliable": False,
+            "issues": [{"word": "think", "expected_phone": "θ", "tip_zh": "不可靠结果不应计入。"}],
+        },
+        "created_at": "2027-01-01T12:00:00+00:00",
+    }
+
+    result = build_error_insights([
+        writing_record,
+        dict(writing_record, created_at="2027-01-02T10:00:00+00:00"),
+        reliable_pronunciation,
+        dict(reliable_pronunciation, created_at="2027-01-02T11:00:00+00:00"),
+        uncertain_pronunciation,
+    ])
+
+    assert len(result["recurring_errors"]) == 2
+    assert {item["domain"] for item in result["recurring_errors"]} == {"spoken", "written"}
+    assert all(item["evidence_count"] == 2 for item in result["recurring_errors"])
+    assert all(item["skill"] in {"writing", "pronunciation"} for item in result["recurring_errors"])
