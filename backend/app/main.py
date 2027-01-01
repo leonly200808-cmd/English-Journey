@@ -3,7 +3,7 @@ import ipaddress
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from . import storage
@@ -12,6 +12,7 @@ from . import diagnostic
 from . import learning_plan
 from . import vocabulary
 from . import skill_practice
+from . import speech_service
 from .dependencies import current_user
 from .auth.router import router as auth_router
 from .logging_config import configure_logging
@@ -123,6 +124,14 @@ class StoryIdentityInput(BaseModel):
 class SkillPracticeSubmission(BaseModel):
     item_id: str = Field(min_length=1, max_length=80)
     answer: str = Field(min_length=1, max_length=500)
+
+
+@app.post("/api/learning/speech/transcribe")
+def transcribe_speech(audio: UploadFile = File(...), user=Depends(current_user)):
+    try:
+        return speech_service.transcribe_upload(audio)
+    finally:
+        audio.file.close()
 
 
 @app.post("/api/learning/words/lookup")
