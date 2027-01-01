@@ -655,6 +655,8 @@ function JourneyApp() {
         const review = await reviewResponse.json();
         setReviewWords(review.items ?? []);
       }
+      const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
+      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
     } catch (error) {
       setLookup({ word: normalized, phonetic: "", meaning: error instanceof Error ? error.message : "查询失败", context_translation_zh: contextTranslationZh, lookup_count: 0, speaker });
     }
