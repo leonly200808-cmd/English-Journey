@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 type Option = { id: string; text: string };
 type Question = { id: string; skill: string; kind?: string; prompt: string; instruction_zh: string; options?: Option[] };
 type Assessment = { title: string; description: string; estimated_minutes: number; questions: Question[] };
-type Result = { score: number; correct: number; total: number; estimated_level: string; note_zh: string; skill_breakdown: Record<string, {correct:number;total:number}> };
+type Result = { score: number; correct: number; total: number; question_count?: number; unscored_total?: number; estimated_level: string; note_zh: string; skill_breakdown: Record<string, {correct:number;total:number;unscored?:number}> };
 
 export default function Diagnostic({ token, onBack }: { token: string; onBack: (completed?: boolean) => void }) {
   const [assessment,setAssessment] = useState<Assessment|null>(null);
@@ -41,8 +41,8 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       <h2>{q.prompt}</h2><p className="task-chinese">{q.instruction_zh}</p>
       {q.kind === "short_text" ? <label className="writing-answer"><span>你的英文表达</span><textarea value={answers[q.id] || ""} onChange={event=>setAnswers(v=>({...v,[q.id]:event.target.value}))} placeholder="在这里写出你的英文句子…" rows={3} disabled={Boolean(result)} /></label> : <div className="answer-list">{(q.options ?? []).map((o,j)=><button key={o.id} className={"answer-option"+(answers[q.id]===o.id?" selected":"")} onClick={()=>!result&&setAnswers(v=>({...v,[q.id]:o.id}))} disabled={Boolean(result)}><span className="option-letter">{String.fromCharCode(65+j)}</span><span>{o.text}</span></button>)}</div>}
     </section>)}
-    {result&&<section className="task-card"><span className="pill">初步评估结果</span><h2>当前估测水平：{result.estimated_level}</h2><p className="task-chinese">答对 {result.correct} / {result.total} 题 · {result.score} 分</p>
-      <div className="answer-list">{Object.entries(result.skill_breakdown).map(([skill,score])=><div key={skill} className="setting-card"><div><strong>{({vocabulary:"词汇",grammar:"语法",reading:"阅读"} as Record<string,string>)[skill]||skill}</strong><span>{score.correct} / {score.total} 题正确</span></div><strong>{Math.round(score.correct/score.total*100)}%</strong></div>)}</div>
+    {result&&<section className="task-card"><span className="pill">初步评估结果</span><h2>当前估测水平：{result.estimated_level}</h2><p className="task-chinese">答对 {result.correct} / {result.total} 道可评分题 · {result.score} 分{result.unscored_total ? ` · ${result.unscored_total} 题暂不评分` : ""}</p>
+      <div className="answer-list">{Object.entries(result.skill_breakdown).map(([skill,score])=><div key={skill} className="setting-card"><div><strong>{({vocabulary:"词汇",grammar:"语法",reading:"阅读",writing:"写作"} as Record<string,string>)[skill]||skill}</strong><span>{score.total > 0 ? `${score.correct} / ${score.total} 题正确` : "本次没有可可靠评分的表达，继续收集证据"}</span></div><strong>{score.total > 0 ? `${Math.round(score.correct/score.total*100)}%` : "待评估"}</strong></div>)}</div>
       <p>{result.note_zh}</p><button className="primary-button task-submit" onClick={() => onBack(true)}>进入今日学习</button></section>}
     {!result&&<button className="primary-button task-submit" onClick={submit} disabled={!assessment||Object.keys(answers).length!==assessment.questions.length||submitting}>{submitting?"正在分析…":"提交并查看初步结果"}</button>}
     {error&&<p className="auth-error" role="alert">{error}</p>}
