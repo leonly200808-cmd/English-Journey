@@ -68,7 +68,7 @@ def health():
             "/api/auth/change-password", "/api/admin/users",
             "/api/admin/users/{user_id}/gender",
             "/api/admin/users/{user_id}/reset-password",
-            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/review", "/api/learning/review/{word}/grade", "/_local/account-store",
+            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/review", "/api/learning/review/{word}/grade", "/api/learning/time/sessions", "/api/learning/time/sessions/{session_id}/heartbeat", "/api/learning/time/sessions/{session_id}/finish", "/api/learning/growth", "/_local/account-store",
         ],
         "persistence": "json-file-development-store",
         "account_store": "ready",
@@ -119,6 +119,13 @@ class ProfilePreferencesInput(BaseModel):
 
 class VocabularyReviewGrade(BaseModel):
     rating: str = Field(pattern="^(again|remember)$")
+
+class StudySessionStart(BaseModel):
+    activity: str = Field(pattern="^(lesson|practice)$")
+
+
+class StudySessionHeartbeat(BaseModel):
+    active: bool = True
 
 
 class StoryIdentityInput(BaseModel):
@@ -349,6 +356,108 @@ def learning_overview(user=Depends(current_user)):
         "correct_tasks": sum(1 for item in evidence if item["correct"]),
         "total_attempts": len(evidence),
         "evidence": evidence,
+    }
+
+
+@app.post("/api/learning/time/sessions")
+def start_learning_time_session(payload: StudySessionStart, user=Depends(current_user)):
+    try:
+        return storage.start_study_session(user["id"], payload.activity)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.post("/api/learning/time/sessions/{session_id}/heartbeat")
+def heartbeat_learning_time_session(session_id: str, payload: StudySessionHeartbeat, user=Depends(current_user)):
+    result = storage.heartbeat_study_session(user["id"], session_id, payload.active)
+    if result is None:
+        raise HTTPException(status_code=404, detail="学习计时会话不存在或已结束")
+    return {"duration_seconds": result["duration_seconds"], "is_active": result["is_active"]}
+
+
+@app.post("/api/learning/time/sessions/{session_id}/finish")
+def finish_learning_time_session(session_id: str, user=Depends(current_user)):
+    result = storage.finish_study_session(user["id"], session_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="学习计时会话不存在或已结束")
+    return {"duration_seconds": result["duration_seconds"], "ended_at": result["ended_at"]}
+
+
+@app.get("/api/learning/growth")
+def learning_growth(user=Depends(current_user)):
+    from datetime import date, timedelta
+
+    sessions = storage.list_study_sessions(user["id"])
+    evidence = storage.list_learning_evidence(user["id"])
+    today = datetime.now(timezone.utc).date()
+    days = [today - timedelta(days=offset) for offset in range(13, -1, -1)]
+    daily = {day.isoformat(): {"date": day.isoformat(), "minutes": 0, "tasks": 0, "correct": 0} for day in days}
+    for session in sessions:
+        try:
+            day_key = datetime.fromisoformat(session["started_at"]).date().isoformat()
+            if day_key in daily:
+                daily[day_key]["minutes"] += int(session.get("duration_seconds", 0)) / 60
+        except (KeyError, TypeError, ValueError):
+            continue
+    for item in evidence:
+        try:
+            day_key = datetime.fromisoformat(item["created_at"]).date().isoformat()
+            if day_key in daily:
+                daily[day_key]["tasks"] += 1
+                daily[day_key]["correct"] += int(bool(item.get("correct")))
+        except (KeyError, TypeError, ValueError):
+            continue
+    daily_series = [
+        {**item, "minutes": round(item["minutes"], 1)}
+        for item in daily.values()
+    ]
+    recent_7 = [item for item in daily_series[-7:]]
+    recent_30_sessions = sessions
+    last_7_minutes = round(sum(item["minutes"] for item in recent_7"), 1)
+    last_30_minutes = round(sum(
+        int(item.get("duration_seconds", 0)) / 60
+        for item in recent_30_sessions
+        if (today - datetime.fromisoformat(item["started_at"]).date()).days < 30
+        and (today - datetime.fromisoformat(item["started_at"]).date()).days >= 0
+    ), 1)
+    goal = storage.get_user_preferences(user["id"])["daily_goal_minutes"]
+    today_minutes = round(daily_series[-1]["minutes"], 1)
+    skill_weeks: dict[str, dict[str, dict[str, int]]] = {}
+    for item in evidence:
+        try:
+            event_date = datetime.fromisoformat(item["created_at"]).date()
+            if (today - event_date).days > 27 or (today - event_date).days < 0:
+                continue
+            week = (event_date - timedelta(days=event_date.weekday())).isoformat()
+            skill = item.get("skill")
+            if not skill:
+                continue
+            bucket = skill_weeks.setdefault(skill, {}).setdefault(week, {"correct": 0, "total": 0})
+            bucket["total"] += 1
+            bucket["correct"] += int(bool(item.get("correct")))
+        except (KeyError, TypeError, ValueError):
+            continue
+    skill_trends = []
+    for skill, weeks in skill_weeks.items():
+        points = [
+            {"week": week, "accuracy": round(values["correct"] / values["total"] * 100), "attempts": values["total"]}
+            for week, values in sorted(weeks.items())
+            if values["total"] >= 2
+        ]
+        if points:
+            skill_trends.append({"skill": skill, "skill_zh": learning_plan.SKILL_NAMES.get(skill, skill), "points": points})
+    return {
+        "today_utc": today.isoformat(),
+        "daily_goal_minutes": goal,
+        "today_minutes": today_minutes,
+        "last_7_days_minutes": last_7_minutes,
+        "last_30_days_minutes": last_30_minutes,
+        "goal_progress_percent": min(100, round(today_minutes / max(goal, 1) * 100)),
+        "active_days_7": sum(1 for item in recent_7 if item["minutes"] >= 1),
+        "session_count_7": sum(1 for item in sessions if (today - datetime.fromisoformat(item["started_at"]).date()).days < 7),
+        "daily": daily_series,
+        "skill_trends": skill_trends,
+        "note_zh": "只统计前台实际学习时段；切到后台或长时间无心跳不会持续累计。能力趋势只使用可验证的学习证据。",
     }
 
 
