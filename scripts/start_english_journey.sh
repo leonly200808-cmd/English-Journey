@@ -32,7 +32,7 @@ fi
 
 health_matches() {
   curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
-    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.3.1-auth-recovery-v2" else 1)' >/dev/null 2>&1
+    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.0-auth-core-v1" else 1)' >/dev/null 2>&1
 }
 
 if ! health_matches; then
