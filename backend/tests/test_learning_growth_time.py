@@ -555,3 +555,22 @@ def test_core_learning_loop_connects_focused_practice_to_new_scene_and_back_to_p
     assert final_plan.json()["observed_attempts"] == 2
     grammar = next(item for item in final_plan.json()["priority_skills"] if item["skill"] == "grammar")
     assert grammar["evidence_count"] >= 1
+
+
+
+def test_initial_diagnostic_accepts_natural_equivalent_coffee_orders():
+    from app import diagnostic
+
+    answers = {
+        "vocab-01": "a",
+        "grammar-01": "b",
+        "meaning-01": "a",
+        "grammar-02": "b",
+        "vocab-02": "b",
+        "reading-02": "a",
+        "grammar-03": "b",
+        "meaning-02": "a",
+        "writing-01": "Can I have a hot coffee, please?",
+    }
+    result = diagnostic.evaluate(answers)
+    assert result["skill_breakdown"]["writing"] == {"correct": 1, "total": 1}
