@@ -124,7 +124,7 @@ stop_owned_listener() {
 
 health_matches() {
   curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
-    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.0-auth-core-v1" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
+    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.1-admin-reset-v2" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
 if ! health_matches; then
@@ -161,7 +161,7 @@ frontend_matches() {
   # serve the same entry page while proxying API calls to the wrong backend.
   # Verify the backend reached THROUGH Vite's /api proxy is this checkout.
   curl -fsS --max-time 2 http://127.0.0.1:5173/api/health 2>/dev/null |
-    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.0-auth-core-v1" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
+    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.1-admin-reset-v2" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
 if ! frontend_matches; then
