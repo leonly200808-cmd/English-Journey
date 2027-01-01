@@ -128,7 +128,7 @@ function JourneyApp() {
   }, [passwordFormOpen]);
 
   useEffect(() => {
-    if (!token || !user) return;
+    if (!token || !user || tab !== "home") return;
     let active = true;
     const headers = { Authorization: "Bearer " + token };
     Promise.all([
@@ -146,7 +146,7 @@ function JourneyApp() {
       if (active) { setScenario(today); setOverview(progress); setLessonError(""); }
     }).catch(error => { if (active) setLessonError(error instanceof Error ? error.message : "学习内容加载失败"); });
     return () => { active = false; };
-  }, [token, user]);
+  }, [token, user, tab]);
 
   useEffect(() => {
     if (!token || !user) return;
