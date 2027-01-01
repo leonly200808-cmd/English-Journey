@@ -594,6 +594,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     transcribed = client.post(
         "/api/learning/speech/transcribe",
         files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+        data={"scenario_id": "cambridge-library-01", "task_id": "library-01-find"},
         headers=headers,
     )
     assert transcribed.status_code == 200
