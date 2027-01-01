@@ -796,6 +796,28 @@ WORDS = {
     "exactly": ("/ɪɡˈzæktli/", "确切地；正是", "副词", "用于强调信息准确或完全一致。", "That's exactly right.", "那完全正确。"),
     "today's": ("/təˈdeɪz/", "今天的", "所有格形式", "today's + 名词表示“今天的……”。", "Today's lesson is about travel.", "今天的课程是关于出行的。"),
     "two": ("/tuː/", "二；两个", "数词", "数字 2；two people 表示两个人。", "A table for two, please.", "请给我们一张双人桌。"),
+    # Additional words used by the extended story episodes.
+    "beside": ("/bɪˈsaɪd/", "在……旁边", "介词", "表示位置相邻。", "The café is beside the library.", "咖啡馆在图书馆旁边。"),
+    "check": ("/tʃek/", "检查；查看", "动词 / 名词", "check the details 表示核对细节。", "Let me check the time.", "让我看一下时间。"),
+    "divide": ("/dɪˈvaɪd/", "分开；分配", "动词", "divide ... into ... 表示把……分成……。", "Let's divide the work.", "我们来分配工作吧。"),
+    "forever": ("/fərˈevər/", "永远；长久地", "副词", "表示持续很长时间或永远。", "This place will stay with me forever.", "我会永远记得这个地方。"),
+    "get": ("/ɡet/", "得到；变得；到达", "动词", "get 的含义丰富，需结合语境判断。", "I get to class at nine.", "我九点到教室。"),
+    "group": ("/ɡruːp/", "小组；群体", "名词", "work in a group 表示分组合作。", "We are working in a group.", "我们正在小组合作。"),
+    "holding": ("/ˈhoʊldɪŋ/", "拿着；举行（现在分词）", "动词现在分词", "hold 的 -ing 形式；可表示手里拿着或正在举行。", "She is holding a book.", "她手里拿着一本书。"),
+    "introduction": ("/ˌɪntrəˈdʌkʃən/", "介绍；引言", "名词", "make an introduction 表示作自我介绍或介绍某事。", "Let's start with a short introduction.", "我们先做一个简短介绍。"),
+    "nice": ("/naɪs/", "好的；友善的；令人愉快的", "形容词", "可描述人、事物或体验。", "It is nice to meet you.", "很高兴认识你。"),
+    "on": ("/ɑːn/", "在……上面；关于；处于", "介词 / 副词", "具体含义取决于语境；on the table 表示在桌面上。", "The book is on the table.", "书在桌子上。"),
+    "part": ("/pɑːrt/", "部分；角色", "名词", "part of 表示……的一部分。", "This is part of our project.", "这是我们项目的一部分。"),
+    "parts": ("/pɑːrts/", "部分（复数）", "名词复数", "part 的复数形式。", "We will work on different parts.", "我们将负责不同的部分。"),
+    "photography": ("/fəˈtɑːɡrəfi/", "摄影；摄影术", "名词", "photography club 表示摄影社团。", "I joined the photography club.", "我加入了摄影社团。"),
+    "prepare": ("/prɪˈper/", "准备", "动词", "prepare for 表示为……做准备。", "We need to prepare for the project.", "我们需要为项目做准备。"),
+    "project": ("/ˈprɑːdʒekt/", "项目；课题", "名词", "course project 表示课程项目。", "We are working on a project.", "我们正在做一个项目。"),
+    "recommend": ("/ˌrekəˈmend/", "推荐；建议", "动词", "recommend a book 表示推荐一本书。", "Can you recommend a book?", "你能推荐一本书吗？"),
+    "short": ("/ʃɔːrt/", "短的；简短的", "形容词", "a short introduction 表示简短的介绍。", "Let's have a short break.", "我们稍微休息一下吧。"),
+    "step": ("/step/", "步骤；步伐", "名词", "the next step 表示下一步。", "What's the next step?", "下一步是什么？"),
+    "survey": ("/ˈsɜːrveɪ/", "调查；问卷", "名词 / 动词", "a student survey 表示学生调查。", "We are doing a student survey.", "我们正在做一项学生调查。"),
+    "works": ("/wɜːrks/", "起作用；奏效（第三人称单数）", "动词", "work 作动词表示“起作用”时，主语为第三人称单数用 works。", "This idea works well.", "这个想法很有效。"),
+    "you'd": ("/juːd/", "你会；你愿意（you would / you had 的缩写）", "缩写", "具体含义由上下文决定；You'd like 表示“你会想要”。", "You'd enjoy this activity.", "你会喜欢这个活动。"),
 }
 
 def _word_form_candidates(word: str) -> list[tuple[str, str]]:
