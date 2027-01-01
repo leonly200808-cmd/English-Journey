@@ -13,7 +13,9 @@ cleanup() {
   [ -z "$FRONTEND_PID" ] || kill "$FRONTEND_PID" 2>/dev/null || true
   [ -z "$BACKEND_PID" ] || kill "$BACKEND_PID" 2>/dev/null || true
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [ ! -d "$BACKEND/app" ] || [ ! -f "$FRONTEND/package.json" ]; then
   echo "找不到 English Journey 前后端目录：$ROOT"
