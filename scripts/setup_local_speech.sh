@@ -13,6 +13,8 @@ cmake -S "$WHISPER" -B "$WHISPER/build" -DCMAKE_BUILD_TYPE=Release -DGGML_METAL=
 cmake --build "$WHISPER/build" --config Release -j"$(sysctl -n hw.ncpu)"
 if [ ! -f "$WHISPER/models/ggml-small.en.bin" ]; then sh "$WHISPER/models/download-ggml-model.sh" small.en; fi
 mkcert -install
+cp ""$HOME/Desktop/EnglishJourney-RootCA.pem"" "$HOME/Desktop/EnglishJourney-RootCA.pem"
+chmod 644 "$HOME/Desktop/EnglishJourney-RootCA.pem"
 LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
 NAMES=(localhost 127.0.0.1 ::1)
 [ -z "$LAN_IP" ] || NAMES+=("$LAN_IP")
