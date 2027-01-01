@@ -129,7 +129,7 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
         status = f"已积累 {len(pronunciation_scores)} 次可靠发音分析，继续观察趋势" if pronunciation_scores else "尚未获得可靠的发音分析记录"
         measurement_note = "跟读会录音并进行本地音素分析；只提示置信度较高的发音问题，证据不足时不显示评分；不会把完成跟读当成发音掌握。"
     elif skill == "speaking":
-        measurement_note = "录音会同时进行本地语音转写和音素级发音分析；Emma 会用中文指出最值得优先练习的声音。"
+        measurement_note = "录音会在本机转写；回答与示范句或认可变体匹配时才进行音素分析。开放表达没有可靠对照句时不会硬判发音分数。Emma 会用中文指出值得优先练习的声音。"
     return {
         "skill": skill,
         "label_zh": SKILLS[skill],
