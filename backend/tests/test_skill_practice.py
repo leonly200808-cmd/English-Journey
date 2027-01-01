@@ -734,7 +734,7 @@ def test_api_adds_transfer_challenge_to_another_scene_and_persists_its_evidence(
 def test_repeated_reliable_phoneme_issue_selects_a_targeted_pronunciation_drill():
     evidence = [
         {"skill": "pronunciation", "correct": True, "pronunciation": {"reliable": True, "score": 78, "issues": [{"expected_phone": "θ"}]}},
-        {"skill": "pronunciation", "pronunciation": {"reliable": True, "issues": [{"expected_phone": "θ"}]}},
+        {"skill": "pronunciation", "correct": True, "pronunciation": {"reliable": True, "score": 80, "issues": [{"expected_phone": "θ"}]}},
     ]
     snapshot = skill_practice.skill_snapshot("pronunciation", None, evidence)
     practice = skill_practice.build_practice("pronunciation", snapshot, evidence)
