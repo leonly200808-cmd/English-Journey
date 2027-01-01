@@ -167,7 +167,7 @@ SCENARIOS: list[dict[str, Any]] = [
         "title": "在学院图书馆",
         "summary": "和同学寻找书籍、询问借阅规则，并安静地讨论学习安排。",
         "estimated_minutes": 16,
-        "skills": ["reading", "speaking", "vocabulary", "grammar"],
+        "skills": ["reading", "speaking", "writing", "vocabulary", "grammar"],
         "dialogues": [
                   [
                             {
