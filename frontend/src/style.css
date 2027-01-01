@@ -301,3 +301,10 @@ button:disabled{cursor:not-allowed}
 .bottom-nav .nav-me .nav-image{width:46px;height:46px;display:grid;place-items:center;overflow:hidden;border:0;border-radius:0;background:transparent}
 .bottom-nav .nav-me .nav-image::before,.bottom-nav .nav-me .nav-image::after{display:none!important}
 .bottom-nav .nav-me .nav-image img{display:block;width:46px;height:46px;max-width:none;object-fit:cover;object-position:center 24%;border:0;border-radius:0;transform:none}
+
+
+/* Approved front portraits: preserve full rectangular artwork in My navigation. */
+.bottom-nav .nav-me .nav-image{width:46px;height:46px;overflow:visible;border:0;border-radius:0;background:transparent}
+.bottom-nav .nav-me .nav-image img{width:46px;height:46px;object-fit:contain;object-position:center;border:0;border-radius:0;transform:none}
+.my-profile-avatar{overflow:hidden}
+.my-profile-avatar img{object-fit:contain;object-position:center}
