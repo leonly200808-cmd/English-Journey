@@ -612,6 +612,11 @@ function JourneyApp() {
       if (acknowledgedScenarioId !== scenarioId || returnedScenarioId !== scenarioId || body.id !== scenarioId) {
         throw new Error(`场景链路校验失败：前端请求 ${scenarioId}，后端确认请求 ${acknowledgedScenarioId || "缺失"}，返回场景 ${returnedScenarioId || "缺失"}，数据内容 ${body.id || "未知"}。本次不会加载错误场景。`);
       }
+      if (!Array.isArray(body.tasks) || body.tasks.length === 0 ||
+          !Array.isArray(body.dialogues) || body.dialogues.length !== body.tasks.length ||
+          body.tasks.some((item: unknown) => !item || typeof item !== "object" || !("id" in item) || !("prompt" in item))) {
+        throw new Error("情境内容结构不完整：后端没有返回可用任务或对应人物对话，请检查前后端版本。");
+      }
       setScenario(body as Scenario);
     } catch (error) {
       setScenario(null);
@@ -765,7 +770,7 @@ function JourneyApp() {
         </div>
       </section>
 
-      <section className="task-card home-next-step-card"><div className="task-top"><span className="pill">Emma · 今日建议</span><span className="task-count">{hasDiagnostic ? "动态学习" : "学习起点"}</span></div><h2>{!hasDiagnostic ? "先了解你的英语起点" : reviewWords.length > 0 ? `先回顾 ${reviewWords.length} 个到期词汇` : studyPlan?.focus_skill_zh ? `今天重点巩固：${studyPlan.focus_skill_zh}` : "继续今天的情境学习"}</h2><p className="task-chinese">{!hasDiagnostic ? "完成多维度起点诊断，Emma 才能为你安排合适的学习内容。" : reviewWords.length > 0 ? "这些词曾经查过或还不够稳定。先主动回忆，再查看释义并记录掌握情况。" : studyPlan?.explanation_zh || "进入一个真实情境，在交流中继续积累英语能力。"}</p><button type="button" className="primary-button" onClick={() => !hasDiagnostic ? setTab("diagnostic") : reviewWords.length > 0 ? setTab("growth") : startLesson()} disabled={hasDiagnostic && reviewWords.length === 0 && !scenario}>{!hasDiagnostic ? "开始起点诊断" : reviewWords.length > 0 ? "开始今日复习" : "继续情境学习"} <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></section>
+      <section className="task-card home-next-step-card"><div className="task-top"><span className="pill">Emma · 今日建议</span><span className="task-count">{hasDiagnostic ? "动态学习" : "学习起点"}</span></div><h2>{!hasDiagnostic ? "先了解你的英语起点" : reviewWords.length > 0 ? `先回顾 ${reviewWords.length} 个到期词汇` : studyPlan?.focus_skill_zh ? `今天重点巩固：${studyPlan.focus_skill_zh}` : "继续今天的情境学习"}</h2><p className="task-chinese">{!hasDiagnostic ? "完成多维度起点诊断，Emma 才能为你安排合适的学习内容。" : reviewWords.length > 0 ? "这些词曾经查过或还不够稳定。先主动回忆，再查看释义并记录掌握情况。" : studyPlan?.explanation_zh || "进入一个真实情境，在交流中继续积累英语能力。"}</p>{lessonError && <p className="auth-error" role="alert">{lessonError}</p>}<button type="button" className="primary-button" onClick={() => !hasDiagnostic ? setTab("diagnostic") : reviewWords.length > 0 ? setTab("growth") : startLesson()}>{!hasDiagnostic ? "开始起点诊断" : reviewWords.length > 0 ? "开始今日复习" : scenario ? "继续情境学习" : "重新加载学习内容"} <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></section>
 
       <button type="button" className="home-library-card" aria-label="进入学院图书馆学习" onClick={() => hasDiagnostic ? startScenario("cambridge-library-01") : setTab("diagnostic")}>
         <img className="home-library-background" src="/assets/scenes/cambridge-library.svg" alt="" onError={event => { event.currentTarget.style.display = "none"; }} />
