@@ -424,6 +424,7 @@ def test_verified_scenario_submission_updates_the_adaptive_plan(monkeypatch, tmp
         json={
             "answer": "Where can I find the history books?",
             "speech_evidence_token": token,
+            "submission_id": "recorded-scene-000001",
         },
         headers=headers,
     )
@@ -440,7 +441,7 @@ def test_verified_scenario_submission_updates_the_adaptive_plan(monkeypatch, tmp
 
     uncertain = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-        json={"answer": "I want a cup of coffee"},
+        json={"answer": "I want a cup of coffee", "submission_id": "uncertain-scene-0001"},
         headers=headers,
     )
     assert uncertain.status_code == 200
@@ -535,7 +536,7 @@ def test_core_learning_loop_connects_focused_practice_to_new_scene_and_back_to_p
 
     focused = client.post(
         "/api/learning/practice/grammar/submit",
-        json={"item_id": "grammar-a1-01", "answer": "is"},
+        json={"item_id": "grammar-a1-01", "answer": "is", "submission_id": "grammar-practice-0001"},
         headers=headers,
     )
     assert focused.status_code == 200, focused.text
@@ -565,7 +566,7 @@ def test_core_learning_loop_connects_focused_practice_to_new_scene_and_back_to_p
         if first_task["kind"] in {"spoken_response", "short_text"}
         else first_task["answer"]
     )
-    migrated_payload = {"answer": answer}
+    migrated_payload = {"answer": answer, "submission_id": "migrated-scene-0001"}
     if first_task["kind"] == "spoken_response":
         migrated_payload["speech_evidence_token"] = _recorded_speech_token(
             monkeypatch, client, headers, next_scene["id"], first_task["id"], answer,
@@ -597,7 +598,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     manual = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
         # A caller-supplied modality is not accepted as proof of a recording.
-        json={"answer": "Where can I find the history books?", "modality": "spoken"},
+        json={"answer": "Where can I find the history books?", "modality": "spoken", "submission_id": "manual-scene-000001"},
         headers=headers,
     )
     assert manual.status_code == 200
@@ -628,7 +629,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
 
     wrong_task = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-06-renew/submit",
-        json={"answer": "Where can I find the history books?", "speech_evidence_token": token},
+        json={"answer": "Where can I find the history books?", "speech_evidence_token": token, "submission_id": "cross-account-00001"},
         headers=headers,
     )
     assert wrong_task.status_code == 422
@@ -673,6 +674,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
         json={
             "answer": "Where can I find the history books?",
             "speech_evidence_token": "invalid-recording-token-that-is-long-enough",
+            "submission_id": "invalid-token-000001",
         },
         headers=headers,
     )
@@ -718,7 +720,7 @@ def test_focused_speaking_text_fallback_is_not_counted_as_speaking_evidence(monk
     client, headers, learner = _client(monkeypatch, tmp_path, "focused-spoken-modality")
     response = client.post(
         "/api/learning/practice/speaking/submit",
-        json={"item_id": "speak-a1-01", "answer": "Hello, Emma."},
+        json={"item_id": "speak-a1-01", "answer": "Hello, Emma.", "submission_id": "spoken-text-000001"},
         headers=headers,
     )
     assert response.status_code == 200
