@@ -1,5 +1,25 @@
 """Offline, context-aware vocabulary notes for the in-app tap-to-lookup experience."""
 
+import json
+from pathlib import Path
+
+_CORE_DICTIONARY_PATH = Path(__file__).with_name("data") / "english_chinese_core.json"
+_CORE_DICTIONARY = json.loads(_CORE_DICTIONARY_PATH.read_text(encoding="utf-8"))
+
+# Common irregular forms that cannot be recovered reliably from suffix rules.
+_IRREGULAR_BASES = {
+    "went": "go", "gone": "go", "was": "be", "were": "be", "been": "be",
+    "did": "do", "done": "do", "had": "have", "has": "have",
+    "made": "make", "took": "take", "taken": "take", "gave": "give",
+    "given": "give", "saw": "see", "seen": "see", "knew": "know",
+    "known": "know", "thought": "think", "felt": "feel", "found": "find",
+    "bought": "buy", "brought": "bring", "wrote": "write", "written": "write",
+    "spoke": "speak", "spoken": "speak", "ate": "eat", "drank": "drink",
+    "slept": "sleep", "children": "child", "men": "man", "women": "woman",
+    "feet": "foot", "teeth": "tooth", "mice": "mouse", "better": "good",
+    "best": "good", "worse": "bad", "worst": "bad",
+}
+
 # phonetic, Chinese meaning, part of speech, usage note, example, example translation
 WORDS = {
     "would": ("/wʊd/", "会；愿意", "情态动词", "常用于礼貌地提出请求或表达意愿。常见结构：Would you like + 名词 / to do...?；would 后接动词原形。", "Would you like to sit here?", "你愿意坐在这里吗？"),
@@ -864,15 +884,24 @@ def _word_form_candidates(word: str) -> list[tuple[str, str]]:
 
 
 def lookup(word: str, context: str = "") -> dict:
-    normalized = word.strip().casefold()
+    normalized = word.strip().casefold().replace("’", "'")
     if not normalized or len(normalized) > 80 or not normalized.replace("-", "").replace("'", "").isalpha():
         raise ValueError("请输入一个有效的英文单词")
     entry = WORDS.get(normalized)
     inferred_note = ""
+    core_entry = None
     if entry is None:
-        for base, note in _word_form_candidates(normalized):
+        bases = []
+        if normalized in _IRREGULAR_BASES:
+            bases.append((_IRREGULAR_BASES[normalized], "这是不规则变化形式，已还原为基础词形。"))
+        bases.extend(_word_form_candidates(normalized))
+        for base, note in bases:
             if base in WORDS:
                 entry = WORDS[base]
+                inferred_note = note
+                break
+            if base in _CORE_DICTIONARY:
+                core_entry = _CORE_DICTIONARY[base]
                 inferred_note = note
                 break
     if entry:
@@ -881,6 +910,16 @@ def lookup(word: str, context: str = "") -> dict:
             phonetic = ""
             part_of_speech = f"{part_of_speech}（词形推断）"
             usage = f"{inferred_note} {usage}"
+    elif normalized in _CORE_DICTIONARY or core_entry:
+        core = _CORE_DICTIONARY.get(normalized) or core_entry
+        phonetic = ""
+        meaning = core["meaning"]
+        part_of_speech = core["part_of_speech"]
+        usage = "来自本地离线英汉词典。一个英文单词可能有多个意思，请结合你点击时的句子判断；如果有多个释义，优先理解与当前句意相符的那一个。"
+        if inferred_note:
+            part_of_speech = f"{part_of_speech}（词形推断）"
+            usage = f"{inferred_note} {usage}"
+        example, example_zh = context.strip(), ""
     else:
         phonetic, meaning = "", "这个词目前还没有可靠的中文词条。"
         part_of_speech = "暂未收录"
