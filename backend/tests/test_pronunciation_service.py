@@ -44,3 +44,59 @@ def test_repeat_practice_exposes_reference_sentence_for_phoneme_assessment():
 
 def test_spoken_response_accepts_punctuation_and_natural_greeting_variant():
     assert skill_practice.evaluate("speaking", "speak-a1-01", "Hi Emma!")["correct"] is True
+
+
+def test_unreliable_pronunciation_result_never_exposes_a_score_or_guesses():
+    result = pronunciation_service.build_feedback({
+        "reliable": False,
+        "score": 92,
+        "reasons": ["not said: hello"],
+        "differences": {
+            "errors": [{
+                "word": "hello",
+                "confidence": 0.99,
+                "phones": [{"expected": "h", "heard": "f", "confidence": 0.99}],
+            }]
+        },
+    })
+    assert result["available"] is True
+    assert result["reliable"] is False
+    assert result["score"] is None
+    assert result["issues"] == []
+    assert result["reasons"] == ["not said: hello"]
+
+
+def test_only_the_two_highest_confidence_word_issues_are_reported():
+    result = pronunciation_service.build_feedback({
+        "reliable": True,
+        "score": 78.6,
+        "differences": {
+            "errors": [
+                {"word": "think", "expected": "θɪŋk", "actual": "sɪŋk", "confidence": 0.91,
+                 "phones": [{"expected": "θ", "heard": "s", "confidence": 0.94}]},
+                {"word": "very", "expected": "vɛɹi", "actual": "wɛɹi", "confidence": 0.82,
+                 "phones": [{"expected": "v", "heard": "w", "confidence": 0.88}]},
+                {"word": "little", "expected": "lɪtəl", "actual": "lɪtəl", "confidence": 0.99,
+                 "phones": [{"expected": "l", "heard": "l", "confidence": 0.99}]},
+            ]
+        },
+    })
+    assert result["score"] == 79
+    assert [issue["word"] for issue in result["issues"]] == ["think", "very"]
+    assert result["issues"][0]["expected_phone"] == "θ"
+    assert result["issues"][0]["heard_phone"] == "s"
+
+
+def test_low_confidence_word_difference_is_not_presented_as_certain_error():
+    result = pronunciation_service.build_feedback({
+        "reliable": True,
+        "score": 81,
+        "differences": {
+            "errors": [{
+                "word": "water", "expected": "wɔtɚ", "actual": "wɑtɚ", "confidence": 0.42,
+                "phones": [{"expected": "ɔ", "heard": "ɑ", "confidence": 0.48}],
+            }]
+        },
+    })
+    assert result["issues"] == []
+    assert "没有发现达到提示阈值" in result["feedback_zh"]
