@@ -485,14 +485,14 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
                 {"speaker": "leon", "text": "That sounds interesting. What time does it start?", "translation_zh": "听起来很有意思。活动几点开始？"},
             ],
             [
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I have a project about the campus garden.", "translation_zh": "我有一个关于校园花园的项目。"},
-                {"speaker": "leon", "text": "What is your project about?", "translation_zh": "你的项目是关于什么的？"},
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I want to learn how the garden can help students.", "translation_zh": "我想了解花园怎样帮助学生。"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I'm a final-year student, and I'm also working on my doctorate.", "translation_zh": "我是一名大四学生，同时也在进行博士阶段的研究工作。"},
+                {"speaker": "leon", "text": "What is your research about?", "translation_zh": "你的研究是关于什么的？"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I'm studying how green spaces on campus affect students' wellbeing.", "translation_zh": "我正在研究校园绿地如何影响学生的身心状态。"},
             ],
             [
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "My talk is on Thursday. Can you help me?", "translation_zh": "我的展示在周四。你能帮我吗？"},
-                {"speaker": "leon", "text": "Of course. I'd be happy to help.", "translation_zh": "当然，我很乐意帮忙。"},
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "Good. I will see you then.", "translation_zh": "好。到时见。"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I need to prepare a short presentation about my research after the seminar.", "translation_zh": "研讨课后，我需要准备一份关于研究内容的简短展示。"},
+                {"speaker": "leon", "text": "Would you like me to review your slides?", "translation_zh": "你希望我帮你检查一下幻灯片吗？"},
+                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "That would be helpful. Please check whether the main findings are clear.", "translation_zh": "那就太有帮助了。请帮我看看主要研究发现是否表达清楚。"},
             ],
         ],
         "tasks": [
@@ -500,8 +500,8 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
             {"id": "campus-07-event", "kind": "single_choice", "skill": "listening", "prompt": "Listen to the society member. When is the photography club meeting?", "instruction_zh": "先听社团成员介绍活动，再确认摄影社团活动的日期。", "audio_text": "We are holding a photography club meeting this Saturday.", "options": [{"id": "a", "text": "This Saturday"}, {"id": "b", "text": "Next Monday"}, {"id": "c", "text": "Every morning"}], "answer": "a", "feedback_zh": "this Saturday 表示“这个星期六”，要注意区分 this 和 next。"},
             {"id": "campus-08-clara-advice", "kind": "spoken_response", "skill": "speaking", "prompt": "Tell your classmate one thing you enjoy and explain which society might suit you.", "instruction_zh": "Clara 提醒你根据真正的兴趣选择社团。请用简单英文说出一个兴趣，以及你想参加的社团。", "accepted_answers": ["I enjoy taking photos, so the photography society might suit me.", "I like reading, so I might join the book society.", "I enjoy sports, so the sports society could be a good choice.", "I like music, so I might join the music society."], "answer": "I enjoy taking photos, so the photography society might suit me.", "feedback_zh": "你把个人兴趣和选择联系起来了。so 可以自然地引出结果或决定。"},
             {"id": "campus-09-venus-sign-up", "kind": "short_text", "skill": "writing", "prompt": "Write a short question asking a society member whether you need to sign up today.", "instruction_zh": "Venus 想先问清楚报名方式。请写一句英文，询问今天是否需要报名。", "accepted_answers": ["Do we need to sign up today?", "Do I need to sign up today?", "Should we sign up today?"], "answer": "Do we need to sign up today?", "feedback_zh": "Do we need to…? 可以自然地询问是否有必要做某事。"},
-            {"id": "campus-10-clara-project", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask a student about her project.", "instruction_zh": "Clara 正在介绍自己的校园项目。请用英文问她项目是关于什么的。", "accepted_answers": ["What is your project about?", "Can you tell me about your project?"], "answer": "What is your project about?", "feedback_zh": "What is your project about? 可以自然地询问一个项目的主题。"},
-            {"id": "campus-11-clara-help", "kind": "short_text", "skill": "writing", "prompt": "Write a reply to say you can help.", "instruction_zh": "Clara 需要同学帮忙。请写一句英文，表示你愿意帮忙。", "accepted_answers": ["I can help.", "Of course. I can help.", "I would be happy to help."], "answer": "I can help.", "feedback_zh": "I can help. 简单、清楚地表达你愿意提供帮助。"},
+            {"id": "campus-10-clara-research", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask Clara what her research is about.", "instruction_zh": "Clara 正在介绍她的博士研究。请用英文问她研究的主题是什么。", "accepted_answers": ["What is your research about?", "Could you tell me what your research is about?", "What are you studying?"], "answer": "What is your research about?", "feedback_zh": "What is your research about? 可以自然地询问一个研究项目的主题。"},
+            {"id": "campus-11-clara-slides", "kind": "short_text", "skill": "writing", "prompt": "Write a polite message offering to review Clara's research slides.", "instruction_zh": "Clara 需要准备研究展示。请写一句礼貌的英文，表示你愿意帮她检查幻灯片。", "accepted_answers": ["Would you like me to review your slides?", "I can review your slides if you like.", "I'd be happy to review your slides."], "answer": "Would you like me to review your slides?", "feedback_zh": "review your slides 表示检查幻灯片并提出修改建议；用 Would you like me to…? 可以礼貌地提出帮助。"},
         ],
     },
 }
