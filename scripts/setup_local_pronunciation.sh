@@ -9,8 +9,35 @@ CLI="$VENV/bin/openpronounce"
 
 mkdir -p "$LOCAL" "$CACHE"
 
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "未找到 python3。请先在 Mac 上安装 Python 3.12 或更新版本。" >&2
+# OpenPronounce 1.1.0 requires Python >=3.10. Use a known, supported
+# interpreter instead of silently creating its venv with an older system Python.
+PYTHON_BIN=""
+for candidate in python3.12 python3.11 python3.10; do
+  if command -v "$candidate" >/dev/null 2>&1; then
+    version=$("$candidate" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+    PYTHON_BIN="$(command -v "$candidate")"
+    break
+  fi
+done
+if [ -z "$PYTHON_BIN" ]; then
+  if command -v brew >/dev/null 2>&1; then
+    echo "未找到 Python 3.10 或更新版本，正在通过 Homebrew 安装 Python 3.12…"
+    brew install python@3.12
+    for candidate in "$(brew --prefix python@3.12)/bin/python3.12" python3.12; do
+      if [ -x "$candidate" ] || command -v "$candidate" >/dev/null 2>&1; then
+        PYTHON_BIN="$candidate"
+        break
+      fi
+    done
+  fi
+fi
+if [ -z "$PYTHON_BIN" ]; then
+  echo "发音分析需要 Python 3.10 或更新版本；未找到可用解释器。请安装 Python 3.12 后重试。" >&2
+  exit 1
+fi
+PYTHON_VERSION="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)'; then
+  echo "检测到 Python $PYTHON_VERSION，低于 OpenPronounce 要求；停止创建环境。" >&2
   exit 1
 fi
 if ! command -v say >/dev/null 2>&1; then
@@ -27,7 +54,7 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
 fi
 
 if [ ! -x "$PYTHON" ]; then
-  python3 -m venv "$VENV"
+  "$PYTHON_BIN" -m venv "$VENV"
 fi
 "$PYTHON" -m pip install --upgrade pip
 "$PYTHON" -m pip install "openpronounce==1.1.0"
