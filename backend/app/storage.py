@@ -507,7 +507,7 @@ def grade_vocabulary_review(user_id: int, word: str, rating: str) -> dict[str, A
 def start_study_session(user_id: int, activity: str) -> dict[str, Any]:
     """Start a foreground learning session; elapsed time is credited only by heartbeats."""
     import uuid
-    if activity not in {"lesson", "practice"}:
+    if activity not in {"lesson", "practice", "diagnostic"}:
         raise ValueError("学习活动类型无效")
     now = datetime.now(timezone.utc)
     entry = {
