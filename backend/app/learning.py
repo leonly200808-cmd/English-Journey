@@ -244,7 +244,7 @@ SCENARIOS: list[dict[str, Any]] = [
                   ]
         ],
         "tasks": [
-            {"id":"library-01-find","kind":"single_choice","skill":"speaking","prompt":"You cannot find the history section. What should you ask?","instruction_zh":"你找不到历史书区，怎样礼貌地向图书管理员询问？","options":[{"id":"a","text":"Could you tell me where the history section is?"},{"id":"b","text":"I history where."},{"id":"c","text":"Give history now."}],"answer":"a","feedback_zh":"“Could you tell me where … is?” 是礼貌询问地点的自然表达。"},
+            {"id":"library-01-find","kind":"spoken_response","skill":"speaking","prompt":"Ask the librarian where the history section is.","instruction_zh":"你找不到历史书区。请直接开口向图书管理员询问，不要从选项中挑答案。可以先试着说完整句子。","accepted_answers":["Could you tell me where the history section is?","Where can I find the history books?","Excuse me, where is the history section?","Where is the history section?"],"answer":"Could you tell me where the history section is?","feedback_zh":"你完成了向图书管理员问路的口语表达。可以使用 Could you tell me where…? 礼貌地询问地点。"},
             {"id":"library-02-rule","kind":"single_choice","skill":"reading","prompt":"Books can be borrowed for two weeks. What does this mean?","instruction_zh":"理解图书馆规则：书可以借多久？","options":[{"id":"a","text":"Two days"},{"id":"b","text":"Two weeks"},{"id":"c","text":"Two months"}],"answer":"b","feedback_zh":"“for two weeks” 表示借阅期限为两周。"},
             {"id":"library-03-quiet","kind":"single_choice","skill":"vocabulary","prompt":"Please keep your voice _____ in the library.","instruction_zh":"图书馆需要保持安静，选择合适的词。","options":[{"id":"a","text":"quiet"},{"id":"b","text":"hungry"},{"id":"c","text":"expensive"}],"answer":"a","feedback_zh":"quiet 是“安静的”，常用于提醒大家保持安静。"},
             {"id":"library-04-plan","kind":"single_choice","skill":"grammar","prompt":"Emma usually _____ in the library after class.","instruction_zh":"usually 表示通常发生的习惯，选择正确形式。","options":[{"id":"a","text":"study"},{"id":"b","text":"studies"},{"id":"c","text":"studying"}],"answer":"b","feedback_zh":"主语 Emma 是第三人称单数，一般现在时动词通常加 -s。"},
@@ -398,12 +398,18 @@ def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
     task = next((item for item in scenario["tasks"] if item["id"] == task_id), None)
     if task is None:
         raise KeyError("任务不存在")
-    if task["kind"] == "short_text":
+    if task["kind"] in {"short_text", "spoken_response"}:
         normalized = " ".join(answer.casefold().strip().split())
         accepted = {" ".join(value.casefold().strip().split()) for value in task.get("accepted_answers", [task["answer"]])}
         if not normalized or len(normalized) > 300:
             raise ValueError("请输入不超过300个字符的英文表达")
         correct = normalized in accepted
+        if task["kind"] == "spoken_response":
+            return {
+                "correct": correct,
+                "correct_option_id": "spoken-response" if correct else "",
+                "feedback_zh": task["feedback_zh"] if correct else "这次识别到的表达与本题示例不完全一致。你可以再说一次，也可以先查看提示。系统目前按可识别的常见表达进行核对，暂不评价完整语义或发音准确度。",
+            }
         return {
             "correct": correct,
             "correct_option_id": "written-response" if correct else "",
