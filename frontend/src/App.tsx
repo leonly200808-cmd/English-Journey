@@ -848,6 +848,11 @@ function JourneyApp() {
       const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
       form.append("audio", blob, `speech.${extension}`);
       let endpoint = "/api/learning/speech/transcribe";
+      if (target === "lesson") {
+        if (!scenario || !task) throw new Error("当前没有正在进行的情境口语任务。");
+        form.append("scenario_id", scenario.id);
+        form.append("task_id", task.id);
+      }
       if (target === "practice") {
         if (!focusedPractice) throw new Error("当前没有正在进行的口语练习。");
         endpoint = `/api/learning/practice/${focusedPractice.skill}/submit-recording`;
