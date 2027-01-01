@@ -144,6 +144,33 @@ def create_managed_user(username: str, password_hash: str, role: str) -> dict[st
         _write(data)
         return _public(user)
 
+
+def update_password_and_revoke_sessions(user_id: int, password_hash: str) -> bool:
+    """Atomically replace a password hash and revoke every session for that account."""
+    with _LOCK:
+        data = _read()
+        user = next((item for item in data["users"] if item["id"] == user_id), None)
+        if user is None:
+            return False
+        user["password_hash"] = password_hash
+        data["sessions"] = [item for item in data["sessions"] if item["user_id"] != user_id]
+        _write(data)
+        return True
+
+
+def update_user_status(user_id: int, active: bool) -> dict[str, Any] | None:
+    """Update account activation and revoke sessions in the same store transaction."""
+    with _LOCK:
+        data = _read()
+        user = next((item for item in data["users"] if item["id"] == user_id), None)
+        if user is None:
+            return None
+        user["is_active"] = active
+        if not active:
+            data["sessions"] = [item for item in data["sessions"] if item["user_id"] != user_id]
+        _write(data)
+        return _public(user)
+
 def update_user(user_id: int, **changes: Any) -> dict[str, Any] | None:
     with _LOCK:
         data = _read()

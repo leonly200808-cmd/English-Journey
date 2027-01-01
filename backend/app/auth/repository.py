@@ -48,3 +48,12 @@ def revoke_user_sessions(user_id: int):
 
 def update_user(user_id: int, **changes):
     return storage.update_user(user_id, **changes)
+
+
+
+def update_password_and_revoke_sessions(user_id: int, password_hash: str):
+    return storage.update_password_and_revoke_sessions(user_id, password_hash)
+
+
+def update_user_status(user_id: int, active: bool):
+    return storage.update_user_status(user_id, active)

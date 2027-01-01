@@ -173,8 +173,8 @@ def change_password(user_id: int, current_password: str, new_password: str) -> N
         if not matches:
             raise InvalidCurrentPassword()
         new_hash = hash_password(new_password)
-        repository.update_user(user_id, password_hash=new_hash)
-        repository.revoke_user_sessions(user_id)
+        if not repository.update_password_and_revoke_sessions(user_id, new_hash):
+            raise InvalidCurrentPassword()
     except InvalidCurrentPassword:
         raise
     except Exception as exc:
@@ -224,10 +224,7 @@ def set_user_status(user_id: int, active: bool):
             return None
         if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
             raise ValueError("不能停用最高管理员")
-        result = repository.update_user(user_id, is_active=active)
-        if not active:
-            repository.revoke_user_sessions(user_id)
-        return result
+        return repository.update_user_status(user_id, active)
     except ValueError:
         raise
     except Exception as exc:
