@@ -13,6 +13,7 @@ cmake -S "$WHISPER" -B "$WHISPER/build" -DCMAKE_BUILD_TYPE=Release -DGGML_METAL=
 cmake --build "$WHISPER/build" --config Release -j"$(sysctl -n hw.ncpu)"
 if [ ! -f "$WHISPER/models/ggml-small.en.bin" ]; then sh "$WHISPER/models/download-ggml-model.sh" small.en; fi
 mkcert -install
+mkdir -p "$HOME/Desktop"
 cp "$(mkcert -CAROOT)/rootCA.pem" "$HOME/Desktop/EnglishJourney-RootCA.pem"
 chmod 644 "$HOME/Desktop/EnglishJourney-RootCA.pem"
 LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
@@ -22,4 +23,4 @@ mkcert -cert-file "$FRONTEND/.cert/localhost.pem" -key-file "$FRONTEND/.cert/loc
 test -x "$WHISPER/build/bin/whisper-cli"
 test -s "$WHISPER/models/ggml-small.en.bin"
 echo "本地语音组件与 HTTPS 证书已准备好。"
-echo "iPhone 首次信任证书时，需要安装并信任此根证书："$HOME/Desktop/EnglishJourney-RootCA.pem"
+echo "iPhone 首次信任证书时，需要安装并信任此根证书：$HOME/Desktop/EnglishJourney-RootCA.pem"
