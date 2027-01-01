@@ -287,18 +287,19 @@ def today_scenario(response: Response, user=Depends(current_user), exclude_scena
         available_scenarios = [
             item for item in learning.SCENARIOS if item["id"] != exclude_scenario_id
         ] or learning.SCENARIOS
+    plan = learning_plan.build_plan(
+        storage.latest_diagnostic_result(user["id"]),
+        evidence,
+    )
     if scenario_id:
         scenario = learning.find_scenario(scenario_id)
         if scenario is None:
             raise HTTPException(status_code=404, detail="学习场景不存在")
     else:
-        # Resolve the selected default through find_scenario as well, so its
-        # authored follow-up episodes and scene metadata are not silently omitted.
-        scenario = learning.find_scenario(available_scenarios[0]["id"])
-    plan = learning_plan.build_plan(
-        storage.latest_diagnostic_result(user["id"]),
-        evidence,
-    )
+        # Select from unfinished scenes using the learner's current verified priorities
+        # and scene history, rather than always returning the first catalogue item.
+        selected_id = learning_plan.choose_scenario(available_scenarios, plan, evidence)
+        scenario = learning.find_scenario(selected_id) if selected_id else None
     # After a repeated, verified writing issue is practised, bring it back once
     # in a different story scene to check transfer rather than memorisation.
     tasks = list(scenario["tasks"])
