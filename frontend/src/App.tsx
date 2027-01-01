@@ -82,6 +82,7 @@ function JourneyApp() {
   const speechTargetRef = useRef<"lesson" | "practice">("lesson");
   const [speechError, setSpeechError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [activeSubmissionId, setActiveSubmissionId] = useState("");
   const [lessonError, setLessonError] = useState("");
   const [lookup, setLookup] = useState<WordCard | null>(null);
   const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
@@ -919,16 +920,19 @@ function JourneyApp() {
   async function submit(answerOverride?: string, speechEvidenceToken?: string) {
     const answer = answerOverride ?? selected;
     if (!task || !answer || submission || submitting) return;
+    const requestId = activeSubmissionId || crypto.randomUUID();
+    if (!activeSubmissionId) setActiveSubmissionId(requestId);
     setSubmitting(true); setLessonError("");
     try {
       const response = await fetch(`/api/learning/scenarios/${scenario!.id}/tasks/${task.id}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ answer, ...(speechEvidenceToken ? { speech_evidence_token: speechEvidenceToken } : {}) })
+        body: JSON.stringify({ answer, submission_id: requestId, ...(speechEvidenceToken ? { speech_evidence_token: speechEvidenceToken } : {}) })
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
       setSubmission(body as Submission);
+      setActiveSubmissionId("");
       const refreshed = await fetch("/api/learning/overview", { headers: { Authorization: "Bearer " + token } });
       if (refreshed.ok) setOverview(await refreshed.json() as Overview);
       const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
@@ -940,9 +944,9 @@ function JourneyApp() {
 
   function next() {
     if (taskIndex < tasks.length - 1) {
-      setTaskIndex(value => value + 1); setSelected(""); setSubmission(null); setShowHint(false); setShowChineseHelp(false);
+      setTaskIndex(value => value + 1); setSelected(""); setSubmission(null); setActiveSubmissionId(""); setShowHint(false); setShowChineseHelp(false);
     } else {
-      setTab("growth"); setTaskIndex(0); setSelected(""); setSubmission(null); setShowChineseHelp(false);
+      setTab("growth"); setTaskIndex(0); setSelected(""); setSubmission(null); setActiveSubmissionId(""); setShowChineseHelp(false);
     }
   }
 
