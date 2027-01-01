@@ -342,8 +342,13 @@ def get_user_identity(user_id: int) -> dict[str, Any] | None:
     with _LOCK:
         data = _read()
         user = next((entry for entry in data["users"] if entry["id"] == user_id), None)
-        identity = user.get("story_identity") if user else None
-        return dict(identity) if identity else None
+        if user is None:
+            return None
+        identity = user.get("story_identity")
+        if identity:
+            return dict(identity)
+        gender = user.get("profile_gender")
+        return {"gender": gender} if gender in {"male", "female"} else None
 
 
 def set_user_identity_once(user_id: int, identity: dict[str, Any]) -> dict[str, Any]:
