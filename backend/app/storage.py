@@ -305,6 +305,20 @@ def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         data = _read()
         entry = dict(record)
+        submission_id = entry.get("submission_id")
+        if submission_id:
+            existing = next((
+                item for item in data["learning_evidence"]
+                if item.get("user_id") == entry.get("user_id")
+                and item.get("submission_id") == submission_id
+            ), None)
+            if existing is not None:
+                same_request = all(existing.get(key) == entry.get(key) for key in (
+                    "user_id", "scenario_id", "task_id", "answer", "skill", "modality", "speech_evidence_token",
+                ))
+                if not same_request:
+                    raise ValueError("提交编号已用于其他答案，请重新开始本题")
+                return {**dict(existing), "_duplicate_submission": True}
         speech_token = entry.get("speech_evidence_token")
         if speech_token:
             normalized = " ".join(str(entry.get("answer", "")).casefold().strip().split())
