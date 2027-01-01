@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 
 type Tab = "home" | "learn" | "growth" | "practice" | "me" | "diagnostic";
 type StoryProtagonist = "leon" | "emma";
-type CharacterSpeaker = CharacterSpeaker | "venus" | "clara";
+type CharacterSpeaker = "emma" | "leon" | "venus" | "clara";
 type StoryGender = "male" | "female";
 type Option = { id: string; text: string };
 type DialogueLine = { speaker: string; speaker_name?: string; speaker_role_zh?: string; text: string; translation_zh: string };
