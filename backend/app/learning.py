@@ -347,6 +347,112 @@ SCENARIOS: list[dict[str, Any]] = [
 ]
 
 
+
+SCENE_METADATA: dict[str, dict[str, Any]] = {
+    "cambridge-library-01": {
+        "location_zh": "学院图书馆 · 历史阅览区",
+        "episode_title": "为课程项目寻找资料",
+        "story_goal_zh": "找到可靠的剑桥历史资料，向图书管理员确认借阅与续借方式。",
+        "scene_image": "/assets/scenes/cambridge-library.svg",
+        "story_arc_zh": "你正在准备一项课程小项目，需要自己寻找资料、判断信息并安排阅读。",
+    },
+    "cambridge-cafe-01": {
+        "location_zh": "学院咖啡馆 · 柜台与窗边座位",
+        "episode_title": "午后的咖啡时间",
+        "story_goal_zh": "完成点单、选择座位，并自然地邀请同学安排下一次见面。",
+        "scene_image": "/assets/scenes/cambridge-cafe.svg",
+        "story_arc_zh": "咖啡馆里有同学、店员和不同的座位选择；你需要根据当下情况作出决定。",
+    },
+    "cambridge-classroom-01": {
+        "location_zh": "学院教室 · 小组讨论区",
+        "episode_title": "一起完成课堂项目",
+        "story_goal_zh": "听懂课堂安排、表达个人观点，并与同学协商项目分工。",
+        "scene_image": "/assets/scenes/cambridge-classroom.svg",
+        "story_arc_zh": "课堂任务需要团队合作。你要提出自己的想法，也要听懂别人真正需要什么。",
+    },
+    "cambridge-campus-01": {
+        "location_zh": "剑桥校园 · 学院庭院与活动公告栏",
+        "episode_title": "校园里的新发现",
+        "story_goal_zh": "帮助访客找到活动地点，并决定是否参加校园社团活动。",
+        "scene_image": "/assets/scenes/cambridge-campus.svg",
+        "story_arc_zh": "校园里不断遇见新的人和活动；路线、时间与个人选择都由你来决定。",
+    },
+}
+
+# Additional episodes extend the same places without locking a cast to a location.
+# Each added dialogue turn remains paired by index with its task.
+SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
+    "cambridge-cafe-01": {
+        "dialogues": [
+            [
+                {"speaker": "barista", "speaker_name": "Barista", "speaker_role_zh": "咖啡师", "text": "We have a quiet table outside if you'd prefer.", "translation_zh": "如果你愿意，外面还有一张比较安静的桌子。"},
+                {"speaker": "leon", "text": "Could we take a look before we decide?", "translation_zh": "我们可以先去看看再决定吗？"},
+                {"speaker": "barista", "speaker_name": "Barista", "speaker_role_zh": "咖啡师", "text": "Of course. It's just beside the garden.", "translation_zh": "当然可以，就在花园旁边。"},
+            ],
+            [
+                {"speaker": "emma", "text": "I have a free afternoon on Friday.", "translation_zh": "我周五下午有空。"},
+                {"speaker": "leon", "text": "Would you like to meet after class?", "translation_zh": "你想下课后见面吗？"},
+                {"speaker": "emma", "text": "That sounds nice. What time works for you?", "translation_zh": "听起来不错。你觉得几点合适？"},
+            ],
+        ],
+        "tasks": [
+            {"id": "cafe-07-seating", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask the barista if you can look at the outside table before deciding.", "instruction_zh": "你还不确定要不要坐外面。请礼貌地问咖啡师，能否先去看看那张桌子。", "accepted_answers": ["Could we take a look before we decide?", "Can we see the table outside first?", "Could I have a look at the outside table first?"], "answer": "Could we take a look before we decide?", "feedback_zh": "你在表达自己的决定前，先礼貌地请求查看座位。Could we…? 可以用来提出礼貌请求。"},
+            {"id": "cafe-08-invitation", "kind": "short_text", "skill": "writing", "prompt": "Write a short invitation to meet a classmate after class on Friday.", "instruction_zh": "请自己写一句邀请同学周五下课后见面的英文。你可以改变时间或表达方式，不必照抄示例。", "accepted_answers": ["Would you like to meet after class on Friday?", "Do you want to meet after class on Friday?", "Let's meet after class on Friday."], "answer": "Would you like to meet after class on Friday?", "feedback_zh": "邀请别人时可以使用 Would you like to…?；重点是把见面时间和计划说清楚。"},
+        ],
+    },
+    "cambridge-library-01": {
+        "dialogues": [
+            [
+                {"speaker": "librarian", "speaker_name": "Librarian", "speaker_role_zh": "图书管理员", "text": "Are you looking for a book for your project?", "translation_zh": "你是在为课程项目找书吗？"},
+                {"speaker": "leon", "text": "Yes. Could you recommend a book about Cambridge history?", "translation_zh": "是的。你能推荐一本关于剑桥历史的书吗？"},
+                {"speaker": "librarian", "speaker_name": "Librarian", "speaker_role_zh": "图书管理员", "text": "This one is a good place to start.", "translation_zh": "这本书很适合作为入门读物。"},
+            ],
+            [
+                {"speaker": "librarian", "speaker_name": "Librarian", "speaker_role_zh": "图书管理员", "text": "You can renew the book online before it is due.", "translation_zh": "到期前，你可以在线续借这本书。"},
+                {"speaker": "leon", "text": "That's helpful. I'll check the due date.", "translation_zh": "这很有帮助。我会查看归还日期。"},
+            ],
+        ],
+        "tasks": [
+            {"id": "library-06-recommend", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask the librarian to recommend a book about Cambridge history.", "instruction_zh": "你正在准备课程项目。请向图书管理员询问，能否推荐一本关于剑桥历史的书。", "accepted_answers": ["Could you recommend a book about Cambridge history?", "Can you recommend a book about Cambridge history?", "Do you have a book about Cambridge history?"], "answer": "Could you recommend a book about Cambridge history?", "feedback_zh": "你提出了清楚的资料需求。Could you recommend…? 是向别人征求推荐的礼貌表达。"},
+            {"id": "library-07-renew", "kind": "single_choice", "skill": "reading", "prompt": "You can renew the book online before it is due. What can you do?", "instruction_zh": "理解图书馆的续借规则：书到期前，你可以怎样做？", "options": [{"id": "a", "text": "Renew it online"}, {"id": "b", "text": "Keep it forever"}, {"id": "c", "text": "Return it to the café"}], "answer": "a", "feedback_zh": "renew 是“续借、续期”；before it is due 表示“到期之前”。"},
+        ],
+    },
+    "cambridge-classroom-01": {
+        "dialogues": [
+            [
+                {"speaker": "tutor", "speaker_name": "Tutor", "speaker_role_zh": "导师", "text": "Let's hear one idea from each group.", "translation_zh": "我们来听听每个小组的一个想法。"},
+                {"speaker": "leon", "text": "I think we should start with a short survey.", "translation_zh": "我认为我们应该先做一个简短的调查。"},
+                {"speaker": "tutor", "speaker_name": "Tutor", "speaker_role_zh": "导师", "text": "What makes that a useful first step?", "translation_zh": "为什么你认为这是一个有用的第一步？"},
+            ],
+            [
+                {"speaker": "emma", "text": "We need to divide the project into three parts.", "translation_zh": "我们需要把项目分成三个部分。"},
+                {"speaker": "leon", "text": "I can prepare the introduction. Which part would you like to do?", "translation_zh": "我可以准备开场介绍。你想负责哪一部分？"},
+            ],
+        ],
+        "tasks": [
+            {"id": "classroom-06-reason", "kind": "spoken_response", "skill": "speaking", "prompt": "Give one reason why a short survey could help your group project.", "instruction_zh": "导师追问你的理由。请用自己的英文说出一个理由，不要求和示例完全相同。", "accepted_answers": ["It can help us understand people's opinions.", "We can learn what people think.", "It gives us useful information.", "We can collect information quickly."], "answer": "It can help us understand people's opinions.", "feedback_zh": "表达观点时，补充 because 或一个具体理由，会让意思更完整。"},
+            {"id": "classroom-07-role", "kind": "short_text", "skill": "writing", "prompt": "Write one sentence to tell your group which part you can prepare.", "instruction_zh": "请自己写一句话，告诉小组你愿意负责项目的哪一部分。", "accepted_answers": ["I can prepare the introduction.", "I can prepare the conclusion.", "I can make the slides.", "I can collect the information."], "answer": "I can prepare the introduction.", "feedback_zh": "I can… 可以清楚表达你愿意承担的任务；你也可以替换成自己真正想负责的工作。"},
+        ],
+    },
+    "cambridge-campus-01": {
+        "dialogues": [
+            [
+                {"speaker": "visitor", "speaker_name": "Visitor", "speaker_role_zh": "校园访客", "text": "Excuse me, how can I get to the college hall?", "translation_zh": "打扰一下，请问学院礼堂怎么走？"},
+                {"speaker": "leon", "text": "Walk past the garden. The hall is on your right.", "translation_zh": "经过花园，礼堂就在你的右边。"},
+                {"speaker": "visitor", "speaker_name": "Visitor", "speaker_role_zh": "校园访客", "text": "Thank you. That's very clear.", "translation_zh": "谢谢，你说得很清楚。"},
+            ],
+            [
+                {"speaker": "society_member", "speaker_name": "Society member", "speaker_role_zh": "社团成员", "text": "We're holding a photography club meeting this Saturday.", "translation_zh": "我们这个星期六有摄影社团活动。"},
+                {"speaker": "leon", "text": "That sounds interesting. What time does it start?", "translation_zh": "听起来很有意思。活动几点开始？"},
+            ],
+        ],
+        "tasks": [
+            {"id": "campus-06-hall", "kind": "spoken_response", "skill": "speaking", "prompt": "Tell the visitor to walk past the garden. The hall is on their right.", "instruction_zh": "一位访客向你问路。请用英文告诉对方：经过花园，礼堂在右边。", "accepted_answers": ["Walk past the garden. The hall is on your right.", "Go past the garden. The hall is on your right.", "Walk past the garden and the hall is on your right."], "answer": "Walk past the garden. The hall is on your right.", "feedback_zh": "你给出了两条实用路线信息。past 表示经过，on your right 表示在你的右边。"},
+            {"id": "campus-07-event", "kind": "single_choice", "skill": "listening", "prompt": "The photography club meeting is this Saturday. When is the event?", "instruction_zh": "听懂活动安排，确认摄影社团活动的日期。", "options": [{"id": "a", "text": "This Saturday"}, {"id": "b", "text": "Next Monday"}, {"id": "c", "text": "Every morning"}], "answer": "a", "feedback_zh": "this Saturday 表示“这个星期六”，要注意区分 this 和 next。"},
+        ],
+    },
+}
+
 def swap_character_names(text: str) -> str:
     """Swap the two protagonist names without cascading replacements."""
     return text.replace("Emma", "__PEER_NAME__").replace("Leon", "Emma").replace("__PEER_NAME__", "Leon").replace("艾玛", "__PEER_ZH__").replace("利昂", "艾玛").replace("__PEER_ZH__", "利昂")
@@ -379,7 +485,7 @@ def public_scenario(scenario: dict[str, Any], protagonist: str = "leon") -> dict
     }
 
 def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
-    scenario = next((item for item in SCENARIOS if item["id"] == scenario_id), None)
+    scenario = find_scenario(scenario_id)
     if scenario is None:
         raise KeyError("情境不存在")
     task = next((item for item in scenario["tasks"] if item["id"] == task_id), None)
@@ -413,4 +519,13 @@ def evaluate(scenario_id: str, task_id: str, answer: str) -> dict[str, Any]:
 
 
 def find_scenario(scenario_id: str) -> dict[str, Any] | None:
-    return next((item for item in SCENARIOS if item["id"] == scenario_id), None)
+    base = next((item for item in SCENARIOS if item["id"] == scenario_id), None)
+    if base is None:
+        return None
+    scenario = {
+        **base,
+        **SCENE_METADATA.get(scenario_id, {}),
+        "dialogues": [*base.get("dialogues", []), *SCENE_EXTENSIONS.get(scenario_id, {}).get("dialogues", [])],
+        "tasks": [*base.get("tasks", []), *SCENE_EXTENSIONS.get(scenario_id, {}).get("tasks", [])],
+    }
+    return scenario
