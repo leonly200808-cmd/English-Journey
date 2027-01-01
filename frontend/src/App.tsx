@@ -654,6 +654,15 @@ function JourneyApp() {
               <strong className="home-scene-cta">进入学习 <span aria-hidden="true">→</span></strong>
             </div>
           </button>
+          <article className="home-scene-card home-scene-coming" aria-label="学院社团，敬请期待">
+            <div className="home-scene-coming-art" aria-hidden="true"><span>✦</span></div>
+            <div className="home-scene-copy">
+              <p>COMING SOON</p>
+              <h3>学院社团</h3>
+              <span>社团活动、兴趣交流与校园新朋友</span>
+              <strong className="home-scene-coming-label">敬请期待</strong>
+            </div>
+          </article>
         </div>
       </section>
     </main>}
@@ -693,7 +702,7 @@ function JourneyApp() {
         </> : <p className="task-chinese">{lessonError || "正在加载学习内容…"}</p>}
         {lessonError && <p className="auth-error" role="alert">{lessonError}</p>}
       </section>
-      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)} aria-label="关闭单词卡片"><span className="ui-icon ui-icon-cancel" aria-hidden="true" /></button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><p className="phonetic">{lookup.phonetic}</p><p className="lookup-meaning">{lookup.meaning}</p>{lookup.part_of_speech && <p className="lookup-pos">词性：{lookup.part_of_speech}</p>}{lookup.part_of_speech === "暂未收录" ? <><section className="lookup-usage"><strong>当前原句语境</strong><p>{lookup.example || "暂时没有可用的上下文。"}</p></section><p className="lookup-note">这个词暂时没有经过核对的离线释义。我们不会随意猜测翻译；查词记录已保存，后续词库补充后可再次查询。</p></> : <><section className="lookup-usage"><strong>怎么用</strong><p>{lookup.usage || "结合当前句子理解这个词的意思和用法。"}</p></section>{lookup.example && <section className="lookup-example"><strong>例句</strong><p>{lookup.example}</p><p className="lookup-example-zh">{lookup.example_zh}</p></section>}</>}{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
+      {lookup && <div className="lookup-backdrop" onClick={() => setLookup(null)}><section className="lookup-card" onClick={event => event.stopPropagation()}><button className="lookup-close" onClick={() => setLookup(null)} aria-label="关闭单词卡片"><span className="ui-icon ui-icon-cancel" aria-hidden="true" /></button><span className="eyebrow">单词卡片</span><h2>{lookup.word}</h2><div className="lookup-pronunciation"><p className="phonetic">{lookup.phonetic || "发音信息暂未收录"}</p><button type="button" className="lookup-speak-button" onClick={() => speakEnglish(lookup.word)} aria-label={`播放 ${lookup.word} 的发音`}>▶ 听发音</button></div><p className="lookup-meaning">{lookup.meaning}</p>{lookup.part_of_speech && <p className="lookup-pos">词性：{lookup.part_of_speech}</p>}{lookup.part_of_speech === "暂未收录" ? <><section className="lookup-usage"><strong>当前原句语境</strong><p>{lookup.example || "暂时没有可用的上下文。"}</p></section><p className="lookup-note">这个词暂时没有经过核对的离线释义。我们不会随意猜测翻译；查词记录已保存，后续词库补充后可再次查询。</p></> : <><section className="lookup-usage"><strong>怎么用</strong><p>{lookup.usage || "结合当前句子理解这个词的意思和用法。"}</p></section>{lookup.example && <section className="lookup-example"><strong>例句</strong><p>{lookup.example}</p><p className="lookup-example-zh">{lookup.example_zh}</p></section>}</>}{lookup.lookup_count > 0 && <p className="lookup-note">已查询 {lookup.lookup_count} 次 · 已加入待复习词汇</p>}<span className="lookup-note">点击关闭，继续情境</span></section></div>}
     </main>}
 
     {tab === "growth" && <main className="page simple-page"><p className="eyebrow">YOUR GROWTH</p><h1>每一次练习，都是进步。</h1>
