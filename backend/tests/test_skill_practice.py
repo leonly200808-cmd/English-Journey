@@ -438,6 +438,8 @@ def test_error_insights_only_promote_repeated_verified_evidence():
     from app.error_insights import build_error_insights
 
     writing_record = {
+        "skill": "writing",
+        "modality": "written",
         "correct": False,
         "error_tags": ["writing-although-contrast"],
         "created_at": "2027-01-01T10:00:00+00:00",
