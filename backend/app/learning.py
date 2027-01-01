@@ -383,8 +383,7 @@ SCENE_METADATA: dict[str, dict[str, Any]] = {
 # Each added dialogue turn remains paired by index with its task.
 SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
     "cambridge-cafe-01": {
-        "dialogues": [
-            [
+        "dialogues": [[
                 {"speaker": "barista", "speaker_name": "Barista", "speaker_role_zh": "咖啡师", "text": "We have a quiet table outside if you'd prefer.", "translation_zh": "如果你愿意，外面还有一张比较安静的桌子。"},
                 {"speaker": "leon", "text": "Could we take a look before we decide?", "translation_zh": "我们可以先去看看再决定吗？"},
                 {"speaker": "barista", "speaker_name": "Barista", "speaker_role_zh": "咖啡师", "text": "Of course. It's just beside the garden.", "translation_zh": "当然可以，就在花园旁边。"},
@@ -393,18 +392,16 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
                 {"speaker": "emma", "text": "I have a free afternoon on Friday.", "translation_zh": "我周五下午有空。"},
                 {"speaker": "leon", "text": "Would you like to meet after class?", "translation_zh": "你想下课后见面吗？"},
                 {"speaker": "emma", "text": "That sounds nice. What time works for you?", "translation_zh": "听起来不错。你觉得几点合适？"},
-            ],
-        ,
-            [
-                {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同学", "text": "I usually drink tea after class. What about you?", "translation_zh": "我通常下课后喝茶。你呢？"},
-                {"speaker": "leon", "text": "I like coffee.", "translation_zh": "我喜欢咖啡。"},
-                {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同学", "text": "Nice! I want to try something new next time.", "translation_zh": "不错！下次我想试试新东西。"}
-            ]],
-        "tasks": [
-            {"id": "cafe-07-seating", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask the barista if you can look at the outside table before deciding.", "instruction_zh": "你还不确定要不要坐外面。请礼貌地问咖啡师，能否先去看看那张桌子。", "accepted_answers": ["Could we take a look before we decide?", "Can we see the table outside first?", "Could I have a look at the outside table first?"], "answer": "Could we take a look before we decide?", "feedback_zh": "你在表达自己的决定前，先礼貌地请求查看座位。Could we…? 可以用来提出礼貌请求。"},
-            {"id": "cafe-08-invitation", "kind":"cambridge-library-01": {
-        "dialogues": [
-            [
+            ],[
+    {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同学", "text": "I usually drink tea after class. What about you?", "translation_zh": "我通常下课后喝茶。你呢？"},
+    {"speaker": "leon", "text": "I like coffee.", "translation_zh": "我喜欢咖啡。"},
+    {"speaker": "venus", "speaker_name": "Venus", "speaker_role_zh": "同学", "text": "Nice! I want to try something new next time.", "translation_zh": "不错！下次我想试试新东西。"}
+  ]],
+        "tasks": [{"id": "cafe-07-seating", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask the barista if you can look at the outside table before deciding.", "instruction_zh": "你还不确定要不要坐外面。请礼貌地问咖啡师，能否先去看看那张桌子。", "accepted_answers": ["Could we take a look before we decide?", "Can we see the table outside first?", "Could I have a look at the outside table first?"], "answer": "Could we take a look before we decide?", "feedback_zh": "你在表达自己的决定前，先礼貌地请求查看座位。Could we…? 可以用来提出礼貌请求。"},
+            {"id": "cafe-08-invitation", "kind": "short_text", "skill": "writing", "prompt": "Write a short invitation to meet a classmate after class on Friday.", "instruction_zh": "请写一句邀请同学周五下课后见面的英文。可以使用礼貌邀请句型，也可以用简单自然的表达。", "accepted_answers": ["Would you like to meet after class on Friday?", "Do you want to meet after class on Friday?", "Let's meet after class on Friday."], "answer": "Would you like to meet after class on Friday?", "feedback_zh": "邀请别人时可以使用 Would you like to…?；重点是把见面时间和计划说清楚。"},{"id": "cafe-09-venus-drink", "kind": "spoken_response", "skill": "speaking", "prompt": "Tell Venus what you usually drink.", "instruction_zh": "Venus 想了解你的饮品习惯。请用英文说说你通常喝什么。", "accepted_answers": ["I usually drink tea.", "I usually drink coffee.", "I usually drink water."], "answer": "I usually drink tea.", "feedback_zh": "usually 表示“通常”，可以用来描述自己的日常习惯。"}],
+    },
+    "cambridge-library-01": {
+        "dialogues": [[
                 {"speaker": "librarian", "speaker_name": "Librarian", "speaker_role_zh": "图书管理员", "text": "Are you looking for a book for your project?", "translation_zh": "你是在为课程项目找书吗？"},
                 {"speaker": "leon", "text": "Yes. Could you recommend a book about Cambridge history?", "translation_zh": "是的。你能推荐一本关于剑桥历史的书吗？"},
                 {"speaker": "librarian", "speaker_name": "Librarian", "speaker_role_zh": "图书管理员", "text": "This one is a good place to start.", "translation_zh": "这本书很适合作为入门读物。"},
@@ -412,22 +409,13 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
             [
                 {"speaker": "librarian", "speaker_name": "Librarian", "speaker_role_zh": "图书管理员", "text": "You can renew the book online before it is due.", "translation_zh": "到期前，你可以在线续借这本书。"},
                 {"speaker": "leon", "text": "That's helpful. I'll check the due date.", "translation_zh": "这很有帮助。我会查看归还日期。"},
-            ],
-        ,
-            [
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I would start with this one. It is clear and easy to read.", "translation_zh": "我会从这本开始。它内容清楚，也很容易读。"},
-                {"speaker": "leon", "text": "Could I borrow this book?", "translation_zh": "我可以借这本书吗？"},
-                {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "Of course. You can return it after class.", "translation_zh": "当然可以。你可以下课后归还。"}
-            ]],
-        "tasks": [
-            {"id": "library-06-recommend", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask the librarian to recommend a book about Cambridge history.", "instruction_zh": "你正在准备课程项目。请向图书管理员询问，能否推荐一本关于剑桥历史的书。", "accepted_answers": ["Could you recommend a book about Cambridge history?", "Can you recommend a book about Cambridge history?", "Do you have a book about Cambridge history?"], "answer": "Could you recommend a book about Cambridge history?", "feedback_zh": "你提出了清楚的资料需求。Could you recommend…? 是向别人征求推荐的礼貌表达。"},
-            {"id": "library-07-renew", "kind": "single_choice", "skill": "reading", "prompt": "You can renew the book online before it is due. What can you do?", "instruction_zh": "理解图书馆的续借规则：书到期前，你可以怎样做？", "options": [{"id": "a", "text": "Renew it online"}, {"id": "b", "text": "Keep it forever"}, {"id": "c", "text": "Return it to the café"}], "answer": "a", "feedback_zh": "renew 是“续借、续期”；before it is due 表示“到期之前”。"},
-        ,
-            {"id": "library-08-clara-borrow", "kind": "short_text", "skill": "writing", "prompt": "Write a polite question asking to borrow a book.", "instruction_zh": "Clara 推荐了一本书。请写一句礼貌的英文，询问能否借阅。", "accepted_answers": ["Could I borrow this book?", "Can I borrow this book?", "May I borrow this book?"], "answer": "Could I borrow this book?", "feedback_zh": "Could I…? 是礼貌请求；borrow 表示“借入”，不要和 lend（借出）混淆。"}
-],
-    }to recommend a book about Cambridge history.", "instruction_zh": "你正在准备课程项目。请向图书管理员询问，能否推荐一本关于剑桥历史的书。", "accepted_answers": ["Could you recommend a book about Cambridge history?", "Can you recommend a book about Cambridge history?", "Do you have a book about Cambridge history?"], "answer": "Could you recommend a book about Cambridge history?", "feedback_zh": "你提出了清楚的资料需求。Could you recommend…? 是向别人征求推荐的礼貌表达。"},
-            {"id": "library-07-renew", "kind": "single_choice", "skill": "reading", "prompt": "You can renew the book online before it is due. What can you do?", "instruction_zh": "理解图书馆的续借规则：书到期前，你可以怎样做？", "options": [{"id": "a", "text": "Renew it online"}, {"id": "b", "text": "Keep it forever"}, {"id": "c", "text": "Return it to the café"}], "answer": "a", "feedback_zh": "renew 是“续借、续期”；before it is due 表示“到期之前”。"},
-        ],
+            ],[
+    {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "I would start with this one. It is clear and easy to read.", "translation_zh": "我会从这本开始。它内容清楚，也很容易读。"},
+    {"speaker": "leon", "text": "Could I borrow this book?", "translation_zh": "我可以借这本书吗？"},
+    {"speaker": "clara", "speaker_name": "Clara", "speaker_role_zh": "高年级学生", "text": "Of course. You can return it after class.", "translation_zh": "当然可以。你可以下课后归还。"}
+  ]],
+        "tasks": [{"id": "library-06-recommend", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask the librarian to recommend a book about Cambridge history.", "instruction_zh": "你正在准备课程项目。请向图书管理员询问，能否推荐一本关于剑桥历史的书。", "accepted_answers": ["Could you recommend a book about Cambridge history?", "Can you recommend a book about Cambridge history?", "Do you have a book about Cambridge history?"], "answer": "Could you recommend a book about Cambridge history?", "feedback_zh": "你提出了清楚的资料需求。Could you recommend…? 是向别人征求推荐的礼貌表达。"},
+            {"id": "library-07-renew", "kind": "single_choice", "skill": "reading", "prompt": "You can renew the book online before it is due. What can you do?", "instruction_zh": "理解图书馆的续借规则：书到期前，你可以怎样做？", "options": [{"id": "a", "text": "Renew it online"}, {"id": "b", "text": "Keep it forever"}, {"id": "c", "text": "Return it to the café"}], "answer": "a", "feedback_zh": "renew 是“续借、续期”；before it is due 表示“到期之前”。"},{"id": "library-08-clara-borrow", "kind": "short_text", "skill": "writing", "prompt": "Write a polite question asking to borrow a book.", "instruction_zh": "Clara 推荐了一本书。请写一句礼貌的英文，询问能否借阅。", "accepted_answers": ["Could I borrow this book?", "Can I borrow this book?", "May I borrow this book?"], "answer": "Could I borrow this book?", "feedback_zh": "Could I…? 是礼貌请求；borrow 表示“借入”，不要和 lend（借出）混淆。"}],
     },
     "cambridge-classroom-01": {
         "dialogues": [
