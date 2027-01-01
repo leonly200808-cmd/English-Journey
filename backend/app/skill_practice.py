@@ -169,6 +169,8 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
             if isinstance(item.get("pronunciation"), dict)
             and item["pronunciation"].get("reliable") is True
             and isinstance(item["pronunciation"].get("score"), (int, float))
+            and not isinstance(item["pronunciation"].get("score"), bool)
+            and 0 <= float(item["pronunciation"]["score"]) <= 100
         ]
     attempts = skill_evidence[-12:]
     recent_total = len(attempts)
@@ -211,7 +213,11 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
             and item["pronunciation"].get("score") is not None
         ]
         placement_level = (diagnostic or {}).get("estimated_level", "")
-        level = placement_level if placement_level in {"A1", "A2", "B1", "B2", "C1"} else "待语音评估"
+        practice_level = placement_level if placement_level in {"A1", "A2", "B1", "B2", "C1"} else "A1"
+        # A general placement test does not measure pronunciation. Keep the
+        # displayed pronunciation status independent, while using placement
+        # only as a provisional content-difficulty starting point.
+        level = "发音观察中" if pronunciation_scores else "待语音评估"
         accuracy = (sum(pronunciation_scores) / len(pronunciation_scores)) / 100 if pronunciation_scores else None
         total = recent_total
         status = f"已积累 {len(pronunciation_scores)} 次可靠发音分析，继续观察趋势" if pronunciation_scores else "尚未获得可靠的发音分析记录"
@@ -227,11 +233,12 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
         "practice_attempts": recent_total,
         "status_zh": status,
         "measurement_note_zh": measurement_note,
+        **({"practice_level": practice_level} if skill == "pronunciation" else {}),
     }
 
 
 def recommended_level(snapshot: dict[str, Any]) -> str:
-    level = snapshot["estimated_level"]
+    level = snapshot.get("practice_level", snapshot["estimated_level"])
     return level if level in {"A1", "A2", "B1", "B2", "C1"} else "A1"
 
 
