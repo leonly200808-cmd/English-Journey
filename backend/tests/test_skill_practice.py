@@ -527,3 +527,23 @@ def test_writing_progress_counts_written_output_not_recognition():
 
     assert snapshot["practice_attempts"] == 2
     assert snapshot["evidence_count"] == 2
+
+
+def test_scenario_writing_rule_marks_only_the_explicit_want_to_error():
+    from app import learning
+
+    obvious_gap = learning.evaluate(
+        "cambridge-library-01",
+        "library-05-writing",
+        "I want borrow book",
+    )
+    natural_variant = learning.evaluate(
+        "cambridge-library-01",
+        "library-05-writing",
+        "Could I borrow this book, please?",
+    )
+
+    assert obvious_gap["correct"] is False
+    assert obvious_gap["error_tags"] == ["writing-want-to-infinitive"]
+    assert natural_variant["correct"] is None
+    assert natural_variant["needs_review"] is True
