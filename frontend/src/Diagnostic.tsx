@@ -5,6 +5,16 @@ type Question = { id: string; skill: string; kind?: string; prompt: string; inst
 type Assessment = { title: string; description: string; estimated_minutes: number; questions: Question[] };
 type Result = { score: number; correct: number; total: number; question_count?: number; unscored_total?: number; estimated_level: string; note_zh: string; skill_breakdown: Record<string, {correct:number;total:number;unscored?:number}> };
 
+function isResultPayload(value: unknown): value is Result {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.score === "number" && Number.isFinite(candidate.score) &&
+    candidate.score >= 0 && candidate.score <= 100 &&
+    typeof candidate.correct === "number" && typeof candidate.total === "number" &&
+    typeof candidate.estimated_level === "string" && typeof candidate.note_zh === "string" &&
+    !!candidate.skill_breakdown && typeof candidate.skill_breakdown === "object";
+}
+
 function isAssessmentPayload(value: unknown): value is Assessment {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
@@ -59,9 +69,12 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       if (!isAssessmentPayload(assessmentBody)) {
         throw new Error("诊断题目数据不完整，已阻止显示不匹配的题目。");
       }
+      if (resultBody && !isResultPayload(resultBody)) {
+        throw new Error("诊断结果数据格式不正确，已阻止显示不匹配的评估结果。");
+      }
       if (active) {
         setAssessment(assessmentBody);
-        if (resultBody) setResult(resultBody as Result);
+        if (resultBody) setResult(resultBody);
       }
     }).catch(error => {
       if (active) setError(error instanceof Error ? error.message : "诊断内容暂时无法加载，请稍后重试。");
@@ -75,7 +88,10 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
       const response=await fetch("/api/learning/diagnostic/submit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(answers)});
       const body=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(body.detail||"提交失败，请重试");
-      setResult(body as Result);
+      if (!isResultPayload(body)) throw new Error("后端返回的诊断结果不完整，暂时无法保存评估页面。");
+      const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
+      if (!fingerprint) throw new Error("诊断提交接口缺少版本标识，请更新并重启 English Journey。");
+      setResult(body);
     }catch(e){setError(e instanceof Error?e.message:"提交失败，请检查网络");}
     finally{setSubmitting(false);}
   }
