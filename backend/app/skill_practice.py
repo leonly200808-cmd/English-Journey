@@ -116,6 +116,38 @@ def evidence_modality(record: dict[str, Any]) -> str:
     return "unknown"
 
 
+def active_error_evidence(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return unresolved error events; two successful cross-scene checks clear an old pattern."""
+    successful_scenes: dict[str, set[str]] = {}
+    resolved_after: dict[str, int] = {}
+    for index, record in enumerate(evidence):
+        task_id = str(record.get("task_id") or "")
+        if (
+            record.get("correct") is True
+            and record.get("skill") == "writing"
+            and evidence_modality(record) == "written"
+            and task_id.startswith("transfer-")
+        ):
+            tag = task_id.removeprefix("transfer-")
+            scene = str(record.get("scenario_id") or "")
+            if scene:
+                scenes = successful_scenes.setdefault(tag, set())
+                scenes.add(scene)
+                if len(scenes) >= 2:
+                    resolved_after[tag] = index
+
+    active: list[dict[str, Any]] = []
+    for index, record in enumerate(evidence):
+        if record.get("correct") is not False:
+            continue
+        if record.get("skill") != "writing" or evidence_modality(record) != "written":
+            continue
+        for tag in record.get("error_tags", []):
+            if index > resolved_after.get(str(tag), -1):
+                active.append({**record, "_error_tag": str(tag)})
+    return active
+
+
 def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list[dict[str, Any]]) -> dict[str, Any]:
     """Estimate each skill from evidence that actually measures that skill."""
     initial = (diagnostic or {}).get("skill_breakdown", {}).get(skill, {})
@@ -198,14 +230,15 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
     # When the learner has repeated, verified evidence for a known pattern,
     # prioritize a task that directly rehearses that pattern before generic drills.
     recurring_tags: dict[str, int] = {}
-    for record in evidence:
-        if (
-            record.get("correct") is False
-            and record.get("skill") == skill
-            and (skill != "writing" or evidence_modality(record) == "written")
-        ):
-            for tag in record.get("error_tags", []):
-                recurring_tags[str(tag)] = recurring_tags.get(str(tag), 0) + 1
+    if skill == "writing":
+        for record in active_error_evidence(evidence):
+            tag = str(record.get("_error_tag") or "")
+            recurring_tags[tag] = recurring_tags.get(tag, 0) + 1
+    else:
+        for record in evidence:
+            if record.get("correct") is False and record.get("skill") == skill:
+                for tag in record.get("error_tags", []):
+                    recurring_tags[str(tag)] = recurring_tags.get(str(tag), 0) + 1
     level_order = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5}
     targeted = [
         item for item in BANK[skill]
