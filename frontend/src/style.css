@@ -295,3 +295,9 @@ button:disabled{cursor:not-allowed}
  .my-profile-security{margin-top:14px;padding-top:13px}
  .my-profile-security-actions{gap:8px}
 }
+
+
+/* My tab: show the approved front-facing character portrait, not a generic person glyph. Keep the artwork rectangular and crop to the head/shoulders. */
+.bottom-nav .nav-me .nav-image{width:46px;height:46px;display:grid;place-items:center;overflow:hidden;border:0;border-radius:0;background:transparent}
+.bottom-nav .nav-me .nav-image::before,.bottom-nav .nav-me .nav-image::after{display:none!important}
+.bottom-nav .nav-me .nav-image img{display:block;width:46px;height:46px;max-width:none;object-fit:cover;object-position:center 24%;border:0;border-radius:0;transform:none}
