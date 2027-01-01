@@ -17,7 +17,7 @@ VOICE_PROFILES: dict[str, dict[str, Any]] = {
     "leon": {"voice": "bm_lewis", "speed": 0.98, "lang": "en-gb", "label_zh": "温暖自然、清晰亲和，略有活力"},
     "emma": {"voice": "bf_emma", "speed": 1.00, "lang": "en-gb", "label_zh": "明亮亲切、温柔活泼、耐心"},
     "venus": {"voice": "bf_isabella", "speed": 1.06, "lang": "en-gb", "label_zh": "自信轻快、有鲜明个性"},
-    "clara": {"voice": "bf_alice", "speed": 0.96, "lang": "en-gb", "label_zh": "知性沉稳、从容清晰"},
+    "clara": {"voice": "bf_alice", "speed": 0.93, "lang": "en-gb", "label_zh": "成熟冷艳、性感克制、从容清晰，略带高冷疏离感"},
 }
 _LOCK = threading.RLock()
 _ENGINE: Any = None
