@@ -133,7 +133,9 @@ if ! "$PYTHON" -c "import multipart" >/dev/null 2>&1; then
 fi
 if [ "${CI:-}" != "true" ] && { [ ! -x "$BACKEND/.local/whisper.cpp/build/bin/whisper-cli" ] || [ ! -s "$BACKEND/.local/whisper.cpp/models/ggml-small.en.bin" ] || [ ! -f "$FRONTEND/.cert/localhost.pem" ]; }; then
   echo "首次准备免费本地语音识别与 HTTPS 安全录音环境…"
-  bash "$ROOT/scripts/setup_local_speech.sh" || exit 1
+  if ! bash "$ROOT/scripts/setup_local_speech.sh"; then
+    echo "本地语音/HTTPS 组件准备失败；先继续启动 English Journey 基础界面（HTTP 8000）。语音功能可稍后单独修复。"
+  fi
 fi
 if [ "${CI:-}" != "true" ] && { [ ! -x "$BACKEND/.local/openpronounce-venv/bin/openpronounce" ] || [ ! -f "$BACKEND/.local/openpronounce.ready" ]; }; then
   echo "首次准备本地英语音素发音分析模型（只需下载一次）…"
