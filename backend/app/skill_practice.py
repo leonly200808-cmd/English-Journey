@@ -187,7 +187,8 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
     # prioritize a task that directly rehearses that pattern before generic drills.
     recurring_tags: dict[str, int] = {}
     for record in evidence:
-        if record.get("correct") is False and record.get("skill") == skill\n            and (skill != "writing" or evidence_modality(record) == "written"):
+        if record.get("correct") is False and record.get("skill") == skill
+            and (skill != "writing" or evidence_modality(record) == "written"):
             for tag in record.get("error_tags", []):
                 recurring_tags[str(tag)] = recurring_tags.get(str(tag), 0) + 1
     level_order = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5}
