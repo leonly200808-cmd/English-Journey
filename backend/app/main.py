@@ -615,22 +615,25 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
         raise HTTPException(status_code=422, detail=str(exc))
     record = None
     if result["correct"] is not None:
-        record = storage.append_learning_evidence({
-            "user_id": user["id"],
-            "scenario_id": f"focused-{skill}",
-            "task_id": payload.item_id,
-            "answer": payload.answer,
-            "correct": result["correct"],
-            "skill": skill,
-            "modality": (
-                "written" if skill in {"speaking", "pronunciation"}
-                else skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill})
-            ),
-            "source": "focused_practice",
-            "submission_id": payload.submission_id,
-            "error_tags": result.get("error_tags", []),
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
+        try:
+            record = storage.append_learning_evidence({
+                "user_id": user["id"],
+                "scenario_id": f"focused-{skill}",
+                "task_id": payload.item_id,
+                "answer": payload.answer,
+                "correct": result["correct"],
+                "skill": skill,
+                "modality": (
+                    "written" if skill in {"speaking", "pronunciation"}
+                    else skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill})
+                ),
+                "source": "focused_practice",
+                "submission_id": payload.submission_id,
+                "error_tags": result.get("error_tags", []),
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
     diagnostic_result = storage.latest_diagnostic_result(user["id"])
     updated_evidence = storage.list_learning_evidence(user["id"])
     if record is not None:
