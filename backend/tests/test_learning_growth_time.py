@@ -471,3 +471,30 @@ def test_due_vocabulary_reviews_do_not_replace_the_observed_weak_skill_focus():
         "skills": ["vocabulary"],
     }
     assert sum(block["minutes"] for block in plan["daily_blocks"]) == 60
+
+
+def test_daily_time_allocation_shifts_between_oral_and_written_weakness():
+    from app.learning_plan import build_plan
+
+    speaking_focus = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {
+            "speaking": {"correct": 0, "total": 2},
+            "writing": {"correct": 2, "total": 2},
+        }},
+        [],
+        goal_minutes=60,
+    )
+    writing_focus = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {
+            "speaking": {"correct": 2, "total": 2},
+            "writing": {"correct": 0, "total": 2},
+        }},
+        [],
+        goal_minutes=60,
+    )
+
+    assert speaking_focus["focus_skill"] == "speaking"
+    assert [block["minutes"] for block in speaking_focus["daily_blocks"]] == [27, 15, 12, 6]
+    assert writing_focus["focus_skill"] == "writing"
+    assert [block["minutes"] for block in writing_focus["daily_blocks"]] == [21, 18, 6, 15]
+    assert speaking_focus["planned_minutes_today"] == writing_focus["planned_minutes_today"] == 60
