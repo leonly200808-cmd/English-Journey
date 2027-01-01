@@ -26,7 +26,7 @@ async function openAppWithCompletedDiagnostic(page: Page) {
 
     if (path === "/api/health") return json({
       app: "English Journey",
-      api_fingerprint: "english-journey-api-0.4.2-scene-routing-v1",
+      api_fingerprint: "english-journey-api-0.4.4-frontend-backend-contract-v1",
       required_routes: ["/api/admin/users/{user_id}/reset-password"],
     });
     if (path === "/api/auth/me") return json({
@@ -79,6 +79,10 @@ async function openAppWithCompletedDiagnostic(page: Page) {
           accepted_answers: [scene.answer],
           feedback_zh: "表达自然，回答正确。",
         }],
+      }, 200, {
+        "X-EJ-API-Fingerprint": "english-journey-api-0.4.4-frontend-backend-contract-v1",
+        "X-EJ-Scenario-ID": scene.id,
+        "X-EJ-Requested-Scenario-ID": requestedId,
       });
     }
 
