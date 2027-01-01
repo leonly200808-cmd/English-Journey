@@ -146,6 +146,7 @@ class StoryIdentityInput(BaseModel):
 class SkillPracticeSubmission(BaseModel):
     item_id: str = Field(min_length=1, max_length=80)
     answer: str = Field(min_length=1, max_length=500)
+    submission_id: str | None = Field(default=None, min_length=8, max_length=80)
 
 
 @app.get("/api/learning/speech/engine")
@@ -626,6 +627,7 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
                 else skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill})
             ),
             "source": "focused_practice",
+            "submission_id": payload.submission_id,
             "error_tags": result.get("error_tags", []),
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
@@ -643,6 +645,7 @@ def submit_focused_practice_recording(
     skill: str,
     item_id: str = Form(..., min_length=1, max_length=80),
     audio: UploadFile = File(...),
+    submission_id: str | None = Form(default=None, min_length=8, max_length=80),
     user=Depends(current_user),
 ):
     try:
@@ -673,6 +676,7 @@ def submit_focused_practice_recording(
                 "skill": skill,
                 "modality": "spoken",
                 "source": "focused_practice_recording",
+                "submission_id": submission_id,
                 "pronunciation": pronunciation,
                 "created_at": datetime.now(timezone.utc).isoformat(),
             })
