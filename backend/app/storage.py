@@ -25,7 +25,7 @@ _LOCK = threading.RLock()
 
 
 def _empty() -> dict[str, Any]:
-    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": [], "vocabulary_review_states": []}
+    return {"next_user_id": 1, "users": [], "sessions": [], "learning_evidence": [], "diagnostic_results": [], "vocabulary_lookups": [], "user_preferences": [], "vocabulary_review_states": [], "study_sessions": []}
 
 
 def _read() -> dict[str, Any]:
@@ -43,6 +43,7 @@ def _read() -> dict[str, Any]:
     data.setdefault("vocabulary_lookups", [])
     data.setdefault("user_preferences", [])
     data.setdefault("vocabulary_review_states", [])
+    data.setdefault("study_sessions", [])
     return data
 
 
@@ -501,3 +502,67 @@ def grade_vocabulary_review(user_id: int, word: str, rating: str) -> dict[str, A
         state["last_reviewed_at"] = now.isoformat()
         _write(data)
         return dict(state)
+
+
+def start_study_session(user_id: int, activity: str) -> dict[str, Any]:
+    """Start a foreground learning session; elapsed time is credited only by heartbeats."""
+    import uuid
+    if activity not in {"lesson", "practice"}:
+        raise ValueError("学习活动类型无效")
+    now = datetime.now(timezone.utc)
+    entry = {
+        "id": uuid.uuid4().hex,
+        "user_id": user_id,
+        "activity": activity,
+        "started_at": now.isoformat(),
+        "last_heartbeat_at": now.isoformat(),
+        "duration_seconds": 0,
+        "is_active": True,
+        "ended_at": None,
+    }
+    with _LOCK:
+        data = _read()
+        data.setdefault("study_sessions", []).append(entry)
+        _write(data)
+    return dict(entry)
+
+
+def heartbeat_study_session(user_id: int, session_id: str, active: bool = True) -> dict[str, Any] | None:
+    """Accumulate foreground time, capping missed heartbeats to avoid idle inflation."""
+    with _LOCK:
+        data = _read()
+        entry = next((item for item in data.setdefault("study_sessions", [])
+                      if item.get("id") == session_id and item.get("user_id") == user_id), None)
+        if entry is None or entry.get("ended_at"):
+            return None
+        now = datetime.now(timezone.utc)
+        previous = datetime.fromisoformat(entry["last_heartbeat_at"])
+        if entry.get("is_active"):
+            elapsed = max(0.0, (now - previous).total_seconds())
+            entry["duration_seconds"] = int(entry.get("duration_seconds", 0) + min(elapsed, 45.0))
+        entry["last_heartbeat_at"] = now.isoformat()
+        entry["is_active"] = bool(active)
+        _write(data)
+        return dict(entry)
+
+
+def finish_study_session(user_id: int, session_id: str) -> dict[str, Any] | None:
+    result = heartbeat_study_session(user_id, session_id, active=False)
+    if result is None:
+        return None
+    with _LOCK:
+        data = _read()
+        entry = next((item for item in data.get("study_sessions", [])
+                      if item.get("id") == session_id and item.get("user_id") == user_id), None)
+        if entry is None:
+            return None
+        entry["ended_at"] = datetime.now(timezone.utc).isoformat()
+        entry["is_active"] = False
+        _write(data)
+        return dict(entry)
+
+
+def list_study_sessions(user_id: int) -> list[dict[str, Any]]:
+    with _LOCK:
+        data = _read()
+        return [dict(item) for item in data.get("study_sessions", []) if item.get("user_id") == user_id]
