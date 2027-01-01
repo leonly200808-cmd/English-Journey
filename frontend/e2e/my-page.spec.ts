@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function enterAsOwner(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("ej_token", "e2e-token"));
+async function enterAsOwner(page: Page, role = "super_admin", identityConfirmed = true) {
+  await page.addInitScript((dismissIdentity: boolean) => { localStorage.setItem("ej_token", "e2e-token"); if (dismissIdentity) localStorage.setItem("english-journey-identity-prompt-dismissed", "1"); }, !identityConfirmed);
   await page.route("**/api/**", async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -15,7 +15,7 @@ async function enterAsOwner(page: Page) {
     ];
     (page as Page & { mockUsers?: any[] }).mockUsers = users;
     if (path === "/api/health") return json({ app: "English Journey", api_fingerprint: "english-journey-api-0.4.1-admin-reset-v2", required_routes: ["/api/admin/users/{user_id}/reset-password"] });
-    if (path === "/api/auth/me") return json({ id: 1, username: "Leon", role: "super_admin", is_active: true });
+    if (path === "/api/auth/me") return json({ id: 1, username: "Leon", role, is_active: true });
     if (path === "/api/auth/logout" || path === "/api/auth/change-password") return json({ ok: true });
     if (path === "/api/learning/scenarios/today") return json({ id: "s", title: "Test", summary: "", estimated_minutes: 1, skills: [], dialogues: [], tasks: [] });
     if (path === "/api/learning/overview") return json({ completed_tasks: 0, correct_tasks: 0, total_attempts: 0, evidence: [] });
@@ -23,8 +23,9 @@ async function enterAsOwner(page: Page) {
     if (path === "/api/learning/review") return json({ items: [], total_lookups: 0 });
     if (path === "/api/profile/preferences" && req.method() === "GET") return json({ daily_goal_minutes: 60 });
     if (path === "/api/profile/preferences" && req.method() === "PUT") return json({ daily_goal_minutes: req.postDataJSON().daily_goal_minutes });
-    if (path === "/api/profile/identity") return json({ gender: "male", protagonist: "leon" });
-    if (path === "/api/admin/users") return json(users);
+    if (path === "/api/profile/identity" && req.method() === "GET") return json(identityConfirmed ? { gender: "male", protagonist: "leon" } : null);
+    if (path === "/api/profile/identity" && req.method() === "PUT") return json({ gender: "male", protagonist: "leon", companion: "emma" });
+    if (path === "/api/admin/users") return role === "super_admin" ? json(users) : json({ detail: "权限不足" }, 403);
     const match = path.match(/^\/api\/admin\/users\/(\d+)(?:\/(role|status|gender|reset-password|revoke-sessions))?$/);
     if (match) {
       const target = users.find((item: any) => item.id === Number(match[1]));
@@ -105,4 +106,20 @@ test("Password form validates confirmation and submits", async ({ page }) => {
   await fields.nth(2).fill("NewPassword123!");
   await page.getByRole("button", { name: "确认修改密码" }).click();
   await expect(page.getByRole("button", { name: "我的" })).toHaveCount(0);
+});
+
+
+test("未确认身份的用户可以从我的页面重新进入并完成永久确认", async ({ page }) => {
+  await enterAsOwner(page, "learner", false);
+  await page.getByRole("button", { name: "我的" }).click();
+  await expect(page.getByRole("button", { name: "确认故事身份" })).toBeVisible();
+  await page.getByRole("button", { name: "确认故事身份" }).click();
+  await page.getByRole("button", { name: "男性" }).click();
+  await page.getByRole("button", { name: "确认选择" }).click();
+  await expect(page.getByRole("heading", { name: "确定选择男性身份吗？" })).toBeVisible();
+  await page.getByRole("button", { name: "确定，开始旅程" }).click();
+  await page.getByRole("button", { name: "进入 English Journey" }).click();
+  await page.getByRole("button", { name: "我的" }).click();
+  await expect(page.getByText("身份已确认")).toBeVisible();
+  await expect(page.getByRole("button", { name: "确认故事身份" })).toHaveCount(0);
 });
