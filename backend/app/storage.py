@@ -468,6 +468,8 @@ def grade_vocabulary_review(user_id: int, word: str, rating: str) -> dict[str, A
     normalized = word.strip().casefold()
     if not normalized:
         raise ValueError("单词不能为空")
+    # Migrate lookup-only records before attempting to grade a legacy review item.
+    list_vocabulary_review_states(user_id)
     with _LOCK:
         data = _read()
         state = next(
