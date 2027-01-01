@@ -103,7 +103,7 @@ jobs:
           health = json.load(open(sys.argv[1], encoding="utf-8"))
           assert health["status"] == "ok", health
           assert health["app"] == "English Journey", health
-          assert health["api_fingerprint"] == "english-journey-api-0.4.1-admin-reset-v2", health
+          assert health["api_fingerprint"] == "english-journey-api-0.4.4-frontend-backend-contract-v1", health
           assert health["account_store"] == "ready", health
           assert health["account_store_fingerprint"] == sys.argv[2], health
           required = {"/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/admin/users/{user_id}/reset-password", "/api/admin/users/{user_id}/revoke-sessions"}
