@@ -155,6 +155,7 @@ function JourneyApp() {
     setSelected("");
     setSubmission(null);
     setSubmitting(false);
+    setActiveSubmissionId("");
     setLessonError("");
     setLookup(null);
     setReviewWords([]);
@@ -470,6 +471,7 @@ function JourneyApp() {
       setTaskIndex(0);
       setSelected("");
       setSubmission(null);
+      setActiveSubmissionId("");
       setFocusedPractice(null);
       setFocusedResult(null);
       setFocusedAnswer("");
@@ -803,6 +805,7 @@ function JourneyApp() {
     setTaskIndex(0);
     setSelected("");
     setSubmission(null);
+    setActiveSubmissionId("");
     setShowHint(false);
     setShowChineseHelp(false);
     setTab("learn");
@@ -835,6 +838,7 @@ function JourneyApp() {
     setTaskIndex(0);
     setSelected("");
     setSubmission(null);
+    setActiveSubmissionId("");
     setShowHint(false);
     setShowChineseHelp(false);
     setLessonError("");
