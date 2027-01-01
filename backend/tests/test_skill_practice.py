@@ -892,3 +892,25 @@ def test_focused_although_and_whereas_drills_require_complete_clauses():
     assert whereas_ok["correct"] is True
     assert whereas_incomplete["correct"] is None
     assert whereas_incomplete["needs_review"] is True
+
+ 
+def test_general_placement_never_claims_to_measure_pronunciation_level():
+    diagnostic = {"estimated_level": "B2", "skill_breakdown": {}}
+    no_audio = skill_practice.skill_snapshot("pronunciation", diagnostic, [])
+    with_audio = skill_practice.skill_snapshot("pronunciation", diagnostic, [{
+        "skill": "pronunciation", "correct": True,
+        "pronunciation": {"reliable": True, "score": 86},
+    }])
+    invalid_score = skill_practice.skill_snapshot("pronunciation", diagnostic, [{
+        "skill": "pronunciation", "correct": True,
+        "pronunciation": {"reliable": True, "score": 186},
+    }])
+    assert no_audio["estimated_level"] == "待语音评估"
+    assert no_audio["accuracy"] is None
+    assert no_audio["practice_level"] == "B2"
+    assert with_audio["estimated_level"] == "发音观察中"
+    assert with_audio["accuracy"] == 86
+    assert with_audio["practice_level"] == "B2"
+    assert invalid_score["estimated_level"] == "待语音评估"
+    assert invalid_score["accuracy"] is None
+    assert invalid_score["evidence_count"] == 0
