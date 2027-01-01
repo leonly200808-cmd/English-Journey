@@ -631,3 +631,11 @@ def test_targeted_writing_pattern_is_not_promoted_by_duplicate_speech_evidence()
 
     assert result["recurring_errors"] == []
     assert result["watching"] == []
+
+
+def test_transfer_task_builder_returns_a_writing_task_for_a_known_pattern():
+    from app import learning
+    task = learning.build_transfer_task("cambridge-cafe-01", "writing-want-to-infinitive")
+    assert task is not None
+    assert task["kind"] == "short_text"
+    assert task["skill"] == "writing"
