@@ -360,6 +360,7 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
     if not normalized:
         raise ValueError("请先完成这道练习")
     error_tags: list[str] = []
+    feedback_override: str | None = None
     if item["kind"] == "write_text":
         if "accepted" in item:
             correct = normalized in item["accepted"]
@@ -387,18 +388,31 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
                     "feedback_zh": "这句话暂时没有出现足够明确的 want to 结构，不能可靠判断是否掌握；这次不判错，也不计入能力评分。",
                     "skill": skill,
                 }
+        elif item_id in {"write-b2-01", "write-c1-01"}:
+            # Reuse the exact clause-level validator used by story transfer tasks.
+            # A target connector without two complete clauses is uncertain, not correct.
+            from . import learning
+            tag = "writing-although-contrast" if item_id == "write-b2-01" else "writing-whereas-contrast"
+            checked = learning.evaluate_transfer(
+                {"transfer_tag": tag, "feedback_zh": item["feedback_zh"]},
+                answer,
+            )
+            if checked["correct"] is None:
+                return {
+                    "correct": None,
+                    "needs_review": True,
+                    "feedback_zh": checked["feedback_zh"],
+                    "skill": skill,
+                }
+            correct = bool(checked["correct"])
+            error_tags.extend(checked.get("error_tags", []))
+            if not correct:
+                feedback_override = checked["feedback_zh"]
         else:
             words = normalized.split()
             correct = len(words) >= int(item.get("min_words", 1)) and all(term in words for term in item.get("required_terms", []))
-            if not correct:
-                tag_by_item = {
-                    "write-a1-02": "writing-basic-sentence",
-                    "write-b2-01": "writing-although-contrast",
-                    "write-c1-01": "writing-whereas-contrast",
-                }
-                tag = tag_by_item.get(item_id)
-                if tag:
-                    error_tags.append(tag)
+            if not correct and item_id == "write-a1-02":
+                error_tags.append("writing-basic-sentence")
     elif item["kind"] in {"repeat", "speak_response"}:
         primary = item.get("audio_text") if item["kind"] == "repeat" else item.get("answer")
         accepted = [primary or item.get("answer", ""), *item.get("accepted", [])]
@@ -415,7 +429,7 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
         correct = normalized == item["answer"].casefold()
     return {
         "correct": correct,
-        "feedback_zh": item["feedback_zh"] if correct else ("这次识别到的表达与目标意思不太一致。可以再想一想，换一种自然说法。" if item["kind"] == "speak_response" else "没关系，我们再试一次。先看清题目中的关键词，再慢慢完成。"),
+        "feedback_zh": feedback_override or (item["feedback_zh"] if correct else ("这次识别到的表达与目标意思不太一致。可以再想一想，换一种自然说法。" if item["kind"] == "speak_response" else "没关系，我们再试一次。先看清题目中的关键词，再慢慢完成。")),
         "correct_answer": item.get("answer", item.get("audio_text", item.get("accepted", [""])[0] if item["kind"] == "write_text" else "")),
         "skill": skill,
         **({"error_tags": error_tags} if error_tags else {}),
