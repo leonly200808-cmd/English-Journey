@@ -55,7 +55,15 @@ jobs:
           chmod +x "$RUNNER_TEMP/launcher-bin/open"
           export PATH="$RUNNER_TEMP/launcher-bin:$PATH"
 
-          bash scripts/start_english_journey.sh >"$RUNNER_TEMP/launcher.log" 2>&1 &
+          {
+            echo "=== launcher preflight ==="
+            echo "python=$(command -v python) python3=$(command -v python3)"
+            ls -la "$GITHUB_WORKSPACE/.venv/bin"
+            "$GITHUB_WORKSPACE/.venv/bin/python" -c "import fastapi, uvicorn, pwdlib; print('python dependencies: ok')"
+            echo "USER_STORE_PATH=$USER_STORE_PATH"
+            echo "=== launcher trace ==="
+          } >"$RUNNER_TEMP/launcher.log" 2>&1
+          bash -x scripts/start_english_journey.sh >>"$RUNNER_TEMP/launcher.log" 2>&1 &
           LAUNCHER_PID=$!
           cleanup() {
             kill "$LAUNCHER_PID" 2>/dev/null || true
@@ -75,7 +83,9 @@ jobs:
             sleep 1
           done
           if [ "$ready" -ne 1 ]; then
-            cat "$RUNNER_TEMP/launcher.log"
+            echo "=== launcher log ==="
+            cat "$RUNNER_TEMP/launcher.log" || true
+            echo "=== backend log ==="
             cat "$HOME/Library/Logs/EnglishJourney/backend.log" 2>/dev/null || true
             cat "$HOME/Library/Logs/EnglishJourney/frontend.log" 2>/dev/null || true
             exit 1
