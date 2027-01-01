@@ -108,7 +108,7 @@ app.include_router(auth_router)
 
 class TaskSubmission(BaseModel):
     answer: str = Field(min_length=1, max_length=200)
-    submission_id: str | None = Field(default=None, min_length=8, max_length=80)
+    submission_id: str = Field(min_length=16, max_length=80)
     speech_evidence_token: str | None = Field(default=None, min_length=20, max_length=100)
 
 
@@ -657,7 +657,7 @@ def submit_focused_practice_recording(
     skill: str,
     item_id: str = Form(..., min_length=1, max_length=80),
     audio: UploadFile = File(...),
-    submission_id: str | None = Form(default=None, min_length=8, max_length=80),
+    submission_id: str = Form(..., min_length=16, max_length=80),
     user=Depends(current_user),
 ):
     try:
