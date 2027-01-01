@@ -5,6 +5,27 @@ type Question = { id: string; skill: string; kind?: string; prompt: string; inst
 type Assessment = { title: string; description: string; estimated_minutes: number; questions: Question[] };
 type Result = { score: number; correct: number; total: number; question_count?: number; unscored_total?: number; estimated_level: string; note_zh: string; skill_breakdown: Record<string, {correct:number;total:number;unscored?:number}> };
 
+function isAssessmentPayload(value: unknown): value is Assessment {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  if (!Array.isArray(candidate.questions) || candidate.questions.length === 0) return false;
+  const ids = new Set<string>();
+  return candidate.questions.every((raw: unknown) => {
+    if (!raw || typeof raw !== "object") return false;
+    const question = raw as Record<string, unknown>;
+    if (typeof question.id !== "string" || !question.id.trim() || ids.has(question.id) ||
+        typeof question.prompt !== "string" || !question.prompt.trim() ||
+        typeof question.instruction_zh !== "string" || !question.instruction_zh.trim() ||
+        typeof question.skill !== "string") return false;
+    ids.add(question.id);
+    if (question.kind === "short_text") return true;
+    return Array.isArray(question.options) && question.options.length >= 2 &&
+      question.options.every((option: unknown) => option && typeof option === "object" &&
+        typeof (option as Record<string, unknown>).id === "string" &&
+        typeof (option as Record<string, unknown>).text === "string");
+  });
+}
+
 export default function Diagnostic({ token, onBack }: { token: string; onBack: (completed?: boolean) => void }) {
   const [assessment,setAssessment] = useState<Assessment|null>(null);
   const [answers,setAnswers] = useState<Record<string,string>>({});
@@ -14,12 +35,37 @@ export default function Diagnostic({ token, onBack }: { token: string; onBack: (
   const [error,setError] = useState("");
   useEffect(() => {
     let active=true;
+    const headers = { Authorization: "Bearer " + token };
     Promise.all([
-      fetch("/api/learning/diagnostic",{headers:{Authorization:"Bearer "+token}}).then(r=>r.json()),
-      fetch("/api/learning/diagnostic/result",{headers:{Authorization:"Bearer "+token}}).then(r=>r.json())
-    ]).then(([a,b])=>{if(active){setAssessment(a);if(b)setResult(b);}})
-      .catch(()=>{if(active)setError("诊断内容暂时无法加载，请稍后重试。");})
-      .finally(()=>{if(active)setLoading(false);});
+      fetch("/api/learning/diagnostic", { headers }),
+      fetch("/api/learning/diagnostic/result", { headers })
+    ]).then(async ([assessmentResponse, resultResponse]) => {
+      if (!assessmentResponse.ok) {
+        const body = await assessmentResponse.json().catch(() => ({}));
+        throw new Error(body.detail || "诊断题目暂时无法加载");
+      }
+      if (!resultResponse.ok) {
+        const body = await resultResponse.json().catch(() => ({}));
+        throw new Error(body.detail || "诊断记录暂时无法读取");
+      }
+      const fingerprint = assessmentResponse.headers.get("X-EJ-API-Fingerprint");
+      const resultFingerprint = resultResponse.headers.get("X-EJ-API-Fingerprint");
+      if (!fingerprint || fingerprint !== resultFingerprint) {
+        throw new Error("诊断接口前后端版本不一致，请更新并重启 English Journey。");
+      }
+      const [assessmentBody, resultBody] = await Promise.all([
+        assessmentResponse.json(), resultResponse.json()
+      ]);
+      if (!isAssessmentPayload(assessmentBody)) {
+        throw new Error("诊断题目数据不完整，已阻止显示不匹配的题目。");
+      }
+      if (active) {
+        setAssessment(assessmentBody);
+        if (resultBody) setResult(resultBody as Result);
+      }
+    }).catch(error => {
+      if (active) setError(error instanceof Error ? error.message : "诊断内容暂时无法加载，请稍后重试。");
+    }).finally(() => { if (active) setLoading(false); });
     return ()=>{active=false;};
   },[token]);
   async function submit(){
