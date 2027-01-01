@@ -24,3 +24,6 @@ test -x "$WHISPER/build/bin/whisper-cli"
 test -s "$WHISPER/models/ggml-small.en.bin"
 echo "本地语音组件与 HTTPS 证书已准备好。"
 echo "iPhone 首次信任证书时，需要安装并信任此根证书：$HOME/Desktop/EnglishJourney-RootCA.pem"
+if ! bash "$ROOT/scripts/setup_local_pronunciation.sh"; then
+  echo "提示：本地发音分析组件暂未安装成功，语音转写仍可使用；下次启动会再次尝试。"
+fi
