@@ -117,7 +117,11 @@ def build_plan(
 
     combined.sort(key=lambda item: (item[1], -item[2], item[0]))
     weak_focus = combined[0][0] if combined else "speaking"
-    focus = "vocabulary" if review_due_count >= 5 else weak_focus
+    daily_goal = max(15, min(int(goal_minutes), 180))
+    studied_today = round(max(0.0, float(study_minutes_today)), 1)
+    remaining_goal = max(0, int(ceil(daily_goal - studied_today)))
+    # Due reviews can influence today's focus only while there is still planned time.
+    focus = "vocabulary" if review_due_count >= 5 and remaining_goal > 0 else weak_focus
     focus_name = SKILL_NAMES[focus]
     has_diagnostic = bool(diagnostic_result)
     level = diagnostic_result.get("estimated_level", "待诊断") if diagnostic_result else "待诊断"
@@ -125,12 +129,12 @@ def build_plan(
     if not has_diagnostic:
         explanation = "先完成英语起点诊断，再用真实练习逐步校准；现在不会凭空给你定等级。"
         next_step = "完成起点诊断"
+    elif remaining_goal == 0:
+        explanation = f"今天已经完成约 {int(studied_today)} 分钟学习，达到每日 {daily_goal} 分钟目标。到期复习仍会保留，但不会再给你安排额外的必做时长。"
+        next_step = "今日目标已完成，可自由选择学习内容"
     elif review_due_count:
         explanation = f"今天有 {review_due_count} 个词到期需要回忆。先完成少量间隔复习，再进入{SKILL_NAMES[weak_focus]}练习。"
         next_step = "先复习到期词汇，再继续情境学习"
-    elif study_minutes_today >= goal_minutes:
-        explanation = f"今天已经完成约 {int(study_minutes_today)} 分钟学习，达到每日 {goal_minutes} 分钟目标。可以自由选择感兴趣的情境继续探索。"
-        next_step = "今日目标已完成，可自由选择学习内容"
     elif verified_count < 5:
         explanation = f"初步参考为 {level}。目前只有 {verified_count} 条可验证练习证据，系统会继续观察，不急着下结论。"
         next_step = f"继续情境练习，观察{SKILL_NAMES[weak_focus]}"
@@ -148,11 +152,8 @@ def build_plan(
         for skill, accuracy, observed, diagnostic_count in combined
     ]
 
-    daily_goal = max(15, min(int(goal_minutes), 180))
     # A plan is a remaining-time recommendation, not a fresh full-hour assignment
     # every time the learner opens the app. Never let elapsed time create extra work.
-    studied_today = round(max(0.0, float(study_minutes_today)), 1)
-    remaining_goal = max(0, int(ceil(daily_goal - studied_today)))
     # Due retrieval gets priority, but it must fit inside the remaining daily budget.
     review_minutes = min(remaining_goal, 15, max(0, review_due_count * 2))
     remaining = max(0, remaining_goal - review_minutes)
