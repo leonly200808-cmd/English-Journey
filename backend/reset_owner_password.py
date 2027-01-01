@@ -53,8 +53,10 @@ def reset_owner_password(new_password: str) -> Path:
     shutil.copy2(store_path, backup)
 
     try:
-        # update_user writes through the same active storage module/path.
-        storage.update_user(owner["id"], password_hash=new_hash)
+        # A forced password reset must invalidate every existing bearer session.
+        # Keep the reset atomic with respect to the JSON store's in-process lock.
+        if not storage.update_password_and_revoke_sessions(owner["id"], new_hash):
+            raise RuntimeError("Leon 账号在重置过程中不存在，已停止操作。")
         persisted = storage.find_user("Leon")
         if (
             not persisted
@@ -95,8 +97,14 @@ def reset_owner_password(new_password: str) -> Path:
             )}
             for user in after["users"]
         ]
+        # Password reset intentionally revokes Leon's sessions; all other data
+        # (including other users and learning records) must remain byte-for-byte equivalent.
+        before_without_hash["sessions"] = [
+            session for session in before_without_hash.get("sessions", [])
+            if session.get("user_id") != owner["id"]
+        ]
         if before_without_hash != after_without_hash:
-            raise RuntimeError("账号库中除 Leon 密码外的数据发生变化。")
+            raise RuntimeError("账号库中除 Leon 密码和其登录会话外的数据发生变化。")
         return backup
     except Exception:
         restore_tmp = store_path.with_name(store_path.name + ".restore.tmp")
