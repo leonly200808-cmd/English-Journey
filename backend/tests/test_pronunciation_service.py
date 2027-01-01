@@ -128,3 +128,52 @@ def test_pronunciation_repeat_keeps_its_fixed_reference_sentence():
         use_transcript_as_reference=False,
     )
     assert reference == "Hello, Emma."
+
+
+def test_assessment_uses_local_fast_cli_and_offline_cache_when_warmed(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    cli = tmp_path / "openpronounce"
+    cli.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+    cli.chmod(0o755)
+    (tmp_path / "openpronounce.ready").touch()
+    audio = tmp_path / "answer.wav"
+    audio.write_bytes(b"wav")
+    captured = {}
+
+    monkeypatch.setattr(pronunciation_service, "PRONUNCIATION_CLI", cli)
+    monkeypatch.setattr(pronunciation_service, "LOCAL_ROOT", tmp_path)
+    monkeypatch.setattr(pronunciation_service, "MODEL_CACHE", tmp_path / "models")
+
+    def fake_run(command, **kwargs):
+        captured["command"] = command
+        captured["env"] = kwargs["env"]
+        return SimpleNamespace(stdout=json.dumps({
+            "reliable": True,
+            "score": 80,
+            "differences": {"errors": []},
+        }))
+
+    monkeypatch.setattr(pronunciation_service.subprocess, "run", fake_run)
+    result = pronunciation_service.assess_wav(audio, "Hello, Emma.")
+
+    assert result["available"] is True
+    assert result["reliable"] is True
+    assert captured["command"][-2:] == ["--fast", "--json"]
+    assert captured["env"]["HF_HUB_OFFLINE"] == "1"
+    assert captured["env"]["OPENPRONOUNCE_DEVICE"] == "cpu"
+    assert captured["env"]["HF_HOME"] == str(tmp_path / "models")
+
+
+def test_assessment_degrades_gracefully_when_local_engine_is_not_installed(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        pronunciation_service,
+        "PRONUNCIATION_CLI",
+        tmp_path / "missing-openpronounce",
+    )
+    result = pronunciation_service.assess_wav(tmp_path / "answer.wav", "Hello, Emma.")
+    assert result["available"] is False
+    assert result["score"] is None
+    assert result["issues"] == []
+    assert "语音转写仍可使用" in result["feedback_zh"]
