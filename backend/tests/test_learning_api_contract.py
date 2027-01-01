@@ -38,7 +38,10 @@ def test_today_scenario_api_returns_complete_frontend_contract(monkeypatch, tmp_
     assert body["id"] == "cambridge-library-01"
     assert body["tasks"]
     assert len(body["tasks"]) == len(body["dialogues"])
-    for task, dialogue in zip(body["tasks"], body["dialogues"], strict=True):
+    assert body["dialogue_task_ids"] == [task["id"] for task in body["tasks"]]
+    assert len(set(body["dialogue_task_ids"])) == len(body["dialogue_task_ids"])
+    for task, dialogue, dialogue_task_id in zip(body["tasks"], body["dialogues"], body["dialogue_task_ids"], strict=True):
+        assert dialogue_task_id == task["id"]
         assert task["id"]
         assert task["kind"]
         assert task["prompt"]
