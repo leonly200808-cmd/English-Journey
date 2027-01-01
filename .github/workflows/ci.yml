@@ -2,9 +2,9 @@ name: Project checks
 
 on:
   push:
-    branches: [main, feat/kv-aligned-button-motion, feat/permanent-identity-and-admin-preview, "fix/**"]
+    branches: [main, feat/kv-aligned-button-motion, feat/permanent-identity-and-admin-preview, feat/rebuilt-auth-system, "fix/**"]
   pull_request:
-    branches: [main, feat/character-assets, feat/kv-aligned-button-motion]
+    branches: [main, feat/character-assets, feat/kv-aligned-button-motion, fix/unified-local-launcher]
 
 jobs:
   backend:
