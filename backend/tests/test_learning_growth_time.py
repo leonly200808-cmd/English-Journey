@@ -27,6 +27,8 @@ def _client(monkeypatch, tmp_path, username="timelearner"):
 
 def test_foreground_learning_session_and_growth_api_are_account_scoped(monkeypatch, tmp_path):
     client, headers, learner = _client(monkeypatch, tmp_path)
+    diagnostic = client.post("/api/learning/time/sessions", json={"activity": "diagnostic"}, headers=headers)
+    assert diagnostic.status_code == 200
     started = client.post("/api/learning/time/sessions", json={"activity": "lesson"}, headers=headers)
     assert started.status_code == 200
     session_id = started.json()["id"]
@@ -87,6 +89,23 @@ def test_adaptive_plan_prioritises_due_vocabulary_and_uses_verified_evidence(mon
     assert body["daily_goal_minutes"] == 60
     assert sum(block["minutes"] for block in body["daily_blocks"]) == 60
     assert body["focus_skill"] == "grammar"
+
+
+def test_daily_plan_recommends_only_remaining_minutes_after_real_study_time():
+    from app.learning_plan import build_plan
+
+    plan = build_plan(
+        {"estimated_level": "A1", "skill_breakdown": {"speaking": {"correct": 1, "total": 2}}},
+        [],
+        goal_minutes=60,
+        review_due_count=3,
+        study_minutes_today=45,
+    )
+    assert plan["daily_goal_minutes"] == 60
+    assert plan["study_minutes_today"] == 45
+    assert plan["remaining_minutes_today"] == 15
+    assert plan["planned_minutes_today"] == 15
+    assert sum(block["minutes"] for block in plan["daily_blocks"]) == 15
 
 
 def test_story_extensions_include_venus_and_clara_with_aligned_tasks():
