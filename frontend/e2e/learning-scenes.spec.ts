@@ -43,10 +43,10 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     if (path === "/api/learning/words/lookup" && request.method() === "POST") {
       const word = request.postDataJSON().word;
       return json({
-        word, phonetic: "/wʊd/", meaning: "会；愿意",
-        part_of_speech: "情态动词",
-        usage: "常用于礼貌地提出请求或表达意愿。",
-        example: "Would you like some tea?", example_zh: "你想喝点茶吗？",
+        word, phonetic: "/wer/", meaning: "哪里；在哪里",
+        part_of_speech: "副词",
+        usage: "用于询问地点或位置。",
+        example: "Where is the library?", example_zh: "图书馆在哪里？",
         lookup_count: 1, added_to_review: true, is_mastered: false,
       });
     }
@@ -120,11 +120,11 @@ test("tapping an English word shows its Chinese meaning inside the viewport", as
   await openAppWithCompletedDiagnostic(page);
   await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
   const lookupResponse = page.waitForResponse(response => response.url().includes("/api/learning/words/lookup") && response.request().method() === "POST");
-  await page.locator(".dialogue-scene .word-inline").first().click();
+  await page.getByRole("button", { name: "where", exact: true }).click();
   await lookupResponse;
-  const card = page.getByRole("dialog", { name: "would 单词释义" });
+  const card = page.getByRole("dialog", { name: "where 单词释义" });
   await expect(card).toBeVisible();
-  await expect(card.getByText("会；愿意")).toBeVisible();
+  await expect(card.getByText("哪里；在哪里")).toBeVisible();
   await expect(card.getByText("中文释义")).toBeVisible();
   const bounds = await card.boundingBox();
   const viewport = page.viewportSize();
