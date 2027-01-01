@@ -656,6 +656,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
         json={
             "answer": "Where can I find the history books?",
             "speech_evidence_token": token,
+            "submission_id": "recorded-scene-submission-0001",
         },
         headers=headers,
     )
