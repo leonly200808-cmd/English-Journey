@@ -997,7 +997,7 @@ function JourneyApp() {
     {tab === "diagnostic" && <Diagnostic token={token} onBack={(completed) => { if (completed) {
       setHasDiagnostic(true);
       const headers = { Authorization: "Bearer " + token };
-      fetch("/api/learning/plan", { headers }).then(response => response.ok ? response.json() : null).then(value => { if (value) setStudyPlan(value as StudyPlan); }).catch(() => {});
+      fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers }).then(response => response.ok ? response.json() : null).then(value => { if (value) setStudyPlan(value as StudyPlan); }).catch(() => {});
       fetch("/api/learning/scenarios/today", { headers }).then(response => response.ok ? response.json() : null).then(value => { if (value) setScenario(value as Scenario); }).catch(() => {});
     } setTab("home"); }} />}
 
