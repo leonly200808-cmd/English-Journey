@@ -216,14 +216,13 @@ test("submitting a verified lesson answer refreshes the adaptive plan", async ({
   await openAppWithCompletedDiagnostic(page);
   await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
   await page.getByPlaceholder("说完后，识别出的英文会显示在这里…").fill("Could you tell me where the history section is?");
-  await page.getByRole("button", { name: "确认答案" }).click();
-  await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
-
   const refreshedPlan = page.waitForResponse(response =>
     response.url().includes("/api/learning/plan") && response.request().method() === "GET"
   );
-  await page.getByRole("button", { name: "首页" }).click();
+  await page.getByRole("button", { name: "确认答案" }).click();
+  await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
   await refreshedPlan;
+  await page.getByRole("button", { name: "首页" }).click();
   await expect(page.getByText("有效练习 1 次")).toBeVisible();
   await expect(page.getByText("根据起点诊断和最新练习安排。")).toBeVisible();
 });
