@@ -589,3 +589,43 @@ def test_targeted_want_to_practice_only_marks_the_explicit_structure_gap():
     assert correct_structure["correct"] is True
     assert ambiguous["correct"] is None
     assert ambiguous["needs_review"] is True
+
+
+def test_targeted_writing_practice_respects_the_learner_level_and_modality():
+    evidence = [
+        {"skill": "writing", "modality": "written", "correct": False, "error_tags": ["writing-although-contrast"]},
+        {"skill": "writing", "modality": "written", "correct": False, "error_tags": ["writing-although-contrast"]},
+        # A speech error tag must not be counted as evidence for a writing drill.
+        {"skill": "writing", "modality": "spoken", "correct": False, "error_tags": ["writing-want-to-infinitive"]},
+    ]
+    snapshot = skill_practice.skill_snapshot("writing", {"estimated_level": "A1", "skill_breakdown": {}}, evidence)
+    practice = skill_practice.build_practice("writing", snapshot, evidence)
+
+    assert practice["item"]["id"] != "write-b2-01"
+    assert practice["level"] == "A1"
+    assert "针对性强化" not in practice["focus_reason_zh"]
+
+
+def test_repeated_error_at_current_level_is_explained_as_targeted_practice():
+    evidence = [
+        {"skill": "writing", "modality": "written", "correct": False, "error_tags": ["writing-want-to-infinitive"]},
+        {"skill": "writing", "modality": "written", "correct": False, "error_tags": ["writing-want-to-infinitive"]},
+    ]
+    snapshot = skill_practice.skill_snapshot("writing", None, evidence)
+    practice = skill_practice.build_practice("writing", snapshot, evidence)
+
+    assert practice["item"]["id"] == "write-a1-want-to-01"
+    assert "针对性强化" in practice["focus_reason_zh"]
+
+
+def test_targeted_writing_pattern_is_not_promoted_by_duplicate_speech_evidence():
+    from app.error_insights import build_error_insights
+
+    evidence = [
+        {"skill": "writing", "modality": "spoken", "correct": False, "error_tags": ["writing-want-to-infinitive"]},
+        {"skill": "writing", "modality": "spoken", "correct": False, "error_tags": ["writing-want-to-infinitive"]},
+    ]
+    result = build_error_insights(evidence)
+
+    assert result["recurring_errors"] == []
+    assert result["watching"] == []
