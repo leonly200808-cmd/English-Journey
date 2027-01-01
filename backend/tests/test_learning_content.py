@@ -67,3 +67,37 @@ def test_each_core_campus_scenario_has_at_least_one_open_spoken_response():
         spoken = [task for task in scenario["tasks"] if task["kind"] == "spoken_response"]
         assert spoken, scenario["id"]
         assert all(task["skill"] == "speaking" and task.get("accepted_answers") for task in spoken)
+
+
+def test_vocabulary_lookup_returns_chinese_meaning_for_common_lesson_words():
+    from app.vocabulary import lookup
+
+    for word, expected in [
+        ("history", "历史"),
+        ("librarian", "图书管理员"),
+        ("classroom", "教室"),
+        ("campus", "校园"),
+        ("menu", "菜单"),
+        ("direction", "方向"),
+    ]:
+        result = lookup(word)
+        assert expected in result["meaning"]
+        assert result["part_of_speech"] != "暂未收录"
+
+
+def test_vocabulary_lookup_resolves_common_inflected_forms():
+    from app.vocabulary import lookup
+
+    assert "找到" in lookup("found")["meaning"]
+    assert "正在看" in lookup("looking")["meaning"]
+    assert "书" in lookup("books")["meaning"]
+    assert "到达" in lookup("arrived")["meaning"]
+
+
+def test_vocabulary_lookup_preserves_context_for_unknown_words():
+    from app.vocabulary import lookup
+
+    result = lookup("unlistedword", "The librarian recommends this title.")
+    assert result["part_of_speech"] == "暂未收录"
+    assert result["example"] == "The librarian recommends this title."
+    assert "不会猜测词义" in result["usage"]
