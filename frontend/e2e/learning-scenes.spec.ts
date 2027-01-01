@@ -222,7 +222,7 @@ test("submitting a verified lesson answer refreshes the adaptive plan", async ({
   await page.getByRole("button", { name: "确认答案" }).click();
   await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
   await refreshedPlan;
-  await page.getByRole("button", { name: "首页" }).click();
+  await page.getByRole("button", { name: "成长" }).click();
   await expect(page.getByText("有效练习 1 次")).toBeVisible();
   await expect(page.getByText("根据起点诊断和最新练习安排。")).toBeVisible();
 });
