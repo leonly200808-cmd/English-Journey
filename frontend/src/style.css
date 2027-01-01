@@ -489,3 +489,9 @@ button:disabled{cursor:not-allowed}
 .dialogue-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:9px;}
 .dialogue-actions .text-button{padding:0;font-size:11px;}
 .dialogue-translation{display:block;margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(239,235,224,.72);color:#7c817d;font-size:12px;line-height:1.65;}
+
+
+/* One-button, two-tap local speaking interaction. */
+.speech-record-button { min-height: 58px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.speech-record-button.is-recording { background: #a94e43; box-shadow: 0 0 0 5px rgba(169,78,67,.12); }
+.speech-record-button:disabled { opacity: .72; cursor: wait; }
