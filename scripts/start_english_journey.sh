@@ -92,7 +92,7 @@ fi
 # Only stop a listener when its command line proves it belongs to this checkout.
 # Never kill an unrelated process merely because it occupies the expected port.
 stop_owned_listener() {
-  local port="$1" expected_path="$2" expected_marker="$3" pid command
+  local port="$1" expected_path="$2" expected_marker="$3" pid="" command=""
   local pids
   pids="$(lsof -nP -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
   [ -n "$pids" ] || return 0
