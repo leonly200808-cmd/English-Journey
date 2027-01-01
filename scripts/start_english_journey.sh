@@ -89,6 +89,34 @@ else
   echo "当前账号文件尚不存在；本次不会创建或初始化账号。"
 fi
 
+# Only stop a listener when its command line proves it belongs to this checkout.
+# Never kill an unrelated process merely because it occupies the expected port.
+stop_owned_listener() {
+  local port="$1" expected_path="$2" expected_marker="$3" pid command
+  local pids
+  pids="$(lsof -nP -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
+  [ -n "$pids" ] || return 0
+  while IFS= read -r pid; do
+    [ -n "$pid" ] || continue
+    command="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+    if [[ "$command" == *"$expected_path"* && "$command" == *"$expected_marker"* ]]; then
+      echo "发现本项目旧进程（PID $pid），正在安全重启…"
+      kill -TERM "$pid" 2>/dev/null || true
+      for _ in $(seq 1 10); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 1
+      done
+      if kill -0 "$pid" 2>/dev/null; then
+        echo "旧进程未能正常退出；为避免误操作，不强制结束。"
+        return 1
+      fi
+    else
+      echo "端口 $port 被其他进程占用（PID $pid），无法确认属于本项目；为保护其他服务，本次停止。"
+      return 1
+    fi
+  done <<< "$pids"
+}
+
 health_matches() {
   curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
     "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.0-auth-core-v1" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
@@ -96,7 +124,10 @@ health_matches() {
 
 if ! health_matches; then
   if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "8000 端口已被占用，但不是可确认的 English Journey 后端。为避免连接错误账号文件，本次停止。"
+    stop_owned_listener 8000 "$BACKEND" "uvicorn" || exit 1
+  fi
+  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "8000 端口仍被占用；未启动新版服务。请查看 $LOG_DIR/backend.log"
     exit 1
   fi
   echo "正在启动后端（8000）…"
@@ -124,7 +155,10 @@ frontend_matches() {
 
 if ! frontend_matches; then
   if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "5173 端口已被占用，为避免打开错误页面，本次停止。"
+    stop_owned_listener 5173 "$FRONTEND" "vite" || exit 1
+  fi
+  if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "5173 端口仍被其他进程占用；为避免打开错误页面，本次停止。"
     exit 1
   fi
   if [ ! -d "$FRONTEND/node_modules" ]; then
