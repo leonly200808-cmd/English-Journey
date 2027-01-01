@@ -378,6 +378,15 @@ def submit_learning_task(scenario_id: str, task_id: str, payload: TaskSubmission
         task_definition = learning.build_transfer_task(scenario_id, task_id.removeprefix("transfer-"))
     if task_definition is None:
         raise HTTPException(status_code=404, detail="任务不存在")
+    if payload.speech_evidence_token:
+        if task_definition["kind"] != "spoken_response":
+            raise HTTPException(status_code=422, detail="录音凭证只能用于口语任务")
+        try:
+            storage.validate_speech_evidence_token(
+                user["id"], payload.speech_evidence_token, payload.answer, scenario_id, task_id,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
     is_recorded_speech = task_definition["kind"] == "spoken_response" and bool(payload.speech_evidence_token)
     modality = "spoken" if is_recorded_speech else (
         "written" if task_definition["kind"] in {"spoken_response", "short_text"} else "recognition"
