@@ -203,7 +203,7 @@ function JourneyApp() {
   // Count only active foreground learning/practice. Hidden tabs pause immediately;
   // a missed heartbeat is capped by the backend so closed browsers cannot inflate time.
   useEffect(() => {
-    if (!token || !user || (tab !== "learn" && tab !== "practice")) return;
+    if (!token || !user || (tab !== "learn" && tab !== "practice" && tab !== "diagnostic")) return;
     if (tab === "learn" && !scenario) return;
     if (tab === "practice" && !focusedPractice) return;
     let disposed = false;
@@ -224,7 +224,7 @@ function JourneyApp() {
       heartbeat(document.visibilityState === "visible");
     };
     fetch("/api/learning/time/sessions", {
-      method: "POST", headers, body: JSON.stringify({ activity: tab === "learn" ? "lesson" : "practice" })
+      method: "POST", headers, body: JSON.stringify({ activity: tab === "learn" ? "lesson" : tab === "diagnostic" ? "diagnostic" : "practice" })
     }).then(async response => {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "学习计时暂时无法启动");
