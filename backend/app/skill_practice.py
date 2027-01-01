@@ -61,6 +61,7 @@ BANK: dict[str, list[dict[str, Any]]] = {
     "writing": [
         {"id": "write-a1-01", "level": "A1", "kind": "write_text", "prompt": "Write a simple sentence to say your name. Example pattern: My name is …", "accepted": ["my name is leon", "my name is emma"], "feedback_zh": "可以用 My name is… 介绍自己的名字。"},
         {"id": "write-a1-02", "level": "A1", "kind": "write_text", "prompt": "Write a simple sentence to say where you live. Use “I live in…”.", "required_terms": ["i", "live"], "min_words": 4, "feedback_zh": "可以用 I live in… 介绍自己居住的地方。"},
+        {"id": "write-a1-want-to-01", "level": "A1", "kind": "write_text", "prompt": "Write one sentence about something you want to do. Use “I want to…”.", "target_error_tag": "writing-want-to-infinitive", "feedback_zh": "表达“想做某事”时，用 want to + 动词原形，例如：I want to read this book。"},
         {"id": "write-a2-01", "level": "A2", "kind": "write_text", "prompt": "Write one sentence about what you did yesterday. Use “Yesterday, I…”.", "accepted": ["yesterday i went to the library", "yesterday i watched a film", "yesterday i worked"], "feedback_zh": "描述昨天的事情，注意使用动词过去式。"},
         {"id": "write-b1-01", "level": "B1", "kind": "write_text", "prompt": "Write one sentence explaining why you enjoy learning English. Use “because”.", "accepted": ["i enjoy learning english because it helps me communicate", "i enjoy learning english because i want to travel", "i enjoy learning english because it is useful"], "feedback_zh": "because 后面补充原因；先把句子写完整、表达清楚。"},
         {"id": "write-b2-01", "level": "B2", "kind": "write_text", "prompt": "Write one sentence that contrasts two ideas using “although”.", "required_terms": ["although"], "min_words": 8, "feedback_zh": "although 引导让步关系；确保句子包含两个有关联的部分。"},
@@ -182,8 +183,19 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
     if skill not in BANK:
         raise KeyError("不支持的专项能力")
     level = recommended_level(snapshot)
+    # When the learner has repeated, verified evidence for a known pattern,
+    # prioritize a task that directly rehearses that pattern before generic drills.
+    recurring_tags: dict[str, int] = {}
+    for record in evidence:
+        if record.get("correct") is False and record.get("skill") == skill:
+            for tag in record.get("error_tags", []):
+                recurring_tags[str(tag)] = recurring_tags.get(str(tag), 0) + 1
+    targeted = [
+        item for item in BANK[skill]
+        if item.get("target_error_tag") and recurring_tags.get(str(item["target_error_tag"]), 0) >= 2
+    ]
     candidates = [item for item in BANK[skill] if item["level"] == level]
-    item = candidates[snapshot.get("practice_attempts", 0) % len(candidates)] if candidates else BANK[skill][0]
+    item = targeted[0] if targeted else (candidates[snapshot.get("practice_attempts", 0) % len(candidates)] if candidates else BANK[skill][0])
     public = {key: value for key, value in item.items() if key not in {"answer", "accepted"}}
     return {
         "skill": skill,
@@ -238,6 +250,22 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
                     "needs_review": True,
                     "feedback_zh": "你的句子和示范句不完全一样，但写作可以有不同的正确表达。这道题暂时无法可靠判断语义，这次先不判错，也不计入能力评分。",
                     "correct_answer": item.get("accepted", [""])[0],
+                    "skill": skill,
+                }
+        elif item_id == "write-a1-want-to-01":
+            import re
+            missing_to = bool(re.search(r"\\bwant\\s+(?!to\\b)[a-z]+\\b", normalized))
+            has_target_structure = bool(re.search(r"\\bwant\\s+to\\s+[a-z]+\\b", normalized))
+            if missing_to:
+                correct = False
+                error_tags.append("writing-want-to-infinitive")
+            elif has_target_structure:
+                correct = True
+            else:
+                return {
+                    "correct": None,
+                    "needs_review": True,
+                    "feedback_zh": "这句话暂时没有出现足够明确的 want to 结构，不能可靠判断是否掌握；这次不判错，也不计入能力评分。",
                     "skill": skill,
                 }
         else:
