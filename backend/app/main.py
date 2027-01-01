@@ -130,6 +130,11 @@ class StudySessionHeartbeat(BaseModel):
     active: bool = True
 
 
+class CharacterSpeechInput(BaseModel):
+    text: str = Field(min_length=1, max_length=400)
+    character: str = Field(pattern="^(leon|emma|venus|clara)$")
+
+
 class StoryIdentityInput(BaseModel):
     gender: str = Field(pattern="^(male|female)$")
     confirmed: bool
