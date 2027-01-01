@@ -120,7 +120,7 @@ def test_health_exposes_api_fingerprint_for_stale_backend_detection(tmp_path, mo
         response = client.get("/api/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["api_fingerprint"] == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound"
+    assert body["api_fingerprint"] == "english-journey-api-0.4.8-adaptive-growth-kokoro-v1-recording-proof-v6-reliable-pronunciation-evidence"
     assert "/api/auth/register" in body["required_routes"]
     assert "/_local/account-store" in body["required_routes"]
     assert "/api/auth/change-password" in body["required_routes"]
