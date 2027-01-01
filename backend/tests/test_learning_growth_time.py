@@ -602,6 +602,21 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     assert invalid.status_code == 422
 
 
+def test_focused_speaking_text_fallback_is_not_counted_as_speaking_evidence(monkeypatch, tmp_path):
+    client, headers, learner = _client(monkeypatch, tmp_path, "focused-spoken-modality")
+    response = client.post(
+        "/api/learning/practice/speaking/submit",
+        json={"item_id": "speak-a1-01", "answer": "Hello, Emma."},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["correct"] is True
+    evidence = storage.list_learning_evidence(learner["id"])
+    assert len(evidence) == 1
+    assert evidence[0]["modality"] == "written"
+    assert response.json()["mastery"]["practice_attempts"] == 0
+
+
 def test_initial_diagnostic_accepts_natural_equivalent_coffee_orders():
     from app import diagnostic
 
