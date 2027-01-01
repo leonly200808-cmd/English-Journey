@@ -495,3 +495,17 @@ button:disabled{cursor:not-allowed}
 .speech-record-button { min-height: 58px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .speech-record-button.is-recording { background: #a94e43; box-shadow: 0 0 0 5px rgba(169,78,67,.12); }
 .speech-record-button:disabled { opacity: .72; cursor: wait; }
+
+
+/* Local phoneme-level feedback, kept visually secondary to the lesson. */
+.pronunciation-report{margin-top:14px;padding:14px 15px;border:1px solid #e8e3d8;border-radius:13px;background:#fbfaf6;color:#455666}
+.pronunciation-report-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pronunciation-report-heading strong{font-size:13px}
+.pronunciation-report-heading span{font-size:10px;color:#8b795d}
+.pronunciation-report>p{font-size:12px;line-height:1.7;color:#74818a;margin:8px 0}
+.pronunciation-issue{padding:11px 0;border-top:1px solid #eee9df}
+.pronunciation-issue>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pronunciation-issue>div strong{font-size:13px;color:#35485a}
+.pronunciation-issue>div span{font-size:11px;color:#92764d}
+.pronunciation-issue p{font-size:12px;line-height:1.7;color:#647581;margin:7px 0}
+.pronunciation-issue .text-button{padding:3px 0;font-size:11px}
