@@ -470,7 +470,21 @@ def learning_growth(timezone_offset_minutes: int = 0, user=Depends(current_user)
         for item in daily.values()
     ]
     recent_7 = daily_series[-7:]
+    previous_7 = daily_series[-14:-7]
     last_7_minutes = round(sum(item["minutes"] for item in recent_7), 1)
+    previous_7_minutes = round(sum(item["minutes"] for item in previous_7), 1)
+    time_change_minutes = round(last_7_minutes - previous_7_minutes, 1)
+    if previous_7_minutes > 0:
+        time_change_percent = round(time_change_minutes / previous_7_minutes * 100)
+        time_trend = "比前一周增加" if time_change_minutes > 0 else "比前一周减少" if time_change_minutes < 0 else "与前一周持平"
+        time_trend += f" {abs(time_change_minutes):.1f} 分钟（{abs(time_change_percent)}%）"
+    elif last_7_minutes > 0:
+        time_change_percent = None
+        time_trend = "本周已有有效学习记录；前一周没有时长数据，暂不计算增幅"
+    else:
+        time_change_percent = None
+        time_trend = "暂时没有足够的学习时长记录"
+    active_days_previous_7 = sum(1 for item in previous_7 if item["minutes"] >= 1)
     last_30_minutes = round(sum(
         max(0, int(session.get("duration_seconds", 0))) / 60
         for day, session in dated_sessions if 0 <= (today - day).days < 30
@@ -497,10 +511,15 @@ def learning_growth(timezone_offset_minutes: int = 0, user=Depends(current_user)
         "daily_goal_minutes": goal,
         "today_minutes": today_minutes,
         "last_7_days_minutes": last_7_minutes,
+        "previous_7_days_minutes": previous_7_minutes,
+        "weekly_time_change_minutes": time_change_minutes,
+        "weekly_time_change_percent": time_change_percent,
+        "study_time_trend_zh": time_trend,
+        "active_days_previous_7": active_days_previous_7,
         "last_30_days_minutes": last_30_minutes,
         "goal_progress_percent": min(100, round(today_minutes / max(goal, 1) * 100)),
         "active_days_7": sum(1 for item in recent_7 if item["minutes"] >= 1),
-        "session_count_7": sum(1 for day, _ in dated_sessions if 0 <= (today - day).days < 7),
+        "session_count_7": sum(1 for day, session in dated_sessions if 0 <= (today - day).days < 7 and int(session.get("duration_seconds", 0)) > 0),
         "daily": daily_series,
         "skill_trends": skill_trends,
         "note_zh": "学习时长只统计前台学习或专项练习会话；切到后台、离开页面或长时间无心跳会暂停。能力趋势只使用可验证的练习证据，证据不足时不画趋势。",
