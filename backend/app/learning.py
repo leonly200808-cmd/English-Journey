@@ -593,7 +593,10 @@ def scenario_content_issues(scenario: dict[str, Any]) -> list[str]:
     elif len(set(task_ids)) != len(task_ids):
         issues.append("学习任务 ID 重复")
     for index, (task, dialogue) in enumerate(zip(tasks, dialogues, strict=True)):
-        task_id = str(task.get("id") or f"index-{index}")
+        task_id = str(task.get("id") or f"index-{index}") if isinstance(task, dict) else f"index-{index}"
+        if not isinstance(task, dict):
+            issues.append(f"第 {index + 1} 个任务格式无效")
+            continue
         if not isinstance(dialogue, list) or len(dialogue) < 2:
             issues.append(f"任务 {task_id} 的人物对话不足两句")
             continue
