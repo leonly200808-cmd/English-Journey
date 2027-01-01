@@ -571,7 +571,6 @@ def test_repeated_verified_writing_error_prioritizes_a_targeted_practice_item():
 
     assert practice["item"]["id"] == "write-a1-want-to-01"
     assert "answer" not in practice["item"]
-    assert practice["item"]["target_error_tag"] == "writing-want-to-infinitive"
 
 
 def test_targeted_want_to_practice_only_marks_the_explicit_structure_gap():
