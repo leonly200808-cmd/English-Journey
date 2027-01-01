@@ -627,12 +627,43 @@ function JourneyApp() {
 
   // Bind Emma to an explicitly feminine English system voice instead of the browser's default voice.
   async function speakEnglish(text: string, speaker?: CharacterSpeaker) {
+    // Prefer the four distinct, offline neural character voices when installed.
+    if (speaker) {
+      try {
+        const response = await fetch("/api/learning/speech/synthesize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({ text, character: speaker })
+        });
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          if (speechAudioRef.current) {
+            speechAudioRef.current.pause();
+            if (speechAudioRef.current.src.startsWith("blob:")) URL.revokeObjectURL(speechAudioRef.current.src);
+          }
+          const audio = new Audio(url);
+          speechAudioRef.current = audio;
+          audio.onended = () => { URL.revokeObjectURL(url); if (speechAudioRef.current === audio) speechAudioRef.current = null; };
+          audio.onerror = () => { URL.revokeObjectURL(url); if (speechAudioRef.current === audio) speechAudioRef.current = null; };
+          await audio.play();
+          return;
+        }
+      } catch {
+        // Local voice package/model may not have been installed yet; use the
+        // device's offline speech voice below without interrupting the lesson.
+      }
+    }
     if (!("speechSynthesis" in window)) {
-      setLessonError("当前浏览器暂不支持英语朗读，请换用 Safari 或 Chrome 的最新版本。");
+      setLessonError("当前设备暂时没有可用的英语朗读功能。");
       return;
     }
     const synth = window.speechSynthesis;
     synth.cancel();
+    if (speechAudioRef.current) {
+      speechAudioRef.current.pause();
+      speechAudioRef.current = null;
+    }
     let voices = synth.getVoices();
     if (!voices.length) {
       await new Promise<void>(resolve => {
@@ -644,43 +675,34 @@ function JourneyApp() {
       });
       voices = synth.getVoices();
     }
-    const englishVoices = voices.filter(voice => /^en([-_]|$)/i.test(voice.lang));
-    const femaleVoiceNames = /samantha|ava|serena|victoria|karen|moira|fiona|tessa|allison|susan|zira|jenny|aria|libby|sonia|amy|emma|female/i;
-    const maleVoiceNames = /daniel|alex|fred|tom|jorge|david|guy|男性|male/i;
-    // Until the local neural voice runtime is enabled, use distinct character
-    // profiles over the device's offline English voices. These are deliberately
-    // subtle prosody differences, not claims of four cloned voices.
+    const britishVoices = voices.filter(voice => /^en[-_]GB$/i.test(voice.lang));
+    const englishVoices = britishVoices.length ? britishVoices : voices.filter(voice => /^en([-_]|$)/i.test(voice.lang));
+    const femaleNames = /samantha|ava|serena|victoria|karen|moira|fiona|tessa|allison|susan|zira|jenny|aria|libby|sonia|amy|emma|female/i;
+    const maleNames = /daniel|alex|fred|tom|jorge|david|guy|male/i;
     const profiles: Record<CharacterSpeaker, { gender: "female" | "male"; rate: number; pitch: number }> = {
-      emma: { gender: "female", rate: 0.86, pitch: 1.05 },
-      leon: { gender: "male", rate: 0.84, pitch: 0.98 },
-      venus: { gender: "female", rate: 0.95, pitch: 1.12 },
-      clara: { gender: "female", rate: 0.82, pitch: 0.97 },
+      leon: { gender: "male", rate: 0.96, pitch: 0.98 },
+      emma: { gender: "female", rate: 0.98, pitch: 1.04 },
+      venus: { gender: "female", rate: 1.04, pitch: 1.10 },
+      clara: { gender: "female", rate: 0.94, pitch: 0.97 },
     };
     const profile = speaker ? profiles[speaker] : undefined;
-    const preferred = profile?.gender === "female"
-      ? englishVoices.find(voice => femaleVoiceNames.test(voice.name))
+    const selectedVoice = profile?.gender === "female"
+      ? englishVoices.find(voice => femaleNames.test(voice.name)) || englishVoices[0]
       : profile?.gender === "male"
-        ? englishVoices.find(voice => maleVoiceNames.test(voice.name))
-        : undefined;
-    const fallback = profile?.gender === "female"
-      ? englishVoices.find(voice => femaleVoiceNames.test(voice.name))
-      : profile?.gender === "male"
-        ? englishVoices.find(voice => maleVoiceNames.test(voice.name))
-        : englishVoices.find(voice => /en-GB|en_GB/i.test(voice.lang)) || englishVoices[0];
-    const selectedVoice = preferred || fallback;
-    if (profile && !selectedVoice) {
-      setLessonError("设备没有可用的英语语音。请先在 Mac 或 iPhone 系统语音设置中下载英语语音。");
+        ? englishVoices.find(voice => maleNames.test(voice.name)) || englishVoices[0]
+        : englishVoices[0];
+    if (!selectedVoice) {
+      setLessonError("设备没有可用的英语语音。请先下载英语系统语音，或安装 English Journey 本地语音引擎。");
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = selectedVoice?.lang || "en-GB";
-    if (selectedVoice) utterance.voice = selectedVoice;
-    utterance.rate = profile?.rate ?? 0.86;
+    utterance.lang = selectedVoice.lang || "en-GB";
+    utterance.voice = selectedVoice;
+    utterance.rate = profile?.rate ?? 0.98;
     utterance.pitch = profile?.pitch ?? 1;
     utterance.onerror = () => setLessonError("朗读暂时不可用，请稍后再试。");
     synth.speak(utterance);
   }
-
 
   async function startScenario(scenarioId: string) {
     // Clear the previous lesson immediately: a failed or stale response must never
