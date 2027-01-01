@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from math import ceil
 from typing import Any
 
 from . import skill_practice
@@ -151,7 +152,7 @@ def build_plan(
     # A plan is a remaining-time recommendation, not a fresh full-hour assignment
     # every time the learner opens the app. Never let elapsed time create extra work.
     studied_today = round(max(0.0, float(study_minutes_today)), 1)
-    remaining_goal = max(0, int(round(daily_goal - studied_today)))
+    remaining_goal = max(0, int(ceil(daily_goal - studied_today)))
     # Due retrieval gets priority, but it must fit inside the remaining daily budget.
     review_minutes = min(remaining_goal, 15, max(0, review_due_count * 2))
     remaining = max(0, remaining_goal - review_minutes)
