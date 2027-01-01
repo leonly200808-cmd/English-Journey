@@ -872,7 +872,7 @@ function JourneyApp() {
         if (weakPointsResponse.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
       } else {
         setSelected(transcript);
-        await submit(transcript, "spoken");
+        await submit(transcript, String(body.speech_evidence_token || ""));
       }
       setSpeechProcessing(false);
     } catch (error) {
@@ -916,7 +916,7 @@ function JourneyApp() {
     }
   }
 
-  async function submit(answerOverride?: string, modality: "spoken" | "written" = "written") {
+  async function submit(answerOverride?: string, speechEvidenceToken?: string) {
     const answer = answerOverride ?? selected;
     if (!task || !answer || submission || submitting) return;
     setSubmitting(true); setLessonError("");
@@ -924,7 +924,7 @@ function JourneyApp() {
       const response = await fetch(`/api/learning/scenarios/${scenario!.id}/tasks/${task.id}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ answer, modality })
+        body: JSON.stringify({ answer, ...(speechEvidenceToken ? { speech_evidence_token: speechEvidenceToken } : {}) })
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
