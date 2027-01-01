@@ -13,6 +13,7 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     localStorage.setItem("english-journey-identity-prompt-dismissed", "1");
   });
 
+  let verifiedAttempts = 0;
   await page.route("**/api/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -39,6 +40,34 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     });
     if (path === "/api/learning/overview") return json({
       completed_tasks: 0, correct_tasks: 0, total_attempts: 0, evidence: [],
+    });
+    if (path === "/api/learning/plan") return json({
+      has_diagnostic: true,
+      daily_goal_minutes: 60,
+      estimated_level: "A1",
+      focus_skill: "speaking",
+      focus_skill_zh: "口语",
+      explanation_zh: "根据起点诊断和最新练习安排。",
+      next_step_zh: "继续练习",
+      study_minutes_today: 0,
+      remaining_minutes_today: 60,
+      planned_minutes_today: 60,
+      review_due_count: 0,
+      observed_attempts: verifiedAttempts,
+      priority_skills: [{
+        skill: "speaking",
+        label_zh: "口语",
+        estimated_accuracy: 100,
+        evidence_count: verifiedAttempts,
+        basis: "起点诊断 + 近期有效练习",
+      }],
+      daily_blocks: [{
+        minutes: 60,
+        focus: "真实情境交流",
+        skills: ["speaking", "listening"],
+      }],
+      adaptive: true,
+      note_zh: "计划依据真实学习证据动态调整。",
     });
     if (path === "/api/learning/review") return json({ items: [], total_lookups: 0 });
     if (path === "/api/learning/words/lookup" && request.method() === "POST") {
@@ -88,8 +117,11 @@ async function openAppWithCompletedDiagnostic(page: Page) {
 
     if (/^\/api\/learning\/scenarios\/[^/]+\/tasks\/[^/]+\/submit$/.test(path) && request.method() === "POST") {
       const submittedScene = sceneCases.find(item => item.id === path.split("/")[4]);
+      const correct = request.postDataJSON().answer === submittedScene?.answer;
+      if (correct) verifiedAttempts += 1;
       return json({
-        correct: request.postDataJSON().answer === submittedScene?.answer,
+        correct,
+        evidence_id: correct ? "e2e-evidence-" + verifiedAttempts : undefined,
         feedback_zh: "表达自然，回答正确。",
       });
     }
@@ -177,4 +209,21 @@ test("word definition remains fully visible on a phone-sized viewport", async ({
   expect(bounds!.y).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(844);
+});
+
+
+test("submitting a verified lesson answer refreshes the adaptive plan", async ({ page }) => {
+  await openAppWithCompletedDiagnostic(page);
+  await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
+  await page.getByPlaceholder("说完后，识别出的英文会显示在这里…").fill("Could you tell me where the history section is?");
+  await page.getByRole("button", { name: "确认答案" }).click();
+  await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
+
+  const refreshedPlan = page.waitForResponse(response =>
+    response.url().includes("/api/learning/plan") && response.request().method() === "GET"
+  );
+  await page.getByRole("button", { name: "首页" }).click();
+  await refreshedPlan;
+  await expect(page.getByText("有效练习 1 次")).toBeVisible();
+  await expect(page.getByText("根据起点诊断和最新练习安排。")).toBeVisible();
 });
