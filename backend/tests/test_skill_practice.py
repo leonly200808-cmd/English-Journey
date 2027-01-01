@@ -639,3 +639,13 @@ def test_transfer_task_builder_returns_a_writing_task_for_a_known_pattern():
     assert task is not None
     assert task["kind"] == "short_text"
     assert task["skill"] == "writing"
+
+
+def test_transfer_task_accepts_clear_target_usage_and_keeps_ambiguous_text_unscored():
+    from app import learning
+    task_id = "transfer-writing-want-to-infinitive"
+    accepted = learning.evaluate("cambridge-cafe-01", task_id, "I want to visit the garden.")
+    uncertain = learning.evaluate("cambridge-cafe-01", task_id, "The garden is beautiful.")
+    assert accepted["correct"] is True
+    assert uncertain["correct"] is None
+    assert uncertain["needs_review"] is True
