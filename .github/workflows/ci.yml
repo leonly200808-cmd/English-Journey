@@ -14,6 +14,8 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - name: Validate macOS launcher shell syntax
+        run: bash -n ../scripts/start_english_journey.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
