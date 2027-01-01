@@ -56,6 +56,22 @@ def _public(user: dict[str, Any]) -> dict[str, Any]:
     return {key: user[key] for key in ("id", "username", "role", "is_active")}
 
 
+def health_owner_initialized() -> bool:
+    """Check store readability without requiring every legacy user row to be listable.
+
+    Old development stores may contain unrelated incomplete test rows. Those rows
+    must not make the health endpoint reject a valid existing Leon session.
+    """
+    with _LOCK:
+        data = _read()
+        return any(
+            isinstance(user, dict)
+            and isinstance(user.get("username"), str)
+            and user["username"].strip().casefold() == "leon"
+            for user in data["users"]
+        )
+
+
 def list_users() -> list[dict[str, Any]]:
     with _LOCK:
         data = _read()
