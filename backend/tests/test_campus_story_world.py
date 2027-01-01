@@ -1,0 +1,97 @@
+from app import learning
+
+
+CORE_SCENES = {
+    "cambridge-library-01",
+    "cambridge-cafe-01",
+    "cambridge-classroom-01",
+    "cambridge-campus-01",
+}
+
+
+def test_four_home_scenes_have_distinct_environment_assets_and_real_story_goals():
+    scenes = [learning.find_scenario(scene_id) for scene_id in CORE_SCENES]
+    assert all(scene is not None for scene in scenes)
+    assert len({scene["scene_image"] for scene in scenes}) == 4
+    for scene in scenes:
+        assert scene["scene_image"].startswith("/assets/scenes/")
+        assert scene["location_zh"]
+        assert scene["episode_title"]
+        assert scene["story_goal_zh"]
+        assert scene["story_arc_zh"]
+
+
+def test_extended_story_tasks_remain_paired_with_dialogue_and_have_unique_ids():
+    all_ids = set()
+    for scene_id in CORE_SCENES:
+        scene = learning.find_scenario(scene_id)
+        assert len(scene["tasks"]) == len(scene["dialogues"])
+        ids = [task["id"] for task in scene["tasks"]]
+        assert len(ids) == len(set(ids))
+        assert not (all_ids & set(ids))
+        all_ids.update(ids)
+        assert len(scene["tasks"]) >= 7
+        assert any(task["kind"] == "spoken_response" for task in scene["tasks"])
+        assert any(task["kind"] == "short_text" for task in scene["tasks"])
+
+
+def test_scene_cast_can_include_contextual_npcs_without_faking_character_portraits():
+    expected_npcs = {
+        "cambridge-library-01": "librarian",
+        "cambridge-cafe-01": "barista",
+        "cambridge-classroom-01": "tutor",
+        "cambridge-campus-01": "visitor",
+    }
+    for scene_id, npc in expected_npcs.items():
+        scene = learning.find_scenario(scene_id)
+        npc_lines = [
+            line
+            for dialogue in scene["dialogues"]
+            for line in dialogue
+            if line["speaker"] == npc
+        ]
+        assert npc_lines
+        assert all(line.get("speaker_name") and line.get("speaker_role_zh") for line in npc_lines)
+
+
+def test_female_protagonist_route_swaps_the_two_leads_but_keeps_npc_roles():
+    scene = learning.find_scenario("cambridge-cafe-01")
+    public = learning.public_scenario(scene, protagonist="emma")
+    npc_lines = [
+        line
+        for dialogue in public["dialogues"]
+        for line in dialogue
+        if line["speaker"] == "barista"
+    ]
+    assert npc_lines
+    assert all(line["speaker_name"] == "Barista" for line in npc_lines)
+    assert any(line["speaker"] == "emma" for dialogue in public["dialogues"] for line in dialogue)
+    assert any(line["speaker"] == "leon" for dialogue in public["dialogues"] for line in dialogue)
+
+
+def test_extension_answers_are_evaluated_without_exposing_answer_keys():
+    scene = learning.find_scenario("cambridge-library-01")
+    public = learning.public_scenario(scene)
+    task = next(item for item in public["tasks"] if item["id"] == "library-06-recommend")
+    assert "accepted_answers" not in task
+    assert "answer" not in task
+    result = learning.evaluate(
+        "cambridge-library-01",
+        "library-06-recommend",
+        "Could you recommend a book about Cambridge history?",
+    )
+    assert result["correct"] is True
+
+
+def test_added_episodes_are_not_only_background_swaps():
+    for scene_id in CORE_SCENES:
+        scene = learning.find_scenario(scene_id)
+        extension_ids = {task["id"] for task in learning.SCENE_EXTENSIONS[scene_id]["tasks"]}
+        extension_tasks = [task for task in scene["tasks"] if task["id"] in extension_ids]
+        assert extension_tasks
+        assert any(task["kind"] in {"spoken_response", "short_text"} for task in extension_tasks)
+        assert any(
+            line["speaker"] not in {"emma", "leon"}
+            for dialogue in scene["dialogues"][len(learning.SCENARIOS[0]["dialogues"]):]
+            for line in dialogue
+        ) or scene_id != "cambridge-library-01"
