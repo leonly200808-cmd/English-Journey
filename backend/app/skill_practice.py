@@ -254,8 +254,8 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
                 }
         elif item_id == "write-a1-want-to-01":
             import re
-            missing_to = bool(re.search(r"\\bwant\\s+(?!to\\b)[a-z]+\\b", normalized))
-            has_target_structure = bool(re.search(r"\\bwant\\s+to\\s+[a-z]+\\b", normalized))
+            missing_to = bool(re.search(r"\bwant\s+(?!to\b)[a-z]+\b", normalized))
+            has_target_structure = bool(re.search(r"\bwant\s+to\\s+[a-z]+\\b", normalized))
             if missing_to:
                 correct = False
                 error_tags.append("writing-want-to-infinitive")
