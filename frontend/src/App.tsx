@@ -335,11 +335,24 @@ function JourneyApp() {
         body: JSON.stringify({ daily_goal_minutes: value })
       });
       if (!response.ok) throw new Error("每日目标保存失败");
-      const planResponse = await fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } });
-      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
     } catch {
       setGoalMinutes(previous);
       setPreferenceError("每日目标保存失败，请检查网络后重试。");
+      setPreferenceSaving(false);
+      return;
+    }
+
+    // The preference is already persisted. A failed plan refresh must not roll
+    // the selector back to a value that no longer matches the server.
+    try {
+      const planResponse = await fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } });
+      if (planResponse.ok) {
+        setStudyPlan(await planResponse.json() as StudyPlan);
+      } else {
+        setPreferenceError("每日目标已保存，学习计划将在下次刷新时更新。");
+      }
+    } catch {
+      setPreferenceError("每日目标已保存，学习计划将在下次刷新时更新。");
     } finally {
       setPreferenceSaving(false);
     }
