@@ -131,3 +131,23 @@ def test_character_speech_api_streams_local_audio_and_reports_engine_status(monk
     assert response.headers["content-type"] == "audio/wav"
     assert response.headers["x-ej-voice-engine"] == "kokoro-local"
     assert response.content == b"RIFF-local-test"
+
+
+def test_new_foreground_session_closes_previous_tab_session(monkeypatch, tmp_path):
+    client, headers, _ = _client(monkeypatch, tmp_path, "multitablearner")
+    first = client.post("/api/learning/time/sessions", json={"activity": "lesson"}, headers=headers)
+    second = client.post("/api/learning/time/sessions", json={"activity": "practice"}, headers=headers)
+    assert first.status_code == 200 and second.status_code == 200
+
+    stale = client.post(
+        f"/api/learning/time/sessions/{first.json()['id']}/heartbeat",
+        json={"active": True},
+        headers=headers,
+    )
+    assert stale.status_code == 404
+    current = client.post(
+        f"/api/learning/time/sessions/{second.json()['id']}/heartbeat",
+        json={"active": True},
+        headers=headers,
+    )
+    assert current.status_code == 200
