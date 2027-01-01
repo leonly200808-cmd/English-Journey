@@ -132,7 +132,7 @@ if ! health_matches; then
     stop_owned_listener 8001 "$BACKEND" "uvicorn" || exit 1
   fi
   if lsof -nP -iTCP:8001 -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "8000 端口仍被占用；未启动新版服务。请查看 $LOG_DIR/backend.log"
+    echo "后端内部端口 8001 仍被占用；未启动新版服务。请查看 $LOG_DIR/backend.log"
     exit 1
   fi
   echo "正在启动后端（内部 8001）…"
@@ -169,7 +169,7 @@ if ! frontend_matches; then
     stop_owned_listener 8000 "$FRONTEND" "vite" || exit 1
   fi
   if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "5173 端口仍被其他进程占用；为避免打开错误页面，本次停止。"
+    echo "入口端口 8000 被其他进程占用；为避免打开错误页面，本次停止。"
     exit 1
   fi
   if [ ! -d "$FRONTEND/node_modules" ]; then
