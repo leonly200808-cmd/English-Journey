@@ -117,6 +117,7 @@ function JourneyApp() {
   const [focusedResult, setFocusedResult] = useState<FocusedResult | null>(null);
   const [focusedLoading, setFocusedLoading] = useState(false);
   const [focusedError, setFocusedError] = useState("");
+  const focusedSubmissionIdRef = useRef("");
   const avatarGender: StoryGender | null = storyGender ?? (storyProtagonist === "leon" ? "male" : storyProtagonist === "emma" ? "female" : null);
 
   function clearLearnerState() {
@@ -181,7 +182,7 @@ function JourneyApp() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "暂时无法加载今日情境");
       const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
-      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1") {
+      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
         throw new Error("前后端版本不匹配：学习内容接口版本过旧，请更新并重启 English Journey 服务。");
       }
       if (!body || typeof body.id !== "string" || !Array.isArray(body.tasks) || body.tasks.length === 0 ||
@@ -410,6 +411,7 @@ function JourneyApp() {
     setFocusedPractice(null);
     setFocusedResult(null);
     setFocusedAnswer("");
+    focusedSubmissionIdRef.current = "";
     setFocusedError("");
     setFocusedLoading(true);
     try {
@@ -434,7 +436,7 @@ function JourneyApp() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "新的故事情境暂时无法加载");
       const fingerprint = response.headers.get("X-EJ-API-Fingerprint");
-      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1") {
+      if (fingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
         throw new Error("前后端版本不匹配：新情境接口尚未更新，请先更新并重启 English Journey。");
       }
       if (typeof body.id !== "string" || !Array.isArray(body.tasks) || body.tasks.length === 0 ||
@@ -462,13 +464,15 @@ function JourneyApp() {
   async function submitFocusedPractice(answerOverride?: string) {
     const answer = answerOverride ?? focusedAnswer;
     if (!focusedPractice || !answer || focusedLoading || focusedResult) return;
+    const submissionId = focusedSubmissionIdRef.current || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+    focusedSubmissionIdRef.current = submissionId;
     setFocusedLoading(true);
     setFocusedError("");
     try {
       const response = await fetch(`/api/learning/practice/${focusedPractice.skill}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ item_id: focusedPractice.item.id, answer })
+        body: JSON.stringify({ item_id: focusedPractice.item.id, answer, submission_id: submissionId })
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
@@ -789,7 +793,7 @@ function JourneyApp() {
       const apiFingerprint = response.headers.get("X-EJ-API-Fingerprint");
       const returnedScenarioId = response.headers.get("X-EJ-Scenario-ID");
       const acknowledgedScenarioId = response.headers.get("X-EJ-Requested-Scenario-ID");
-      if (apiFingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1") {
+      if (apiFingerprint !== "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound") {
         throw new Error("前后端版本没有匹配：当前连接的后端不是支持场景精确选择的版本。请使用 English Journey 官方启动脚本更新服务。");
       }
       if (acknowledgedScenarioId !== scenarioId || returnedScenarioId !== scenarioId || body.id !== scenarioId) {
@@ -857,6 +861,9 @@ function JourneyApp() {
         if (!focusedPractice) throw new Error("当前没有正在进行的口语练习。");
         endpoint = `/api/learning/practice/${focusedPractice.skill}/submit-recording`;
         form.append("item_id", focusedPractice.item.id);
+        const submissionId = focusedSubmissionIdRef.current || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+        focusedSubmissionIdRef.current = submissionId;
+        form.append("submission_id", submissionId);
       }
       const response = await fetch(endpoint, {
         method: "POST", headers: { Authorization: "Bearer " + token }, body: form
@@ -1104,7 +1111,7 @@ function JourneyApp() {
         {focusedError && <p className="auth-error" role="alert">{focusedError}</p>}
         {focusedPractice && <div className="focused-practice"><div className="task-top"><span className="task-kind">{focusedPractice.skill_zh}专项</span><span className="task-count">{focusedPractice.level}</span></div><h3>{focusedPractice.item.prompt}</h3>{focusedPractice.focus_reason_zh && <p className="muted-note">{focusedPractice.focus_reason_zh}</p>}{focusedPractice.mastery.measurement_note_zh && <p className="muted-note">{focusedPractice.mastery.measurement_note_zh}</p>}
           {focusedPractice.item.audio_text && <button className="text-button" onClick={() => speakEnglish(focusedPractice.item.audio_text!)}>▶ 听一听</button>}
-          {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : ["speak_response", "repeat"].includes(focusedPractice.item.kind) ? <div className="focused-speaking"><button type="button" className={"primary-button speech-record-button" + (speechListening ? " is-recording" : "")} onClick={() => startSpeechInput("practice")} disabled={speechProcessing || Boolean(focusedResult) || focusedLoading}><span aria-hidden="true">{speechProcessing ? "…" : speechListening ? "■" : "🎙"}</span>{speechProcessing ? "正在识别并分析发音…" : speechListening ? "结束录音并提交" : "准备好，开始说英语"}</button>{speechListening && <p className="selection-note" role="status">正在录音…说完后再点一次按钮。</p>}{speechError && !focusedAnswer && <label className="writing-answer"><span>识别失败，可手动输入查看反馈（不计入口语评估）</span><textarea value={focusedAnswer} onChange={event => setFocusedAnswer(event.target.value)} placeholder="输入你刚才说的英文…" rows={3} /></label>}{speechError && <p className="auth-error" role="alert">{speechError}</p>}<p className="muted-note">录音会在本机转写；有明确对照句时才分析音素。开放表达不会被硬判发音分数。</p></div> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} aria-pressed={focusedAnswer === option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => !focusedResult && setFocusedAnswer(option)} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}{focusedAnswer && !focusedResult && <p className="selection-note" role="status">已记录你的选择。提交后，Emma 会给出结果和解释。</p>}
+          {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => { if (event.target.value !== focusedAnswer) focusedSubmissionIdRef.current = ""; setFocusedAnswer(event.target.value); }} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : ["speak_response", "repeat"].includes(focusedPractice.item.kind) ? <div className="focused-speaking"><button type="button" className={"primary-button speech-record-button" + (speechListening ? " is-recording" : "")} onClick={() => startSpeechInput("practice")} disabled={speechProcessing || Boolean(focusedResult) || focusedLoading}><span aria-hidden="true">{speechProcessing ? "…" : speechListening ? "■" : "🎙"}</span>{speechProcessing ? "正在识别并分析发音…" : speechListening ? "结束录音并提交" : "准备好，开始说英语"}</button>{speechListening && <p className="selection-note" role="status">正在录音…说完后再点一次按钮。</p>}{speechError && !focusedAnswer && <label className="writing-answer"><span>识别失败，可手动输入查看反馈（不计入口语评估）</span><textarea value={focusedAnswer} onChange={event => { if (event.target.value !== focusedAnswer) focusedSubmissionIdRef.current = ""; setFocusedAnswer(event.target.value); }} placeholder="输入你刚才说的英文…" rows={3} /></label>}{speechError && <p className="auth-error" role="alert">{speechError}</p>}<p className="muted-note">录音会在本机转写；有明确对照句时才分析音素。开放表达不会被硬判发音分数。</p></div> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} aria-pressed={focusedAnswer === option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => { if (!focusedResult && focusedAnswer !== option) focusedSubmissionIdRef.current = ""; if (!focusedResult) setFocusedAnswer(option); }} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}{focusedAnswer && !focusedResult && <p className="selection-note" role="status">已记录你的选择。提交后，Emma 会给出结果和解释。</p>}
           {focusedResult?.transcript && <p className="speech-transcript">我听到你说：<strong>{focusedResult.transcript}</strong></p>}{focusedResult && <div className={"feedback " + (focusedResult.needs_review ? "" : focusedResult.correct ? "feedback-good" : "feedback-retry")} role="status"><strong>{focusedResult.needs_review ? "这次先不评分" : focusedResult.correct ? "这一步完成得不错！" : "这次没有选对，别着急。"}</strong><p>{focusedResult.feedback_zh}</p>{!focusedResult.correct && !focusedResult.needs_review && focusedResult.correct_answer && <p className="answer-reveal"><strong>参考表达：</strong>{focusedResult.correct_answer}</p>}<p>{focusedResult.next_step_zh}</p></div>}{focusedResult?.pronunciation && <div className="pronunciation-report"><div className="pronunciation-report-heading"><strong>Emma 的发音检查</strong><span>{focusedResult.pronunciation.reliable ? "分析完成" : focusedResult.pronunciation.available ? "需要重新录音" : "暂不可用"}</span></div><p>{focusedResult.pronunciation.feedback_zh}</p>{focusedResult.pronunciation.reliable && focusedResult.pronunciation.issues.map((issue, index) => <div className="pronunciation-issue" key={`${issue.word}-${index}`}><div><strong>{issue.word}</strong><span>目标 /{issue.expected_phone || issue.expected}/ · 听到 /{issue.heard_phone || issue.actual || "未清晰识别"}/</span></div><p>{issue.tip_zh}</p><button className="text-button" type="button" onClick={() => speakEnglish(issue.word)}>▶ 听正确发音</button></div>)}</div>}
           <button className="primary-button task-submit" onClick={focusedResult ? (focusedResult.correct || focusedResult.needs_review ? returnToStoryAfterPractice : () => { setFocusedResult(null); setFocusedAnswer(""); }) : () => submitFocusedPractice()} disabled={focusedLoading || (!focusedResult && !focusedAnswer)}>{focusedLoading ? "正在提交…" : focusedResult ? (focusedResult.correct || focusedResult.needs_review ? <><span className="ui-icon ui-icon-next" aria-hidden="true" />继续下一步</> : "再试一次") : <><span className="ui-icon ui-icon-confirm" aria-hidden="true" />提交专项练习</>}</button>
           {focusedResult?.correct && focusedResult.pronunciation?.reliable && focusedResult.pronunciation.issues.length > 0 && <button type="button" className="text-button" onClick={() => { setFocusedResult(null); setFocusedAnswer(""); }}>再练一次发音</button>}
