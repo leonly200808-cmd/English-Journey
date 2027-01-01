@@ -397,7 +397,7 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
         ],
         "tasks": [
             {"id": "cafe-07-seating", "kind": "spoken_response", "skill": "speaking", "prompt": "Ask the barista if you can look at the outside table before deciding.", "instruction_zh": "你还不确定要不要坐外面。请礼貌地问咖啡师，能否先去看看那张桌子。", "accepted_answers": ["Could we take a look before we decide?", "Can we see the table outside first?", "Could I have a look at the outside table first?"], "answer": "Could we take a look before we decide?", "feedback_zh": "你在表达自己的决定前，先礼貌地请求查看座位。Could we…? 可以用来提出礼貌请求。"},
-            {"id": "cafe-08-invitation", "kind": "short_text", "skill": "writing", "prompt": "Write a short invitation to meet a classmate after class on Friday.", "instruction_zh": "请自己写一句邀请同学周五下课后见面的英文。你可以改变时间或表达方式，不必照抄示例。", "accepted_answers": ["Would you like to meet after class on Friday?", "Do you want to meet after class on Friday?", "Let's meet after class on Friday."], "answer": "Would you like to meet after class on Friday?", "feedback_zh": "邀请别人时可以使用 Would you like to…?；重点是把见面时间和计划说清楚。"},
+            {"id": "cafe-08-invitation", "kind": "short_text", "skill": "writing", "prompt": "Write a short invitation to meet a classmate after class on Friday.", "instruction_zh": "请写一句邀请同学周五下课后见面的英文。可以使用礼貌邀请句型，也可以用简单自然的表达。", "accepted_answers": ["Would you like to meet after class on Friday?", "Do you want to meet after class on Friday?", "Let's meet after class on Friday."], "answer": "Would you like to meet after class on Friday?", "feedback_zh": "邀请别人时可以使用 Would you like to…?；重点是把见面时间和计划说清楚。"},
         ],
     },
     "cambridge-library-01": {
@@ -448,7 +448,7 @@ SCENE_EXTENSIONS: dict[str, dict[str, Any]] = {
         ],
         "tasks": [
             {"id": "campus-06-hall", "kind": "spoken_response", "skill": "speaking", "prompt": "Tell the visitor to walk past the garden. The hall is on their right.", "instruction_zh": "一位访客向你问路。请用英文告诉对方：经过花园，礼堂在右边。", "accepted_answers": ["Walk past the garden. The hall is on your right.", "Go past the garden. The hall is on your right.", "Walk past the garden and the hall is on your right."], "answer": "Walk past the garden. The hall is on your right.", "feedback_zh": "你给出了两条实用路线信息。past 表示经过，on your right 表示在你的右边。"},
-            {"id": "campus-07-event", "kind": "single_choice", "skill": "listening", "prompt": "The photography club meeting is this Saturday. When is the event?", "instruction_zh": "听懂活动安排，确认摄影社团活动的日期。", "options": [{"id": "a", "text": "This Saturday"}, {"id": "b", "text": "Next Monday"}, {"id": "c", "text": "Every morning"}], "answer": "a", "feedback_zh": "this Saturday 表示“这个星期六”，要注意区分 this 和 next。"},
+            {"id": "campus-07-event", "kind": "single_choice", "skill": "listening", "prompt": "Listen to the society member. When is the photography club meeting?", "instruction_zh": "先听社团成员介绍活动，再确认摄影社团活动的日期。", "audio_text": "We are holding a photography club meeting this Saturday.", "options": [{"id": "a", "text": "This Saturday"}, {"id": "b", "text": "Next Monday"}, {"id": "c", "text": "Every morning"}], "answer": "a", "feedback_zh": "this Saturday 表示“这个星期六”，要注意区分 this 和 next。"},
         ],
     },
 }
