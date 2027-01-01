@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 from ..dependencies import bearer_token, current_user, require_super_admin
 from ..schemas import ChangePasswordInput, CreateUserInput, LoginInput, RegisterInput, UserOutput
 from . import service
