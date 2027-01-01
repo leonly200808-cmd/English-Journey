@@ -43,12 +43,12 @@ BANK: dict[str, list[dict[str, Any]]] = {
         {"id": "listen-c1-01", "level": "C1", "kind": "listen_choice", "prompt": "Listen and identify what the speaker implies.", "audio_text": "While the results are encouraging, it would be premature to treat them as conclusive until the study has been replicated.", "options": ["The results should be ignored", "More independent confirmation is needed", "The study has already been repeated"], "answer": "More independent confirmation is needed", "feedback_zh": "encouraging 不等于 conclusively proven；说话者强调还需要重复验证。"},
     ],
     "speaking": [
-        {"id": "speak-a1-01", "level": "A1", "kind": "speak_choice", "prompt": "You meet Emma. Choose a simple greeting.", "options": ["Hello, Emma.", "Yesterday Emma.", "I am greeting."], "answer": "Hello, Emma.", "feedback_zh": "初次见面或打招呼可以说 Hello, Emma."},
-        {"id": "speak-a1-02", "level": "A1", "kind": "speak_choice", "prompt": "You do not understand. Choose a polite way to ask Emma to repeat.", "options": ["Could you say that again, please?", "You speak wrong.", "I yesterday again."], "answer": "Could you say that again, please?", "feedback_zh": "Could you say that again, please? 是礼貌地请对方重复。"},
-        {"id": "speak-a2-01", "level": "A2", "kind": "speak_choice", "prompt": "You want to ask for the menu politely.", "options": ["Can I see the menu, please?", "I menu see.", "Give menu."], "answer": "Can I see the menu, please?", "feedback_zh": "Can I…? 加 please 是常见的礼貌请求。"},
-        {"id": "speak-b1-01", "level": "B1", "kind": "speak_choice", "prompt": "Your friend suggests a plan you like. Choose a natural response.", "options": ["That sounds good to me. What time shall we meet?", "I am sound good.", "Yesterday is plan."], "answer": "That sounds good to me. What time shall we meet?", "feedback_zh": "先表达赞同，再追问时间，交流更自然。"},
-        {"id": "speak-b2-01", "level": "B2", "kind": "speak_choice", "prompt": "You disagree with a colleague’s suggestion. Choose a tactful response.", "options": ["I see your point, although I wonder whether we’ve considered the long-term impact.", "That is completely stupid.", "No. You are wrong."], "answer": "I see your point, although I wonder whether we’ve considered the long-term impact.", "feedback_zh": "先承认对方观点，再委婉提出不同考虑，语气更成熟。"},
-        {"id": "speak-c1-01", "level": "C1", "kind": "speak_choice", "prompt": "You want to qualify your agreement in a nuanced discussion.", "options": ["I’m broadly in favour, provided we remain mindful of the potential trade-offs.", "Yes, everything is always good.", "I do not understand any of this."], "answer": "I’m broadly in favour, provided we remain mindful of the potential trade-offs.", "feedback_zh": "broadly in favour 表示总体赞同；provided 引出必要条件，表达更有层次。"},
+        {"id": "speak-a1-01", "level": "A1", "kind": "speak_response", "prompt": "You meet Emma. Say a simple greeting.", "answer": "Hello, Emma.", "accepted": ["hello emma", "hi emma", "hello", "hi"], "feedback_zh": "打招呼可以说 Hello, Emma. 或 Hi, Emma."},
+        {"id": "speak-a1-02", "level": "A1", "kind": "speak_response", "prompt": "You do not understand Emma. Ask her politely to repeat.", "answer": "Could you say that again, please?", "accepted": ["could you say that again please", "could you repeat that please", "please say that again"], "feedback_zh": "可以礼貌地说 Could you say that again, please."},
+        {"id": "speak-a2-01", "level": "A2", "kind": "speak_response", "prompt": "You want to ask for the menu politely. Say your request.", "answer": "Can I see the menu, please?", "accepted": ["can i see the menu please", "could i see the menu please", "may i see the menu please"], "feedback_zh": "Can I…? 加 please 是常见的礼貌请求。"},
+        {"id": "speak-b1-01", "level": "B1", "kind": "speak_response", "prompt": "Your friend suggests a plan you like. Respond naturally and ask about the time.", "answer": "That sounds good to me. What time shall we meet?", "accepted": ["that sounds good to me what time shall we meet", "sounds good what time shall we meet", "great what time shall we meet"], "feedback_zh": "先表达赞同，再追问时间，交流更自然。"},
+        {"id": "speak-b2-01", "level": "B2", "kind": "speak_response", "prompt": "You disagree with a colleague’s suggestion. Respond tactfully.", "answer": "I see your point, although I wonder whether we’ve considered the long-term impact.", "accepted": ["i see your point although i wonder whether we have considered the long term impact", "i understand your point but we should consider the long term impact"], "feedback_zh": "先承认对方观点，再委婉提出不同考虑，语气更成熟。"},
+        {"id": "speak-c1-01", "level": "C1", "kind": "speak_response", "prompt": "Qualify your agreement in a nuanced discussion.", "answer": "I’m broadly in favour, provided we remain mindful of the potential trade-offs.", "accepted": ["i am broadly in favour provided we remain mindful of the potential trade offs", "i broadly agree as long as we consider the potential trade offs"], "feedback_zh": "broadly in favour 表示总体赞同；provided 引出必要条件，表达更有层次。"},
     ],
     "reading": [
         {"id": "read-a1-01", "level": "A1", "kind": "read_choice", "prompt": "Read: “The café opens at nine.” When does it open?", "options": ["8:00", "9:00", "10:00"], "answer": "9:00", "feedback_zh": "opens at nine 表示九点营业。"},
@@ -121,7 +121,7 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
         status = "尚未进行真实语音准确度评估"
         measurement_note = "目前只记录跟读完成情况；尚未接入录音、音素识别和发音评分，不会把完成跟读当成发音掌握。"
     elif skill == "speaking":
-        measurement_note = "目前专项练习评估交流表达选择；自由口语录音与语音识别评估仍待接入。"
+        measurement_note = "通过录音识别你的实际表达，并核对交流内容；目前不进行音素级发音评分。"
     return {
         "skill": skill,
         "label_zh": SKILLS[skill],
@@ -175,11 +175,19 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
     elif item["kind"] == "repeat":
         # The client must explicitly submit the completed repeat action.
         correct = normalized in {"completed", "done", "已跟读"}
+    elif item["kind"] == "speak_response":
+        import re
+        def spoken_normalize(value: str) -> str:
+            value = value.casefold().replace("’", "'").replace("'", "")
+            value = re.sub(r"[^a-z0-9\\s]", " ", value)
+            return " ".join(value.split())
+        accepted = [item["answer"], *item.get("accepted", [])]
+        correct = spoken_normalize(answer) in {spoken_normalize(value) for value in accepted}
     else:
         correct = normalized == item["answer"].casefold()
     return {
         "correct": correct,
-        "feedback_zh": item["feedback_zh"] if correct else "没关系，我们再试一次。先看清题目中的关键词，再慢慢完成。",
+        "feedback_zh": item["feedback_zh"] if correct else ("这次识别到的表达与目标意思不太一致。可以再想一想，换一种自然说法。" if item["kind"] == "speak_response" else "没关系，我们再试一次。先看清题目中的关键词，再慢慢完成。"),
         "correct_answer": item.get("answer", item.get("accepted", [""])[0] if item["kind"] == "write_text" else ""),
         "skill": skill,
     }
