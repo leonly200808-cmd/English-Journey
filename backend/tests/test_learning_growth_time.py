@@ -498,3 +498,60 @@ def test_daily_time_allocation_shifts_between_oral_and_written_weakness():
     assert writing_focus["focus_skill"] == "writing"
     assert [block["minutes"] for block in writing_focus["daily_blocks"]] == [21, 18, 6, 15]
     assert speaking_focus["planned_minutes_today"] == writing_focus["planned_minutes_today"] == 60
+
+
+def test_core_learning_loop_connects_focused_practice_to_new_scene_and_back_to_plan(monkeypatch, tmp_path):
+    from app import learning
+
+    client, headers, learner = _client(monkeypatch, tmp_path, "complete-learning-loop")
+    storage.save_diagnostic_result(learner["id"], {
+        "estimated_level": "A1",
+        "skill_breakdown": {"grammar": {"correct": 0, "total": 2}},
+    })
+
+    focused = client.post(
+        "/api/learning/practice/grammar/submit",
+        json={"item_id": "grammar-a1-01", "answer": "is"},
+        headers=headers,
+    )
+    assert focused.status_code == 200, focused.text
+    assert focused.json()["correct"] is True
+    assert focused.json().get("evidence_id") is not None
+    assert focused.json()["mastery"]["practice_attempts"] == 1
+
+    plan_after_practice = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
+    assert plan_after_practice.status_code == 200
+    assert plan_after_practice.json()["observed_attempts"] == 1
+    assert plan_after_practice.json()["focus_skill"] == "grammar"
+
+    next_scene_response = client.get(
+        "/api/learning/scenarios/today?exclude_scenario_id=cambridge-cafe-01",
+        headers=headers,
+    )
+    assert next_scene_response.status_code == 200
+    next_scene = next_scene_response.json()
+    assert next_scene["id"] != "cambridge-cafe-01"
+    assert next_scene["tasks"]
+    assert len(next_scene["tasks"]) == len(next_scene["dialogues"])
+
+    source = learning.find_scenario(next_scene["id"])
+    first_task = source["tasks"][0]
+    answer = (
+        first_task["accepted_answers"][0]
+        if first_task["kind"] in {"spoken_response", "short_text"}
+        else first_task["answer"]
+    )
+    migrated = client.post(
+        f"/api/learning/scenarios/{next_scene['id']}/tasks/{first_task['id']}/submit",
+        json={"answer": answer},
+        headers=headers,
+    )
+    assert migrated.status_code == 200, migrated.text
+    assert migrated.json()["correct"] is True
+    assert migrated.json().get("evidence_id") is not None
+
+    final_plan = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
+    assert final_plan.status_code == 200
+    assert final_plan.json()["observed_attempts"] == 2
+    grammar = next(item for item in final_plan.json()["priority_skills"] if item["skill"] == "grammar")
+    assert grammar["evidence_count"] >= 1
