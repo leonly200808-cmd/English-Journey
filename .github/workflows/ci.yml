@@ -152,6 +152,8 @@ jobs:
           )
           assert scene["id"] == "cambridge-library-01", scene
           assert len(scene["tasks"]) > 0 and len(scene["tasks"]) == len(scene["dialogues"]), scene
+          assert scene["dialogue_task_ids"] == [task["id"] for task in scene["tasks"]], scene
+          assert all(len(dialogue) >= 2 and len({line["speaker"] for line in dialogue}) >= 2 for dialogue in scene["dialogues"]), scene
           assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.6-adaptive-growth-kokoro-v1-recording-proof-v4-task-bound"
 
           submitted, _ = request(
@@ -166,6 +168,10 @@ jobs:
           assert overview["total_attempts"] == 1 and len(overview["evidence"]) == 1, overview
           plan, _ = request("/api/learning/plan?timezone_offset_minutes=0", token=token)
           assert plan["observed_attempts"] == 1, plan
+          skills, _ = request("/api/learning/skills", token=token)
+          assert isinstance(skills.get("skills"), list) and skills["skills"], skills
+          weak_points, _ = request("/api/learning/weak-points", token=token)
+          assert "recurring_errors" in weak_points and "watching" in weak_points, weak_points
           request("/api/auth/logout", "POST", {}, token=token)
           print("Authenticated scenario -> evidence -> overview/plan proxy smoke passed.")
           PY
