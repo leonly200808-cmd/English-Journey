@@ -55,22 +55,12 @@ def build_error_insights(evidence: list[dict[str, Any]]) -> dict[str, Any]:
         if tip and tip not in item["tips"]:
             item["tips"].append(tip)
 
-    for record in evidence:
-        if record.get("correct") is not False:
-            continue
-        for tag in record.get("error_tags", []):
-            metadata = PATTERN_LABELS.get(str(tag))
-            if not metadata:
-                continue
-            if record.get("skill") and record.get("skill") != metadata["skill"]:
-                continue
-            if metadata["domain"] == "written":
-                # A writing rule must be supported by written output, never a
-                # transcript or a recognition-only task.
-                from .skill_practice import evidence_modality
-                if evidence_modality(record) != "written":
-                    continue
-            add("pattern:" + str(tag), {"pattern_tag": str(tag), **metadata}, record)
+    from .skill_practice import active_error_evidence
+    for record in active_error_evidence(evidence):
+        tag = str(record.get("_error_tag") or "")
+        metadata = PATTERN_LABELS.get(tag)
+        if metadata:
+            add("pattern:" + tag, {"pattern_tag": tag, **metadata}, record)
 
     # A pronunciation issue is counted only when the local phoneme assessment
     # explicitly marks the complete analysis reliable.
