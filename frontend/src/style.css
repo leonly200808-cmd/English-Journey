@@ -512,3 +512,24 @@ button:disabled{cursor:not-allowed}
 
 .speech-transcript{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f1f5f6;color:#647581;font-size:12px;line-height:1.65;overflow-wrap:anywhere}
 .speech-transcript strong{display:block;margin-top:3px;color:#35485a;font-size:14px;font-weight:600}
+
+
+/* Spaced vocabulary review controls */
+.review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.review-actions .text-button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(226, 238, 231, 0.72);
+}
+.review-actions .text-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
