@@ -190,7 +190,8 @@ def test_reliable_pronunciation_scores_are_recorded_as_a_separate_trend():
     ]
     snapshot = skill_practice.skill_snapshot("pronunciation", None, evidence)
     assert snapshot["accuracy"] == 85
-    assert snapshot["evidence_count"] == 3
+    assert snapshot["evidence_count"] == 2
+    assert snapshot["practice_attempts"] == 2
     assert "2 次可靠发音分析" in snapshot["status_zh"]
 
 
