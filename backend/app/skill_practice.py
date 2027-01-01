@@ -119,9 +119,9 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
         level = placement_level if placement_level in {"A1", "A2", "B1", "B2", "C1"} else "待语音评估"
         accuracy = None
         status = "尚未进行真实语音准确度评估"
-        measurement_note = "目前只记录跟读完成情况；尚未接入录音、音素识别和发音评分，不会把完成跟读当成发音掌握。"
+        measurement_note = "跟读会录音并进行本地音素分析；只提示置信度较高的发音问题，证据不足时不显示评分。"
     elif skill == "speaking":
-        measurement_note = "通过录音识别你的实际表达，并核对交流内容；目前不进行音素级发音评分。"
+        measurement_note = "录音会同时进行本地语音转写和音素级发音分析；Emma 会用中文指出最值得优先练习的声音。"
     return {
         "skill": skill,
         "label_zh": SKILLS[skill],
