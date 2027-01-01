@@ -131,7 +131,7 @@ if ! "$PYTHON" -c "import multipart" >/dev/null 2>&1; then
   echo "正在准备录音上传依赖…"
   "$PYTHON" -m pip install "python-multipart>=0.0.9,<1.0" || exit 1
 fi
-if [ ! -x "$BACKEND/.local/whisper.cpp/build/bin/whisper-cli" ] || [ ! -s "$BACKEND/.local/whisper.cpp/models/ggml-small.en.bin" ] || [ ! -f "$FRONTEND/.cert/localhost.pem" ]; then
+if [ "${CI:-}" != "true" ] && { [ ! -x "$BACKEND/.local/whisper.cpp/build/bin/whisper-cli" ] || [ ! -s "$BACKEND/.local/whisper.cpp/models/ggml-small.en.bin" ] || [ ! -f "$FRONTEND/.cert/localhost.pem" ]; }; then
   echo "首次准备免费本地语音识别与 HTTPS 安全录音环境（需要联网下载开源组件和模型）…"
   bash "$ROOT/scripts/setup_local_speech.sh" || exit 1
 fi
@@ -162,14 +162,20 @@ else
 fi
 
 frontend_matches() {
-  local page
-  page="$(curl -kfsS --max-time 2 https://127.0.0.1:8000/ 2>/dev/null)" || return 1
+  local page frontend_url
+  if [ -f "$FRONTEND/.cert/localhost.pem" ] && [ -f "$FRONTEND/.cert/localhost-key.pem" ]; then
+    frontend_url="https://127.0.0.1:8000"
+    page="$(curl -kfsS --max-time 2 "$frontend_url/" 2>/dev/null)" || return 1
+  else
+    frontend_url="http://127.0.0.1:8000"
+    page="$(curl -fsS --max-time 2 "$frontend_url/" 2>/dev/null)" || return 1
+  fi
   [[ "$page" == *"<title>English Journey</title>"* && "$page" == *'src="/src/main.tsx"'* ]] || return 1
 
   # A matching HTML shell is not enough: an unrelated/stale Vite server can
   # serve the same entry page while proxying API calls to the wrong backend.
   # Verify the backend reached THROUGH Vite's /api proxy is this checkout.
-  curl -kfsS --max-time 2 https://127.0.0.1:8000/api/health 2>/dev/null |
+  curl -kfsS --max-time 2 "$frontend_url/api/health" 2>/dev/null |
     "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.4-frontend-backend-contract-v1" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/gender" in d.get("required_routes", []) and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) and "/api/learning/scenarios/today" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
@@ -202,11 +208,16 @@ else
   echo "前端已运行。"
 fi
 
-open -a Safari "https://localhost:8000/"
 LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
-echo "English Journey HTTPS 入口已就绪（8000），后端仅监听本机 8001。"
-[ -z "$LAN_IP" ] || echo "iPhone 同一 Wi-Fi 访问：https://$LAN_IP:8000/"
-echo "iPhone 首次使用麦克风前，请安装并信任 mkcert 根证书（路径见安装提示）。"
+if [ -f "$FRONTEND/.cert/localhost.pem" ]; then
+  open -a Safari "https://localhost:8000/"
+  echo "English Journey 手机统一入口已就绪（HTTPS 8000），后端仅监听本机 8001。"
+  [ -z "$LAN_IP" ] || echo "iPhone 同一 Wi-Fi 访问：https://$LAN_IP:8000/"
+  echo "iPhone 首次使用麦克风前，请安装并信任 mkcert 根证书（路径见安装提示）。"
+else
+  open -a Safari "http://localhost:8000/"
+  echo "English Journey 手机统一入口已就绪（HTTP 8000），后端仅监听本机 8001。"
+fi
 echo "后端日志：$LOG_DIR/backend.log"
 echo "前端日志：$LOG_DIR/frontend.log"
 wait
