@@ -207,6 +207,14 @@ def evaluate(skill: str, item_id: str, answer: str) -> dict[str, Any]:
         primary = item.get("audio_text") if item["kind"] == "repeat" else item.get("answer")
         accepted = [primary or item.get("answer", ""), *item.get("accepted", [])]
         correct = normalize_spoken_answer(answer) in {normalize_spoken_answer(str(value)) for value in accepted if value}
+        if item["kind"] == "speak_response" and not correct:
+            return {
+                "correct": None,
+                "needs_review": True,
+                "feedback_zh": "我已经听到你的表达，但它不在这道题的示范说法中。自然口语不必和范例一字不差；这次先不判错，也不计入能力评分。",
+                "correct_answer": item.get("answer", ""),
+                "skill": skill,
+            }
     else:
         correct = normalized == item["answer"].casefold()
     return {
