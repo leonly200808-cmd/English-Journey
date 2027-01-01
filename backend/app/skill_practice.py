@@ -153,11 +153,23 @@ def skill_snapshot(skill: str, diagnostic: dict[str, Any] | None, evidence: list
     initial = (diagnostic or {}).get("skill_breakdown", {}).get(skill, {})
     initial_total = int(initial.get("total", 0))
     initial_correct = int(initial.get("correct", 0))
-    skill_evidence = [item for item in evidence if item.get("skill") == skill]
+    skill_evidence = [
+        item for item in evidence
+        if item.get("skill") == skill and item.get("correct") in (True, False)
+    ]
     if skill == "speaking":
         skill_evidence = [item for item in skill_evidence if evidence_modality(item) == "spoken"]
     elif skill == "writing":
         skill_evidence = [item for item in skill_evidence if evidence_modality(item) == "written"]
+    elif skill == "pronunciation":
+        # Finishing a repeat task is not proof of pronunciation accuracy.
+        # Count only complete, reliable phoneme assessments with a numeric score.
+        skill_evidence = [
+            item for item in skill_evidence
+            if isinstance(item.get("pronunciation"), dict)
+            and item["pronunciation"].get("reliable") is True
+            and isinstance(item["pronunciation"].get("score"), (int, float))
+        ]
     attempts = skill_evidence[-12:]
     recent_total = len(attempts)
     recent_correct = sum(bool(item.get("correct")) for item in attempts)
