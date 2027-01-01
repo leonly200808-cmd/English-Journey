@@ -27,7 +27,7 @@ The learner's selected option and its correctness result are separate UI states.
 Evidence is recorded as an observation with an authenticated owner, event type, optional skill, scenario/item references, prompt/response, correctness when deterministic, duration, and timestamp. Evidence is append-oriented; aggregate progress is derived from it.
 
 ## Real study time and adaptive planning
-- Count learning time only while a learner has an active lesson or has opened a focused practice task in a visible foreground tab.
+- Count learning time only while a learner is completing a placement diagnosis, has an active lesson, or has opened a focused practice task in a visible foreground tab.
 - Send periodic heartbeats; pause when the tab is hidden, the learner leaves the learning/practice view, or no interaction has occurred for three minutes.
 - Cap elapsed time credited by a missed heartbeat so a closed or suspended browser cannot accumulate unlimited idle time.
 - Keep time sessions scoped to the authenticated learner. The Growth API groups dates using the learner's local timezone offset.
