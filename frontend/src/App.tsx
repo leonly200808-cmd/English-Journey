@@ -11,7 +11,7 @@ type StoryGender = "male" | "female";
 type Option = { id: string; text: string };
 type DialogueLine = { speaker: string; speaker_name?: string; speaker_role_zh?: string; text: string; translation_zh: string };
 type Task = { id: string; kind: string; skill: string; prompt: string; instruction_zh: string; options?: Option[]; audio_text?: string };
-type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; location_zh?: string; episode_title?: string; story_goal_zh?: string; story_arc_zh?: string; scene_image?: string; dialogues: DialogueLine[][]; tasks: Task[] };
+type Scenario = { id: string; title: string; summary: string; estimated_minutes: number; skills: string[]; location_zh?: string; episode_title?: string; story_goal_zh?: string; story_arc_zh?: string; scene_image?: string; dialogues: DialogueLine[][]; dialogue_task_ids: string[]; tasks: Task[] };
 
 function isValidScenarioPayload(value: unknown): value is Scenario {
   if (!value || typeof value !== "object") return false;
