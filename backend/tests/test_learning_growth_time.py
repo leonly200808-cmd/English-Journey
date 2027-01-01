@@ -570,7 +570,8 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
 
     manual = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-        json={"answer": "Where can I find the history books?", "modality": "written"},
+        # A caller-supplied modality is not accepted as proof of a recording.
+        json={"answer": "Where can I find the history books?", "modality": "spoken"},
         headers=headers,
     )
     assert manual.status_code == 200
@@ -582,9 +583,15 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     assert plan_after_manual["observed_attempts"] == 0
     assert not any(item["skill"] == "speaking" for item in plan_after_manual["priority_skills"])
 
+    token = storage.issue_speech_evidence_token(
+        learner["id"], "Where can I find the history books?"
+    )
     recorded = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-        json={"answer": "Where can I find the history books?", "modality": "spoken"},
+        json={
+            "answer": "Where can I find the history books?",
+            "speech_evidence_token": token,
+        },
         headers=headers,
     )
     assert recorded.status_code == 200
@@ -599,10 +606,26 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
 
     invalid = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
-        json={"answer": "Where can I find the history books?", "modality": "guess"},
+        json={
+            "answer": "Where can I find the history books?",
+            "speech_evidence_token": "invalid-recording-token-that-is-long-enough",
+        },
         headers=headers,
     )
     assert invalid.status_code == 422
+
+    replay = client.post(
+        "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit",
+        json={
+            "answer": "Where can I find the history books?",
+            "speech_evidence_token": token,
+        },
+        headers=headers,
+    )
+    assert replay.status_code == 200
+    assert replay.json()["duplicate_submission"] is True
+    assert replay.json()["evidence_id"] == recorded.json()["evidence_id"]
+    assert len(storage.list_learning_evidence(learner["id"])) == 2
 
 
 def test_focused_speaking_text_fallback_is_not_counted_as_speaking_evidence(monkeypatch, tmp_path):
