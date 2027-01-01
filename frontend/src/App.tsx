@@ -458,7 +458,7 @@ function JourneyApp() {
       setFocusedResult(body as FocusedResult);
       const [skillsResponse, planResponse, weakPointsResponse] = await Promise.all([
         fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } }),
-        fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } }),
+        fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } }),
         fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
       ]);
       if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
@@ -487,6 +487,12 @@ function JourneyApp() {
       if (refreshed.ok) {
         const review = await refreshed.json();
         setReviewWords(review.items ?? []);
+      }
+      const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
+      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
+      if (tab === "growth") {
+        const growthResponse = await fetch("/api/learning/growth?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
+        if (growthResponse.ok) setGrowthSummary(await growthResponse.json() as GrowthSummary);
       }
     } catch (error) {
       setLessonError(error instanceof Error ? error.message : "复习结果保存失败，请重试。");
@@ -541,7 +547,7 @@ function JourneyApp() {
     // The preference is already persisted. A failed plan refresh must not roll
     // the selector back to a value that no longer matches the server.
     try {
-      const planResponse = await fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } });
+      const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
       if (planResponse.ok) {
         setStudyPlan(await planResponse.json() as StudyPlan);
       } else {
@@ -819,7 +825,7 @@ function JourneyApp() {
         setFocusedResult(body as FocusedResult);
         const [skillsResponse, planResponse, weakPointsResponse] = await Promise.all([
           fetch("/api/learning/skills", { headers: { Authorization: "Bearer " + token } }),
-          fetch("/api/learning/plan", { headers: { Authorization: "Bearer " + token } }),
+          fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } }),
           fetch("/api/learning/weak-points", { headers: { Authorization: "Bearer " + token } })
         ]);
         if (skillsResponse.ok) setSkillProgress((await skillsResponse.json()).skills ?? []);
@@ -886,6 +892,8 @@ function JourneyApp() {
       setSubmission(body as Submission);
       const refreshed = await fetch("/api/learning/overview", { headers: { Authorization: "Bearer " + token } });
       if (refreshed.ok) setOverview(await refreshed.json() as Overview);
+      const planResponse = await fetch("/api/learning/plan?timezone_offset_minutes=" + new Date().getTimezoneOffset(), { headers: { Authorization: "Bearer " + token } });
+      if (planResponse.ok) setStudyPlan(await planResponse.json() as StudyPlan);
     } catch (error) {
       setLessonError(error instanceof Error ? error.message : "提交失败，请检查网络");
     } finally { setSubmitting(false); }
