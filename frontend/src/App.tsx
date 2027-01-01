@@ -527,18 +527,35 @@ function JourneyApp() {
       <div className="brand-mark">EJ</div><div className="brand-copy"><strong>English Journey</strong><span>让英语成为旅程</span></div><div className="top-spacer" />
     </header>
 
-    {tab === "home" && <main className="page home-page">
-      <section className="welcome-block"><p className="eyebrow">YOUR ENGLISH JOURNEY</p><h1>今天，想从哪里开始？</h1><p>一点点开口，一步步走向自然表达。</p></section>
-      <button className="text-button" style={{marginBottom:14}} onClick={() => setTab("diagnostic")}>开始 / 重做英语水平诊断 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button>
-      {!hasDiagnostic && <section className="daily-card"><div className="daily-copy"><span className="pill">开始之前</span><h2>先了解你的英语起点</h2><p>完成一次简短诊断，Emma 才能更准确地安排适合你的学习路线。</p><div className="meta-row"><span>约 8 分钟</span><span>·</span><span>词汇 · 语法 · 阅读</span></div><button className="primary-button" onClick={() => setTab("diagnostic")}>开始水平诊断 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></div><div className="scene-art"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">YOUR STARTING POINT</span></div></section>}
-      <section className="daily-card" hidden={!hasDiagnostic}>
-        <div className="daily-copy"><span className="pill">今日情境</span><h2>{scenario?.title ?? "正在准备今日情境"}</h2><p>{scenario?.summary ?? (lessonError || "Emma 正在为你准备今天的练习。")}</p><div className="meta-row"><span>约 {scenario?.estimated_minutes ?? 10} 分钟</span><span>·</span><span>{scenario?.skills?.map(skill => ({ speaking: "口语", listening: "听力", vocabulary: "词汇", grammar: "语法", reading: "阅读", writing: "写作", pronunciation: "发音" }[skill] || skill)).join(" · ")}</span></div><button className="primary-button" onClick={startLesson} disabled={!scenario}>开始这段情境 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></div>
-        <div className="scene-art" aria-label="剑桥咖啡馆情境"><div className="sun-glow" /><div className="campus-line line-one" /><div className="campus-line line-two" /><div className="table-shape" /><span className="scene-caption">CAMBRIDGE · CAFÉ</span></div>
+    {tab === "home" && <main className="page home-page home-redesign">
+      <section className="home-companion" aria-label="学习陪伴者">
+        <div className="home-companion-art">
+          {avatarGender === "male" ? (
+            <img src="/assets/emma-companion-half.webp" alt="Emma" onError={event => { event.currentTarget.src = "/assets/emma-avatar.jpg"; }} />
+          ) : avatarGender === "female" ? (
+            <img src="/assets/leon-companion-half.webp" alt="Leon" onError={event => { event.currentTarget.src = "/assets/leon-avatar.jpg"; }} />
+          ) : (
+            <div className="home-companion-loading" aria-label="正在准备陪伴者形象" />
+          )}
+        </div>
+        <div className="home-companion-bubble">
+          <span className="home-companion-name">{avatarGender === "male" ? "Emma" : avatarGender === "female" ? "Leon" : "English Journey"}</span>
+          <p>准备好了吗？<br />我们一起开始学习。</p>
+        </div>
       </section>
-      <section className="home-lower"><div className="section-heading"><div><p className="eyebrow">YOUR PROGRESS</p><h2>学习进展</h2></div><button className="text-button" onClick={() => setTab("growth")}>查看成长 <span className="ui-icon ui-icon-next" aria-hidden="true" /></button></div>
-        <div className="progress-card"><div className="progress-ring" style={{ "--progress": progress + "%" } as CSSProperties}><span>{progress}%</span></div><div><strong>累计互动任务</strong><p>已完成 {completedCount} 个任务 · 正确 {overview?.correct_tasks ?? 0} 次</p><div className="progress-track"><i style={{ width: progress + "%" }} /></div></div></div>
-        {studyPlan && <section className="task-card"><div className="task-top"><span className="pill">EMMA 的自适应学习计划</span><span className="task-count">{studyPlan.daily_goal_minutes} 分钟 / 天</span></div><h2>当前起点 {studyPlan.estimated_level}</h2><p className="task-chinese">优先加强：{studyPlan.priority_skills.slice(0,2).map(item=>item.label_zh).join("、")}</p><div className="answer-list">{studyPlan.daily_blocks.map((block,index)=><div className="setting-card" key={index}><div><strong>{block.focus}</strong><span>{block.skills.map(skill=>(skillLabels[skill] || skill)).join(" · ")}</span></div><strong>{block.minutes} 分钟</strong></div>)}</div><p className="muted-note">{studyPlan.note_zh}</p></section>}
-        <div className="encouragement"><img src="/assets/emma-avatar.jpg" alt="Emma" /><p><strong>Emma</strong><span>准备好了吗？我们一起开始今天的练习。</span></p><span className="sparkle">✦</span></div>
+
+      <section className="home-library-card" aria-label="学院图书馆学习入口">
+        <img className="home-library-background" src="/assets/cambridge-library.webp" alt="" />
+        <div className="home-library-overlay" />
+        <div className="home-library-content">
+          <p className="eyebrow">CAMBRIDGE COLLEGE</p>
+          <h1>在学院图书馆</h1>
+          <p>走进校园，开始今天的英语旅程。</p>
+          <button className="primary-button home-library-action" onClick={() => hasDiagnostic ? startLesson() : setTab("diagnostic")} disabled={hasDiagnostic && !scenario}>
+            {hasDiagnostic ? "开始学习" : "开始水平诊断"}
+            <span className="ui-icon ui-icon-next" aria-hidden="true" />
+          </button>
+        </div>
       </section>
     </main>}
 
