@@ -403,3 +403,29 @@ button:disabled{cursor:not-allowed}
 
 /* Context-aware vocabulary learning card */
 .lookup-card{max-height:min(82vh,720px);overflow-y:auto;text-align:left}.lookup-card>.eyebrow{display:block}.lookup-card h2{margin-top:8px}.lookup-card .phonetic{margin-bottom:8px}.lookup-meaning{font-size:17px!important;font-weight:650;color:#34495a!important;margin:12px 0 6px!important}.lookup-pos{font-size:11px!important;color:#9a7949!important;margin:0 0 14px!important}.lookup-usage,.lookup-example{padding:13px 14px;border-radius:13px;background:#f7f5ef;margin-top:11px}.lookup-usage strong,.lookup-example strong{font-size:12px;color:#8b7047}.lookup-usage p,.lookup-example p{font-size:13px!important;line-height:1.75;color:#536473!important;margin:6px 0 0!important}.lookup-example-zh{color:#87939a!important;font-size:12px!important}
+
+
+/* Campus story-world scene artwork: local, wide environment illustrations; no character art is embedded. */
+.home-scene-card{padding:0;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;background:#f6f1e7;}
+.home-scene-card:before,.home-scene-card:after{display:none;}
+.home-scene-image{display:block;width:100%;height:clamp(112px,13vw,166px);object-fit:cover;object-position:center 52%;border-radius:18px 18px 0 0;}
+.home-scene-copy{width:100%;padding:12px 15px 14px;}
+.home-scene-copy>p{font-size:8px;}
+.home-scene-copy h3{font-size:17px;}
+.home-scene-copy>span{font-size:11px;}
+@media(max-width:600px){
+ .home-scene-image{height:112px;border-radius:15px 15px 0 0;}
+ .home-scene-copy{padding:10px 12px 12px;}
+ .home-scene-copy>span{font-size:10px;}
+ .home-scene-card:last-child{grid-column:auto;min-height:0;}
+}
+.lesson-scene-cover{position:relative;isolation:isolate;min-height:clamp(150px,24vw,250px);margin:0 0 16px;overflow:hidden;border:1px solid rgba(190,168,130,.4);border-radius:22px;background:#e8e3d7;box-shadow:0 9px 25px rgba(53,69,80,.07);}
+.lesson-scene-cover>img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 52%;}
+.lesson-scene-cover:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(28,47,57,.72),rgba(28,47,57,.24) 70%,rgba(28,47,57,.08));}
+.lesson-scene-cover-copy{position:relative;max-width:660px;padding:clamp(20px,4vw,32px);color:#fff;}
+.lesson-scene-cover-copy>span{font-size:10px;letter-spacing:.12em;color:#f1d9a7;}
+.lesson-scene-cover-copy h2{margin:7px 0 6px;color:#fff;font:500 clamp(21px,4vw,29px)/1.35 "Noto Serif SC",serif;}
+.lesson-scene-cover-copy p{margin:0;color:rgba(255,255,255,.92);font-size:13px;line-height:1.7;}
+.npc-row{align-items:flex-start;}
+.npc-avatar{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#e7e1d2,#c8d8d3);border:1px solid rgba(163,145,111,.35);color:#6e6b5c;font:500 17px "Noto Serif SC",serif;}
+.npc-bubble{background:#fffdf8;border:1px solid #e9dfce;}
