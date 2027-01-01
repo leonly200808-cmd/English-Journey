@@ -1,10 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 
 const sceneCases = [
-  { id: "cambridge-library-01", label: "进入学院图书馆学习", title: "在学院图书馆" },
-  { id: "cambridge-cafe-01", label: "进入学院咖啡馆学习", title: "在剑桥咖啡馆" },
-  { id: "cambridge-classroom-01", label: "进入学院教室学习", title: "在学院教室" },
-  { id: "cambridge-campus-01", label: "进入剑桥校园学习", title: "漫步剑桥校园" },
+  { id: "cambridge-library-01", label: "进入学院图书馆学习", title: "在学院图书馆", prompt: "Ask the librarian where the history section is.", answer: "Could you tell me where the history section is?", dialogue: "Excuse me, where can I find the history books?", image: "/assets/scenes/cambridge-library.svg" },
+  { id: "cambridge-cafe-01", label: "进入学院咖啡馆学习", title: "在剑桥咖啡馆", prompt: "Reply to Emma's invitation to sit by the window.", answer: "Yes, that would be lovely.", dialogue: "Would you like to sit by the window?", image: "/assets/scenes/cambridge-cafe.svg" },
+  { id: "cambridge-classroom-01", label: "进入学院教室学习", title: "在学院教室", prompt: "Tell your classmate that you are ready for today's lesson.", answer: "Yes, I'm ready.", dialogue: "Good morning. Are you ready for today's lesson?", image: "/assets/scenes/cambridge-classroom.svg" },
+  { id: "cambridge-campus-01", label: "进入剑桥校园学习", title: "漫步剑桥校园", prompt: "Give directions to the college library.", answer: "Go straight ahead and turn left.", dialogue: "Excuse me, where is the college library?", image: "/assets/scenes/cambridge-campus.svg" },
 ];
 
 async function openAppWithCompletedDiagnostic(page: Page) {
@@ -25,7 +25,7 @@ async function openAppWithCompletedDiagnostic(page: Page) {
 
     if (path === "/api/health") return json({
       app: "English Journey",
-      api_fingerprint: "english-journey-api-0.4.1-admin-reset-v2",
+      api_fingerprint: "english-journey-api-0.4.2-scene-routing-v1",
       required_routes: ["/api/admin/users/{user_id}/reset-password"],
     });
     if (path === "/api/auth/me") return json({
@@ -64,22 +64,18 @@ async function openAppWithCompletedDiagnostic(page: Page) {
         location_zh: scene.title,
         episode_title: scene.title,
         story_goal_zh: "理解对话，并完成一个真实交流任务。",
-        scene_image: "/assets/scenes/cambridge-library.svg",
+        scene_image: scene.image,
         dialogues: [[
-          { speaker: "emma", text: "Would you like to practise together?", translation_zh: "你想一起练习吗？" },
-          { speaker: "leon", text: "Yes, that would be lovely.", translation_zh: "好啊，那太好了。" },
+          { speaker: "emma", text: scene.dialogue, translation_zh: "请根据当前场景理解 Emma 的话。" },
+          { speaker: "leon", text: scene.answer, translation_zh: "这是当前场景对应的参考回答。" },
         ]],
         tasks: [{
           id: scene.id + "-e2e-task",
-          kind: "single_choice",
+          kind: "spoken_response",
           skill: "speaking",
-          prompt: "Choose a natural reply.",
-          instruction_zh: "选择自然的回答。",
-          options: [
-            { id: "a", text: "Yes, that would be lovely." },
-            { id: "b", text: "Yesterday library." },
-          ],
-          answer: "a",
+          prompt: scene.prompt,
+          instruction_zh: "请根据当前场景，用英文回答。",
+          accepted_answers: [scene.answer],
           feedback_zh: "表达自然，回答正确。",
         }],
       });
@@ -107,11 +103,11 @@ test("all four home learning scenes open the selected lesson and accept an answe
   for (const scene of sceneCases) {
     await page.getByRole("button", { name: scene.label }).click();
     await expect(page.locator(".lesson-heading strong")).toHaveText(scene.title);
-    await expect(page.locator(".task-card h2")).toContainText("Choose a natural reply.");
-    await page.getByRole("button", { name: "Yes, that would be lovely." }).click();
+    await expect(page.locator(".task-card h2")).toHaveText(scene.prompt);
+    await page.getByPlaceholder("说完后，识别出的英文会显示在这里…").fill(scene.answer);
     await page.getByRole("button", { name: "确认答案" }).click();
     await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
-    await page.getByRole("button", { name: /继续下一步|完成本次情境/ }).toBeVisible();
+    await expect(page.getByRole("button", { name: /继续下一步|完成本次情境/ })).toBeVisible();
     await page.getByRole("button", { name: "返回首页" }).click();
     await expect(page.getByRole("button", { name: scene.label })).toBeVisible();
   }
