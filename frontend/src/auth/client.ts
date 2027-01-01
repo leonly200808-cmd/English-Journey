@@ -65,12 +65,11 @@ export async function checkBackend(): Promise<void> {
   if (!response.ok) {
     throw new AuthApiError(typeof health.detail === "string" ? health.detail : "后端健康检查失败。", response.status);
   }
-  if (health.app !== "English Journey" || health.api_fingerprint !== AUTH_API_FINGERPRINT) {
-    throw new AuthApiError("检测到旧版或不匹配的后端服务。请完全退出 English Journey，再使用最新版启动器重新启动；本次没有执行账号管理操作。", 409);
-  }
-  const requiredRoutes = Array.isArray(health.required_routes) ? health.required_routes : [];
-  if (!requiredRoutes.includes("/api/admin/users/{user_id}/reset-password")) {
-    throw new AuthApiError("当前后端缺少管理员重置密码接口。请完全退出 English Journey，再使用最新版启动器重新启动；账号密码没有被修改。", 409);
+  // Health check only verifies that the expected application is responding.
+  // Optional admin routes are checked at the point of use, so an older backend
+  // cannot unnecessarily lock the user out of the whole app.
+  if (health.app !== "English Journey") {
+    throw new AuthApiError("当前连接的服务不是 English Journey。请检查启动器连接地址；账号数据没有被修改。", 409);
   }
 }
 
