@@ -89,20 +89,7 @@ SCENARIOS: list[dict[str, Any]] = [
                   ]
         ],
         "tasks": [
-            {
-                "id": "cafe-01-choice",
-                "kind": "single_choice",
-                "skill": "speaking",
-                "prompt": "Would you like to sit by the window?",
-                "instruction_zh": "Emma 问你是否想坐在窗边。选择自然、礼貌的回答。",
-                "options": [
-                    {"id": "a", "text": "Yes, that would be lovely."},
-                    {"id": "b", "text": "I am window."},
-                    {"id": "c", "text": "Yesterday I sit."}
-                ],
-                "answer": "a",
-                "feedback_zh": "“Yes, that would be lovely.” 可以自然、礼貌地接受邀请。"
-            },
+            {"id":"cafe-01-choice","kind":"spoken_response","skill":"speaking","prompt":"Reply to Emma's invitation to sit by the window.","instruction_zh":"Emma 邀请你坐在窗边。请开口回答，表达你愿意接受邀请。","accepted_answers":["Yes, that would be lovely.","Yes, please.","That sounds lovely.","Sure, I'd love to."],"answer":"Yes, that would be lovely.","feedback_zh":"你完成了接受邀请的口语表达。可以用 Yes, that would be lovely. 礼貌地表示愿意。"},
             {
                 "id": "cafe-02-order",
                 "kind": "single_choice",
@@ -329,7 +316,7 @@ SCENARIOS: list[dict[str, Any]] = [
             [{"speaker":"emma","text":"Would you like to share your answer with the class?","translation_zh":"你愿意和全班分享你的答案吗？"},{"speaker":"leon","text":"Yes. I can explain my idea.","translation_zh":"愿意。我可以解释我的想法。"}]
         ],
         "tasks": [
-            {"id":"classroom-01-ready","kind":"single_choice","skill":"speaking","prompt":"Your classmate asks: “Are you ready for today's lesson?”","instruction_zh":"同学问你是否准备好上课，选择自然的回答。","options":[{"id":"a","text":"Yes, I'm ready."},{"id":"b","text":"Yes, I readying."},{"id":"c","text":"I yesterday lesson."}],"answer":"a","feedback_zh":"“Yes, I'm ready.” 意思是“是的，我准备好了”。"},
+            {"id":"classroom-01-ready","kind":"spoken_response","skill":"speaking","prompt":"Tell your classmate that you are ready for today's lesson.","instruction_zh":"同学问你是否准备好上课。请开口回答，告诉对方你准备好了。","accepted_answers":["Yes, I'm ready.","Yes, I am ready.","I'm ready for today's lesson.","I'm ready."],"answer":"Yes, I'm ready.","feedback_zh":"你完成了课堂回应。Yes, I'm ready. 是简洁自然的回答。"},
             {"id":"classroom-02-repeat","kind":"single_choice","skill":"listening","prompt":"You didn't hear the teacher clearly. What should you say?","instruction_zh":"没听清老师的话，选择礼貌地请对方重复的表达。","options":[{"id":"a","text":"Could you say that again?"},{"id":"b","text":"You speak wrong."},{"id":"c","text":"I don't classroom."}],"answer":"a","feedback_zh":"“Could you say that again?” 是礼貌请求重复的常用表达。"},
             {"id":"classroom-03-partner","kind":"single_choice","skill":"vocabulary","prompt":"Work with a _____.","instruction_zh":"课堂上两人合作，选择合适的单词。","options":[{"id":"a","text":"partner"},{"id":"b","text":"window"},{"id":"c","text":"ticket"}],"answer":"a","feedback_zh":"partner 是“搭档、伙伴”。"},
             {"id":"classroom-04-think","kind":"single_choice","skill":"grammar","prompt":"I _____ this idea is useful.","instruction_zh":"表达自己的看法，选择正确的动词。","options":[{"id":"a","text":"thinking"},{"id":"b","text":"think"},{"id":"c","text":"thinks"}],"answer":"b","feedback_zh":"主语 I 搭配动词原形 think。"},
@@ -350,7 +337,7 @@ SCENARIOS: list[dict[str, Any]] = [
             [{"speaker":"emma","text":"We should meet in front of the main gate.","translation_zh":"我们应该在正门前见面。"},{"speaker":"leon","text":"Great. I'll see you there at three.","translation_zh":"好，三点在那里见。"}]
         ],
         "tasks": [
-            {"id":"campus-01-directions","kind":"single_choice","skill":"speaking","prompt":"Someone asks where the library is. Choose a helpful direction.","instruction_zh":"有人问图书馆在哪里，选择正确的指路表达。","options":[{"id":"a","text":"Go straight ahead and turn left."},{"id":"b","text":"I am library."},{"id":"c","text":"The library is hungry."}],"answer":"a","feedback_zh":"“Go straight ahead and turn left.” 表示“一直往前走，然后左转”。"},
+            {"id":"campus-01-directions","kind":"spoken_response","skill":"speaking","prompt":"Give directions to the college library.","instruction_zh":"有人向你问路。请开口告诉对方：一直往前走，然后左转。","accepted_answers":["Go straight ahead and turn left.","Go straight and turn left.","Walk straight ahead and turn left.","Go straight, then turn left."],"answer":"Go straight ahead and turn left.","feedback_zh":"你完成了指路表达。Go straight ahead and turn left. 表示“一直往前走，然后左转”。"},
             {"id":"campus-02-opposite","kind":"single_choice","skill":"vocabulary","prompt":"The library is _____ the garden.","instruction_zh":"图书馆在花园对面，选择合适的方位词。","options":[{"id":"a","text":"opposite"},{"id":"b","text":"betweenly"},{"id":"c","text":"yesterday"}],"answer":"a","feedback_zh":"opposite 表示“在……对面”。"},
             {"id":"campus-03-building","kind":"single_choice","skill":"reading","prompt":"“The buildings are very old.” What does this tell you?","instruction_zh":"理解句子：校园里的建筑有什么特点？","options":[{"id":"a","text":"They are not new."},{"id":"b","text":"They are very small."},{"id":"c","text":"They are closed."}],"answer":"a","feedback_zh":"old 在这里表示“古老的”，not new 就是“不新”。"},
             {"id":"campus-04-invite","kind":"single_choice","skill":"grammar","prompt":"Would you like _____ the riverside?","instruction_zh":"would like 后面表达“想做某事”，选择正确形式。","options":[{"id":"a","text":"to explore"},{"id":"b","text":"exploring"},{"id":"c","text":"explore"}],"answer":"a","feedback_zh":"would like 后面常接 to + 动词原形。"},
