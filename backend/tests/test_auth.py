@@ -218,15 +218,32 @@ def test_daily_scenarios_rotate_without_repeating_completed_scenes(monkeypatch, 
         login = client.post("/api/auth/login", json={"username": "Leon", "password": "TestPass123!"})
         headers = {"Authorization": "Bearer " + login.json()["access_token"]}
 
+        from app import speech_service
+        monkeypatch.setattr(
+            speech_service,
+            "transcribe_upload",
+            lambda upload: {"transcript": upload.file.read().decode("utf-8"), "engine": "test-local"},
+        )
+
         def submit_all_valid_answers(public_scenario):
             authored = learning.find_scenario(public_scenario["id"])
             authored_tasks = {item["id"]: item for item in authored["tasks"]}
             for task in public_scenario["tasks"]:
                 source = authored_tasks[task["id"]]
                 answer = source["accepted_answers"][0] if source["kind"] in {"short_text", "spoken_response"} else source["answer"]
+                payload = {"answer": answer, "submission_id": f"auth-scene-{public_scenario['id']}-{task['id']}"}
+                if source["kind"] == "spoken_response":
+                    recorded = client.post(
+                        "/api/learning/speech/transcribe",
+                        data={"scenario_id": public_scenario["id"], "task_id": task["id"]},
+                        files={"audio": ("answer.wav", answer.encode("utf-8"), "audio/wav")},
+                        headers=headers,
+                    )
+                    assert recorded.status_code == 200
+                    payload["speech_evidence_token"] = recorded.json()["speech_evidence_token"]
                 response = client.post(
                     f"/api/learning/scenarios/{public_scenario['id']}/tasks/{task['id']}/submit",
-                    json={"answer": answer, "submission_id": f"auth-scene-{public_scenario['id']}-{task['id']}"},
+                    json=payload,
                     headers=headers,
                 )
                 assert response.status_code == 200
@@ -1059,7 +1076,10 @@ def test_all_four_home_scene_entries_load_and_accept_a_valid_first_task():
             assert payload["id"] == scene_id
             assert payload["tasks"]
             assert len(payload["tasks"]) == len(payload["dialogues"])
-            task = learning.find_scenario(scene_id)["tasks"][0]
+            task = next(
+                item for item in learning.find_scenario(scene_id)["tasks"]
+                if item["kind"] != "spoken_response"
+            )
             expected = (task.get("accepted_answers") or [task.get("answer")])[0]
             submitted = client.post(
                 f"/api/learning/scenarios/{scene_id}/tasks/{task['id']}/submit",
