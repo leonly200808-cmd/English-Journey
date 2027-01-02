@@ -713,7 +713,7 @@ def test_written_scene_submission_id_prevents_duplicate_evidence_and_rejects_reu
     assert len(storage.list_learning_evidence(learner["id"])) == 1
 
     reused = client.post(endpoint, json={
-        "answer": "Could you tell me where the history section is?",
+        "answer": "I would like to borrow this book, please.",
         "submission_id": submission_id,
     }, headers=headers)
     assert reused.status_code == 422
