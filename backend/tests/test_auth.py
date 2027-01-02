@@ -1061,3 +1061,52 @@ def test_all_four_home_scene_entries_load_and_accept_a_valid_first_task():
             )
             assert submitted.status_code == 200
             assert submitted.json()["correct"] is True
+
+
+def test_each_account_can_have_only_one_active_device_session():
+    storage.save_user({
+        "username": "singledevices",
+        "password_hash": hash_password("SingleDevice123!"),
+        "role": "learner",
+        "is_active": True,
+    })
+
+    with TestClient(app) as client:
+        owner_login = client.post("/api/auth/login", json={
+            "username": "Leon",
+            "password": "TestPass123!",
+        })
+        owner_token = owner_login.json()["access_token"]
+
+        first_login = client.post("/api/auth/login", json={
+            "username": "singledevices",
+            "password": "SingleDevice123!",
+        })
+        first_token = first_login.json()["access_token"]
+        assert client.get(
+            "/api/auth/me",
+            headers={"Authorization": "Bearer " + first_token},
+        ).status_code == 200
+
+        second_login = client.post("/api/auth/login", json={
+            "username": "singledevices",
+            "password": "SingleDevice123!",
+        })
+        assert second_login.status_code == 200
+        second_token = second_login.json()["access_token"]
+
+        # The new login replaces the old device session for this account.
+        assert client.get(
+            "/api/auth/me",
+            headers={"Authorization": "Bearer " + first_token},
+        ).status_code == 401
+        assert client.get(
+            "/api/auth/me",
+            headers={"Authorization": "Bearer " + second_token},
+        ).status_code == 200
+
+        # Session limits are per account, not global.
+        assert client.get(
+            "/api/auth/me",
+            headers={"Authorization": "Bearer " + owner_token},
+        ).status_code == 200
