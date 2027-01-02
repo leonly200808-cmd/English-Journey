@@ -208,7 +208,14 @@ def create_session(user_id: int) -> str:
         account = next((item for item in data["users"] if item["id"] == user_id), None)
         if account is None or not account.get("is_active", False):
             raise ValueError("不能为不存在或已停用的账号创建会话")
-        data["sessions"] = [item for item in data["sessions"] if item["expires_at"] > datetime.now(timezone.utc).isoformat()]
+        # Enforce one active device session per account. This replacement happens
+        # under the same store lock as token creation, so concurrent logins cannot
+        # leave multiple valid sessions for this user.
+        now_iso = datetime.now(timezone.utc).isoformat()
+        data["sessions"] = [
+            item for item in data["sessions"]
+            if item["expires_at"] > now_iso and item["user_id"] != user_id
+        ]
         data["sessions"].append({
             "user_id": user_id,
             "token_hash": hashlib.sha256(token.encode("utf-8")).hexdigest(),
