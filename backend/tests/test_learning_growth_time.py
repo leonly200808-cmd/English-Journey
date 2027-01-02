@@ -444,9 +444,8 @@ def test_verified_scenario_submission_updates_the_adaptive_plan(monkeypatch, tmp
         json={"answer": "I want a cup of coffee", "submission_id": "uncertain-scene-0001"},
         headers=headers,
     )
-    assert uncertain.status_code == 200
-    assert uncertain.json()["correct"] is None
-    assert uncertain.json().get("evidence_id") is None
+    assert uncertain.status_code == 422
+    assert "录音" in uncertain.json()["detail"]
 
     after_uncertain = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers)
     assert after_uncertain.status_code == 200
@@ -601,10 +600,9 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
         json={"answer": "Where can I find the history books?", "modality": "spoken", "submission_id": "manual-scene-000001"},
         headers=headers,
     )
-    assert manual.status_code == 200
-    assert manual.json()["correct"] is True
-    manual_evidence = storage.list_learning_evidence(learner["id"])[0]
-    assert manual_evidence["modality"] == "written"
+    assert manual.status_code == 422
+    assert "录音" in manual.json()["detail"]
+    assert storage.list_learning_evidence(learner["id"]) == []
 
     plan_after_manual = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers).json()
     assert plan_after_manual["observed_attempts"] == 0
@@ -663,7 +661,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     assert recorded.status_code == 200
     assert recorded.json()["correct"] is True
     evidence = storage.list_learning_evidence(learner["id"])
-    assert evidence[1]["modality"] == "spoken"
+    assert evidence[0]["modality"] == "spoken"
 
     plan_after_recording = client.get("/api/learning/plan?timezone_offset_minutes=0", headers=headers).json()
     speaking = next(item for item in plan_after_recording["priority_skills"] if item["skill"] == "speaking")
@@ -698,9 +696,9 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
 
 def test_written_scene_submission_id_prevents_duplicate_evidence_and_rejects_reuse(monkeypatch, tmp_path):
     client, headers, learner = _client(monkeypatch, tmp_path, "idempotent-scene")
-    endpoint = "/api/learning/scenarios/cambridge-library-01/tasks/library-01-find/submit"
+    endpoint = "/api/learning/scenarios/cambridge-library-01/tasks/library-05-writing/submit"
     submission_id = "lesson-submit-0001"
-    first_answer = "Where can I find the history books?"
+    first_answer = "I'd like to borrow this book, please."
     payload = {"answer": first_answer, "submission_id": submission_id}
     first = client.post(endpoint, json=payload, headers=headers)
     assert first.status_code == 200
@@ -725,12 +723,8 @@ def test_focused_speaking_text_fallback_is_not_counted_as_speaking_evidence(monk
         json={"item_id": "speak-a1-01", "answer": "Hello, Emma.", "submission_id": "spoken-text-000001"},
         headers=headers,
     )
-    assert response.status_code == 200
-    assert response.json()["correct"] is True
-    evidence = storage.list_learning_evidence(learner["id"])
-    assert len(evidence) == 1
-    assert evidence[0]["modality"] == "written"
-    assert response.json()["mastery"]["practice_attempts"] == 0
+    assert response.status_code == 422
+    assert storage.list_learning_evidence(learner["id"]) == []
 
 
 def test_initial_diagnostic_accepts_natural_equivalent_coffee_orders():
