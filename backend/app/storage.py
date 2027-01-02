@@ -236,6 +236,28 @@ def resolve_session(token: str) -> dict[str, Any] | None:
             data["sessions"].remove(session)
             _write(data)
             return None
+        # Also normalize legacy stores that may already contain multiple sessions
+        # for one account: list order is creation order, so retain only the newest.
+        account_sessions = [
+            item for item in data["sessions"]
+            if item["user_id"] == session["user_id"]
+            and item["expires_at"] > datetime.now(timezone.utc).isoformat()
+        ]
+        newest = account_sessions[-1] if account_sessions else None
+        if newest is not None and newest["token_hash"] != digest:
+            data["sessions"] = [
+                item for item in data["sessions"]
+                if item["user_id"] != session["user_id"] or item["token_hash"] == newest["token_hash"]
+            ]
+            _write(data)
+            return None
+        if len(account_sessions) > 1:
+            newest_hash = newest["token_hash"]
+            data["sessions"] = [
+                item for item in data["sessions"]
+                if item["user_id"] != session["user_id"] or item["token_hash"] == newest_hash
+            ]
+            _write(data)
         user = next((item for item in data["users"] if item["id"] == session["user_id"]), None)
         return dict(user) if user and user["is_active"] else None
 
