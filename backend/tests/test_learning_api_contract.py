@@ -30,7 +30,7 @@ def test_today_scenario_api_returns_complete_frontend_contract(monkeypatch, tmp_
     client = _client_for_learner(monkeypatch, tmp_path)
     response = client.get("/api/learning/scenarios/today?scenario_id=cambridge-library-01")
     assert response.status_code == 200
-    assert response.headers["X-EJ-API-Fingerprint"] == "english-journey-api-0.4.12-adaptive-growth-kokoro-v1-recording-proof-v10-speaking-recording-required"
+    assert response.headers["X-EJ-API-Fingerprint"] == "english-journey-api-0.4.13-adaptive-growth-kokoro-v1-recording-proof-v11-private-listening-audio"
     assert response.headers["X-EJ-Scenario-ID"] == "cambridge-library-01"
     assert response.headers["X-EJ-Requested-Scenario-ID"] == "cambridge-library-01"
     assert response.headers["Cache-Control"] == "private, no-store"
