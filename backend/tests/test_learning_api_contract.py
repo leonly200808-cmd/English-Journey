@@ -215,5 +215,31 @@ def test_listening_script_is_hidden_and_audio_is_served_separately(monkeypatch, 
     assert audio.status_code == 200
     assert audio.headers["content-type"] == "audio/wav"
     assert audio.content == b"RIFF-protected-listening-audio"
-    assert captured["text"] == "We are holding a photography club meeting this Saturday."
+    assert captured["text"] == "The photography society’s first meeting will take place this Saturday afternoon."
+    assert captured["character"] == "emma"
+
+
+def test_focused_listening_script_is_hidden_and_audio_is_served_separately(monkeypatch, tmp_path):
+    from app import local_tts
+
+    client = _client_for_learner(monkeypatch, tmp_path)
+    practice = client.get("/api/learning/practice/listening")
+    assert practice.status_code == 200
+    item = practice.json()["item"]
+    assert item["kind"] == "listen_choice"
+    assert "audio_text" not in item
+
+    captured = {}
+    monkeypatch.setattr(
+        local_tts,
+        "synthesize_wav",
+        lambda text, character, speed_factor: captured.update({
+            "text": text, "character": character, "speed_factor": speed_factor
+        }) or b"RIFF-focused-listening-audio",
+    )
+    audio = client.get(f"/api/learning/practice/listening/{item['id']}/audio")
+    assert audio.status_code == 200
+    assert audio.headers["content-type"] == "audio/wav"
+    assert audio.content == b"RIFF-focused-listening-audio"
+    assert captured["text"] == "I'd like a cup of tea, please."
     assert captured["character"] == "emma"
