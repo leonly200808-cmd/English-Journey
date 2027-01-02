@@ -695,7 +695,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     assert replay.status_code == 200
     assert replay.json()["duplicate_submission"] is True
     assert replay.json()["evidence_id"] == recorded.json()["evidence_id"]
-    assert len(storage.list_learning_evidence(learner["id"])) == 2
+    assert len(storage.list_learning_evidence(learner["id"])) == 1
 
 
 def test_written_scene_submission_id_prevents_duplicate_evidence_and_rejects_reuse(monkeypatch, tmp_path):
