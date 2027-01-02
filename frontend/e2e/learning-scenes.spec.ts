@@ -91,8 +91,8 @@ async function openAppWithCompletedDiagnostic(page: Page) {
     if (path === "/api/learning/review") return json({ items: [], total_lookups: 0 });
     if (path === "/api/learning/speech/transcribe" && request.method() === "POST") {
       const multipart = request.postDataBuffer()?.toString("utf8") || "";
-      const scenarioId = multipart.match(/name="scenario_id"\\r\\n\\r\\n([^\\r\\n]+)/)?.[1];
-      const taskId = multipart.match(/name="task_id"\\r\\n\\r\\n([^\\r\\n]+)/)?.[1];
+      const scenarioId = multipart.match(/name="scenario_id"\r\n\r\n([^\r\n]+)/)?.[1];
+      const taskId = multipart.match(/name="task_id"\r\n\r\n([^\r\n]+)/)?.[1];
       const scene = sceneCases.find(item => item.id === scenarioId);
       if (!scene || taskId !== scene.id + "-e2e-task") {
         return json({ detail: "Unexpected recording target" }, 422);
