@@ -1,4 +1,5 @@
 from app import learning
+from app.main import API_FINGERPRINT
 
 
 CORE_SCENES = {
@@ -103,9 +104,9 @@ def test_listening_episode_plays_the_information_not_the_question():
     public = learning.public_scenario(scene)
     public_task = next(item for item in public["tasks"] if item["id"] == "campus-07-event")
     assert task["skill"] == "listening"
-    assert "this Saturday" in task["audio_text"]
-    assert "this Saturday" not in public_task["prompt"]
-    assert "audio_text" in public_task
+    assert "half past ten" in task["audio_text"]
+    assert "half past ten" not in public_task["prompt"]
+    assert "audio_text" not in public_task
 
 
 def test_every_word_in_all_four_scene_dialogues_has_offline_translation_and_pronunciation():
@@ -151,6 +152,6 @@ def test_scenario_api_returns_the_exact_requested_scene_id(tmp_path, monkeypatch
             body = response.json()
             assert body["id"] == scene_id
             assert body["title"] == expected_title
-            assert response.headers["X-EJ-API-Fingerprint"] == "english-journey-api-0.4.9-adaptive-growth-kokoro-v1-recording-proof-v7-seven-skill-diagnostic-coverage"
+            assert response.headers["X-EJ-API-Fingerprint"] == API_FINGERPRINT
             assert response.headers["X-EJ-Scenario-ID"] == scene_id
             assert response.headers["X-EJ-Requested-Scenario-ID"] == scene_id
