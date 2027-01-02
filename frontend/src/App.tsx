@@ -697,6 +697,41 @@ function JourneyApp() {
   const progress = tasks.length ? Math.min(100, Math.round((completedCount / tasks.length) * 100)) : 0;
   const isCorrect = submission?.correct === true;
 
+  async function playFocusedListeningAudio() {
+    if (!focusedPractice || focusedPractice.skill !== "listening") return;
+    setFocusedError("");
+    try {
+      const response = await fetch(
+        `/api/learning/practice/listening/${encodeURIComponent(focusedPractice.item.id)}/audio`,
+        { headers: { Authorization: "Bearer " + token } }
+      );
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || "专项听力音频暂时无法播放。");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      if (speechAudioRef.current) {
+        speechAudioRef.current.pause();
+        if (speechAudioRef.current.src.startsWith("blob:")) URL.revokeObjectURL(speechAudioRef.current.src);
+      }
+      const audio = new Audio(url);
+      speechAudioRef.current = audio;
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        if (speechAudioRef.current === audio) speechAudioRef.current = null;
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (speechAudioRef.current === audio) speechAudioRef.current = null;
+        setFocusedError("专项听力音频播放失败，请重试。");
+      };
+      await audio.play();
+    } catch (error) {
+      setFocusedError(error instanceof Error ? error.message : "专项听力音频暂时无法播放。");
+    }
+  }
+
   async function playListeningTaskAudio() {
     if (!scenario || !task || task.skill !== "listening") return;
     setSpeechError("");
@@ -1201,7 +1236,7 @@ function JourneyApp() {
         {focusedLoading && <p className="task-chinese">Emma 正在准备这项专项练习…</p>}
         {focusedError && <p className="auth-error" role="alert">{focusedError}</p>}
         {focusedPractice && <div className="focused-practice"><div className="task-top"><span className="task-kind">{focusedPractice.skill_zh}专项</span><span className="task-count">{focusedPractice.level}</span></div><h3>{focusedPractice.item.prompt}</h3>{focusedPractice.focus_reason_zh && <p className="muted-note">{focusedPractice.focus_reason_zh}</p>}{focusedPractice.mastery.measurement_note_zh && <p className="muted-note">{focusedPractice.mastery.measurement_note_zh}</p>}
-          {focusedPractice.item.audio_text && <button className="text-button" onClick={() => speakEnglish(focusedPractice.item.audio_text!)}>▶ 听一听</button>}
+          {focusedPractice.skill === "listening" && <button className="text-button" onClick={() => void playFocusedListeningAudio()}>▶ 听一听</button>}{focusedPractice.skill !== "listening" && focusedPractice.item.audio_text && <button className="text-button" onClick={() => speakEnglish(focusedPractice.item.audio_text!)}>▶ 听一听</button>}
           {focusedPractice.item.kind === "write_text" ? <textarea className="focused-textarea" value={focusedAnswer} onChange={event => { if (event.target.value !== focusedAnswer) focusedSubmissionIdRef.current = ""; setFocusedAnswer(event.target.value); }} placeholder="用英文写下你的表达…" disabled={Boolean(focusedResult)} /> : ["speak_response", "repeat"].includes(focusedPractice.item.kind) ? <div className="focused-speaking"><button type="button" className={"primary-button speech-record-button" + (speechListening ? " is-recording" : "")} onClick={() => startSpeechInput("practice")} disabled={speechProcessing || Boolean(focusedResult) || focusedLoading}><span aria-hidden="true">{speechProcessing ? "…" : speechListening ? "■" : "🎙"}</span>{speechProcessing ? "正在识别并分析发音…" : speechListening ? "结束录音并提交" : "准备好，开始说英语"}</button>{speechListening && <p className="selection-note" role="status">正在录音…说完后再点一次按钮。</p>}{speechError && !focusedAnswer && <label className="writing-answer"><span>识别失败，可手动输入查看文字反馈（不计入口语或发音评估）</span><textarea value={focusedAnswer} onChange={event => { if (event.target.value !== focusedAnswer) focusedSubmissionIdRef.current = ""; setFocusedAnswer(event.target.value); }} placeholder="输入你刚才说的英文…" rows={3} /></label>}{speechError && <p className="auth-error" role="alert">{speechError}</p>}<p className="muted-note">录音会在本机转写；有明确对照句时才分析音素。开放表达不会被硬判发音分数。</p></div> : <div className="answer-list">{(focusedPractice.item.options ?? []).map(option => <button key={option} aria-pressed={focusedAnswer === option} className={"answer-option" + (focusedAnswer === option ? " selected" : "")} onClick={() => { if (!focusedResult && focusedAnswer !== option) focusedSubmissionIdRef.current = ""; if (!focusedResult) setFocusedAnswer(option); }} disabled={Boolean(focusedResult)}>{option}</button>)}</div>}{focusedAnswer && !focusedResult && <p className="selection-note" role="status">已记录你的选择。提交后，Emma 会给出结果和解释。</p>}
           {focusedResult?.transcript && <p className="speech-transcript">我听到你说：<strong>{focusedResult.transcript}</strong></p>}{focusedResult && <div className={"feedback " + (focusedResult.needs_review ? "" : focusedResult.correct ? "feedback-good" : "feedback-retry")} role="status"><strong>{focusedResult.needs_review ? "这次先不评分" : focusedResult.correct ? "这一步完成得不错！" : "这次没有选对，别着急。"}</strong><p>{focusedResult.feedback_zh}</p>{!focusedResult.correct && !focusedResult.needs_review && focusedResult.correct_answer && <p className="answer-reveal"><strong>参考表达：</strong>{focusedResult.correct_answer}</p>}<p>{focusedResult.next_step_zh}</p></div>}{focusedResult?.pronunciation && <div className="pronunciation-report"><div className="pronunciation-report-heading"><strong>Emma 的发音检查</strong><span>{focusedResult.pronunciation.reliable ? "分析完成" : focusedResult.pronunciation.available ? "需要重新录音" : "暂不可用"}</span></div><p>{focusedResult.pronunciation.feedback_zh}</p>{focusedResult.pronunciation.reliable && focusedResult.pronunciation.issues.map((issue, index) => <div className="pronunciation-issue" key={`${issue.word}-${index}`}><div><strong>{issue.word}</strong><span>目标 /{issue.expected_phone || issue.expected}/ · 听到 /{issue.heard_phone || issue.actual || "未清晰识别"}/</span></div><p>{issue.tip_zh}</p><button className="text-button" type="button" onClick={() => speakEnglish(issue.word)}>▶ 听正确发音</button></div>)}</div>}
           <button className="primary-button task-submit" onClick={focusedResult ? (focusedResult.correct || focusedResult.needs_review ? returnToStoryAfterPractice : () => { focusedSubmissionIdRef.current = ""; setFocusedResult(null); setFocusedAnswer(""); }) : () => submitFocusedPractice()} disabled={focusedLoading || (!focusedResult && !focusedAnswer)}>{focusedLoading ? "正在提交…" : focusedResult ? (focusedResult.correct || focusedResult.needs_review ? <><span className="ui-icon ui-icon-next" aria-hidden="true" />继续下一步</> : "再试一次") : <><span className="ui-icon ui-icon-confirm" aria-hidden="true" />提交专项练习</>}</button>
