@@ -969,3 +969,45 @@ def test_pronunciation_insights_ignore_reliable_flags_without_valid_scores():
     }])
     assert result["watching"] == []
     assert result["recurring_errors"] == []
+
+
+
+def test_spoken_skill_text_submission_is_rejected_and_never_becomes_evidence(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import storage
+    from app.security import hash_password
+
+    monkeypatch.setattr(storage, "_STORE_PATH", tmp_path / "users.json")
+    storage._write(storage._empty())
+    storage.save_user({
+        "username": "spoken-text-guard",
+        "password_hash": hash_password("SpokenGuardPass123!"),
+        "role": "learner",
+        "is_active": True,
+    })
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={
+            "username": "spoken-text-guard",
+            "password": "SpokenGuardPass123!",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+
+        for skill, item_id, answer in (
+            ("speaking", "speak-a1-01", "Hello, Emma."),
+            ("pronunciation", "pron-a1-01", "Hello, Emma."),
+        ):
+            response = client.post(
+                f"/api/learning/practice/{skill}/submit",
+                json={
+                    "item_id": item_id,
+                    "answer": answer,
+                    "submission_id": f"spoken-text-guard-{skill}",
+                },
+                headers=headers,
+            )
+            assert response.status_code == 422
+
+        assert storage.list_learning_evidence(login.json()["user"]["id"]) == []
