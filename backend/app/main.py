@@ -625,6 +625,10 @@ def get_focused_practice(skill: str, user=Depends(current_user)):
 
 @app.post("/api/learning/practice/{skill}/submit")
 def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=Depends(current_user)):
+    # Spoken skills must arrive through the recording endpoint. Accepting a typed
+    # transcript here would let keyboard input masquerade as speaking evidence.
+    if skill in {"speaking", "pronunciation"}:
+        raise HTTPException(status_code=422, detail="口语和发音练习必须通过录音提交；手动输入不会计入口语或发音评估。")
     try:
         result = skill_practice.evaluate(skill, payload.item_id, payload.answer)
     except KeyError as exc:
@@ -641,10 +645,11 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
                 "answer": payload.answer,
                 "correct": result["correct"],
                 "skill": skill,
-                "modality": (
-                    "written" if skill in {"speaking", "pronunciation"}
-                    else skill_practice.evidence_modality({"scenario_id": f"focused-{skill}", "task_id": payload.item_id, "skill": skill})
-                ),
+                "modality": skill_practice.evidence_modality({
+                    "scenario_id": f"focused-{skill}",
+                    "task_id": payload.item_id,
+                    "skill": skill,
+                }),
                 "source": "focused_practice",
                 "submission_id": payload.submission_id,
                 "error_tags": result.get("error_tags", []),
@@ -656,10 +661,11 @@ def submit_focused_practice(skill: str, payload: SkillPracticeSubmission, user=D
     updated_evidence = storage.list_learning_evidence(user["id"])
     if record is not None:
         result["evidence_id"] = record["id"]
+        if record.get("_duplicate_submission"):
+            result["duplicate_submission"] = True
     result["mastery"] = skill_practice.skill_snapshot(skill, diagnostic_result, updated_evidence)
     result["next_step_zh"] = "回到一个新的故事情境，看看能否自然使用刚练习的内容。"
     return result
-
 
 @app.post("/api/learning/practice/{skill}/submit-recording")
 def submit_focused_practice_recording(
