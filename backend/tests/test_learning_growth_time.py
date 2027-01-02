@@ -826,3 +826,42 @@ def test_pronunciation_growth_uses_only_reliable_numeric_scores(monkeypatch, tmp
     assert [point["accuracy"] for point in trend["points"]] == [70, 90]
     assert [point["attempts"] for point in trend["points"]] == [3, 3]
     assert trend["change_percentage_points"] == 20
+
+
+def test_storage_migrates_legacy_plaintext_speech_tokens_to_hashes(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    legacy_used = "legacy-used-recording-proof"
+    legacy_pending = "legacy-pending-recording-proof"
+    store_path = tmp_path / "legacy-users.json"
+    store_path.write_text(json.dumps({
+        "next_user_id": 2,
+        "users": [{
+            "id": 1, "username": "legacy-learner", "role": "learner",
+            "is_active": True, "password_hash": "test-only",
+        }],
+        "sessions": [],
+        "learning_evidence": [{
+            "id": 1, "user_id": 1, "scenario_id": "cambridge-library-01",
+            "task_id": "library-01-find", "answer": "Where is the library?",
+            "skill": "speaking", "modality": "spoken",
+            "speech_evidence_token": legacy_used,
+        }],
+        "speech_evidence_tokens": [{
+            "token": legacy_pending, "user_id": 1,
+            "transcript": "where is the library?",
+            "scenario_id": "cambridge-library-01", "task_id": "library-01-find",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+        }],
+    }), encoding="utf-8")
+    monkeypatch.setattr(storage, "_STORE_PATH", store_path)
+
+    assert storage.health_owner_initialized() is False
+    migrated = store_path.read_text(encoding="utf-8")
+    body = json.loads(migrated)
+    assert legacy_used not in migrated
+    assert legacy_pending not in migrated
+    assert body["learning_evidence"][0]["speech_evidence_token_hash"] == hashlib.sha256(legacy_used.encode()).hexdigest()
+    assert body["speech_evidence_tokens"][0]["token_hash"] == hashlib.sha256(legacy_pending.encode()).hexdigest()
