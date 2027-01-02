@@ -323,7 +323,8 @@ def issue_speech_evidence_token(user_id: int, transcript: str, scenario_id: str,
             if item.get("expires_at", "") > now.isoformat()
         ]
         data["speech_evidence_tokens"].append({
-            "token": token, "user_id": user_id, "transcript": normalized,
+            "token_hash": hashlib.sha256(token.encode("utf-8")).hexdigest(),
+            "user_id": user_id, "transcript": normalized,
             "scenario_id": scenario_id, "task_id": task_id,
             "expires_at": (now + timedelta(minutes=10)).isoformat(),
         })
@@ -335,9 +336,10 @@ def validate_speech_evidence_token(
     user_id: int, token: str, transcript: str, scenario_id: str, task_id: str,
 ) -> bool:
     normalized = " ".join(transcript.casefold().strip().split())
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     with _LOCK:
         data = _read()
-        existing = next((item for item in data["learning_evidence"] if item.get("speech_evidence_token") == token), None)
+        existing = next((item for item in data["learning_evidence"] if item.get("speech_evidence_token_hash") == token_hash), None)
         if existing is not None:
             if all(existing.get(key) == value for key, value in {
                 "user_id": user_id, "answer": transcript,
@@ -345,7 +347,7 @@ def validate_speech_evidence_token(
             }.items()):
                 return True
             raise ValueError("这段录音已经用于另一条提交，不能重复计入学习证据")
-        token_record = next((item for item in data.get("speech_evidence_tokens", []) if item.get("token") == token), None)
+        token_record = next((item for item in data.get("speech_evidence_tokens", []) if item.get("token_hash") == token_hash), None)
         if token_record is None:
             raise ValueError("录音凭证无效或已过期，请重新录音")
         if token_record.get("user_id") != user_id:
@@ -363,6 +365,9 @@ def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         data = _read()
         entry = dict(record)
+        speech_token = entry.pop("speech_evidence_token", None)
+        if speech_token:
+            entry["speech_evidence_token_hash"] = hashlib.sha256(speech_token.encode("utf-8")).hexdigest()
         submission_id = entry.get("submission_id")
         if submission_id:
             existing = next((
@@ -372,21 +377,21 @@ def append_learning_evidence(record: dict[str, Any]) -> dict[str, Any]:
             ), None)
             if existing is not None:
                 same_request = all(existing.get(key) == entry.get(key) for key in (
-                    "user_id", "scenario_id", "task_id", "answer", "skill", "modality", "speech_evidence_token", "source", "pronunciation",
+                    "user_id", "scenario_id", "task_id", "answer", "skill", "modality", "speech_evidence_token_hash", "source", "pronunciation",
                 ))
                 if not same_request:
                     raise ValueError("提交编号已用于其他答案，请重新开始本题")
                 return {**dict(existing), "_duplicate_submission": True}
-        speech_token = entry.get("speech_evidence_token")
         if speech_token:
+            token_hash = entry["speech_evidence_token_hash"]
             normalized = " ".join(str(entry.get("answer", "")).casefold().strip().split())
-            existing = next((item for item in data["learning_evidence"] if item.get("speech_evidence_token") == speech_token), None)
+            existing = next((item for item in data["learning_evidence"] if item.get("speech_evidence_token_hash") == token_hash), None)
             if existing is not None:
                 same_request = all(existing.get(key) == entry.get(key) for key in ("user_id", "scenario_id", "task_id", "answer", "skill", "modality"))
                 if not same_request:
                     raise ValueError("这段录音已经用于另一条提交，不能重复计入学习证据")
                 return {**dict(existing), "_duplicate_submission": True}
-            token_record = next((item for item in data.get("speech_evidence_tokens", []) if item.get("token") == speech_token), None)
+            token_record = next((item for item in data.get("speech_evidence_tokens", []) if item.get("token_hash") == token_hash), None)
             if token_record is None:
                 raise ValueError("录音凭证无效或已过期，请重新录音")
             if token_record.get("user_id") != entry.get("user_id"):
