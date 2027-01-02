@@ -111,6 +111,7 @@ function JourneyApp() {
   const [submitting, setSubmitting] = useState(false);
   const [activeSubmissionId, setActiveSubmissionId] = useState("");
   const activeSubmissionIdRef = useRef("");
+  const activeSpeechEvidenceTokenRef = useRef("");
   const [lessonError, setLessonError] = useState("");
   const [lookup, setLookup] = useState<WordCard | null>(null);
   const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
@@ -1001,7 +1002,10 @@ function JourneyApp() {
         if (weakPointsResponse?.ok) setWeakPoints(await weakPointsResponse.json() as WeakPointSummary);
       } else {
         updateSelectedAnswer(transcript);
-        await submit(transcript, String(body.speech_evidence_token || ""));
+        const proofToken = String(body.speech_evidence_token || "");
+        if (!proofToken) throw new Error("录音凭证没有生成，请重新录音。");
+        activeSpeechEvidenceTokenRef.current = proofToken;
+        await submit(transcript, proofToken);
       }
       setSpeechProcessing(false);
     } catch (error) {
@@ -1021,7 +1025,10 @@ function JourneyApp() {
       return;
     }
     speechTargetRef.current = target;
-    if (target === "lesson") updateSelectedAnswer("");
+    if (target === "lesson") {
+      activeSpeechEvidenceTokenRef.current = "";
+      updateSelectedAnswer("");
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const mimeType = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
@@ -1056,6 +1063,7 @@ function JourneyApp() {
 
   async function submit(answerOverride?: string, speechEvidenceToken?: string) {
     const answer = answerOverride ?? selected;
+    const proofToken = speechEvidenceToken || activeSpeechEvidenceTokenRef.current;
     if (!task || !answer || submission || submitting || lessonSubmissionInFlightRef.current) return;
     lessonSubmissionInFlightRef.current = true;
     const requestId = activeSubmissionIdRef.current || activeSubmissionId || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -1068,11 +1076,12 @@ function JourneyApp() {
       const response = await fetch(`/api/learning/scenarios/${scenario!.id}/tasks/${task.id}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ answer, submission_id: requestId, ...(speechEvidenceToken ? { speech_evidence_token: speechEvidenceToken } : {}) })
+        body: JSON.stringify({ answer, submission_id: requestId, ...(proofToken ? { speech_evidence_token: proofToken } : {}) })
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
       setSubmission(body as Submission);
+      activeSpeechEvidenceTokenRef.current = "";
       activeSubmissionIdRef.current = "";
       setActiveSubmissionId("");
       const headers = { Authorization: "Bearer " + token };
