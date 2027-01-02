@@ -110,6 +110,7 @@ function JourneyApp() {
   const [speechError, setSpeechError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [activeSubmissionId, setActiveSubmissionId] = useState("");
+  const activeSubmissionIdRef = useRef("");
   const [lessonError, setLessonError] = useState("");
   const [lookup, setLookup] = useState<WordCard | null>(null);
   const [reviewWords, setReviewWords] = useState<ReviewWord[]>([]);
@@ -162,7 +163,7 @@ function JourneyApp() {
     setSelected("");
     setSubmission(null);
     setSubmitting(false);
-    setActiveSubmissionId("");
+    activeSubmissionIdRef.current = ""; setActiveSubmissionId("");
     setLessonError("");
     setLookup(null);
     setReviewWords([]);
@@ -487,7 +488,7 @@ function JourneyApp() {
       setTaskIndex(0);
       setSelected("");
       setSubmission(null);
-      setActiveSubmissionId("");
+      activeSubmissionIdRef.current = ""; setActiveSubmissionId("");
       setFocusedPractice(null);
       setFocusedResult(null);
       setFocusedAnswer("");
@@ -894,7 +895,7 @@ function JourneyApp() {
     setTaskIndex(0);
     setSelected("");
     setSubmission(null);
-    setActiveSubmissionId("");
+    activeSubmissionIdRef.current = ""; setActiveSubmissionId("");
     setShowHint(false);
     setShowChineseHelp(false);
     setTab("learn");
@@ -929,7 +930,7 @@ function JourneyApp() {
     setTaskIndex(0);
     setSelected("");
     setSubmission(null);
-    setActiveSubmissionId("");
+    activeSubmissionIdRef.current = ""; setActiveSubmissionId("");
     setShowHint(false);
     setShowChineseHelp(false);
     setLessonError("");
@@ -1045,7 +1046,10 @@ function JourneyApp() {
   }
 
   function updateSelectedAnswer(value: string) {
-    if (value !== selected) setActiveSubmissionId("");
+    if (value !== selected) {
+      activeSubmissionIdRef.current = "";
+      setActiveSubmissionId("");
+    }
     setSelected(value);
   }
 
@@ -1053,8 +1057,11 @@ function JourneyApp() {
     const answer = answerOverride ?? selected;
     if (!task || !answer || submission || submitting || lessonSubmissionInFlightRef.current) return;
     lessonSubmissionInFlightRef.current = true;
-    const requestId = activeSubmissionId || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
-    if (!activeSubmissionId) setActiveSubmissionId(requestId);
+    const requestId = activeSubmissionIdRef.current || activeSubmissionId || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (!activeSubmissionIdRef.current) {
+      activeSubmissionIdRef.current = requestId;
+      setActiveSubmissionId(requestId);
+    }
     setSubmitting(true); setLessonError("");
     try {
       const response = await fetch(`/api/learning/scenarios/${scenario!.id}/tasks/${task.id}/submit`, {
@@ -1065,6 +1072,7 @@ function JourneyApp() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.detail || "提交失败，请重试");
       setSubmission(body as Submission);
+      activeSubmissionIdRef.current = "";
       setActiveSubmissionId("");
       const headers = { Authorization: "Bearer " + token };
       const [refreshed, planResponse, skillsResponse, weakPointsResponse] = await Promise.all([
@@ -1087,9 +1095,9 @@ function JourneyApp() {
 
   function next() {
     if (taskIndex < tasks.length - 1) {
-      setTaskIndex(value => value + 1); setSelected(""); setSubmission(null); setActiveSubmissionId(""); setShowHint(false); setShowChineseHelp(false);
+      setTaskIndex(value => value + 1); setSelected(""); setSubmission(null); activeSubmissionIdRef.current = ""; setActiveSubmissionId(""); setShowHint(false); setShowChineseHelp(false);
     } else {
-      setTab("growth"); setTaskIndex(0); setSelected(""); setSubmission(null); setActiveSubmissionId(""); setShowChineseHelp(false);
+      setTab("growth"); setTaskIndex(0); setSelected(""); setSubmission(null); activeSubmissionIdRef.current = ""; setActiveSubmissionId(""); setShowChineseHelp(false);
     }
   }
 
