@@ -11,6 +11,25 @@ async function openAppWithCompletedDiagnostic(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("ej_token", "scene-e2e-token");
     localStorage.setItem("english-journey-identity-prompt-dismissed", "1");
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
+    });
+    class TestMediaRecorder {
+      static isTypeSupported() { return true; }
+      state = "inactive";
+      mimeType = "audio/webm";
+      ondataavailable: ((event: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      start() { this.state = "recording"; }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["mock recorded audio"], { type: this.mimeType }) });
+        this.onstop?.();
+      }
+    }
+    Object.defineProperty(window, "MediaRecorder", { configurable: true, value: TestMediaRecorder });
   });
 
   let verifiedAttempts = 0;
@@ -70,6 +89,21 @@ async function openAppWithCompletedDiagnostic(page: Page) {
       note_zh: "计划依据真实学习证据动态调整。",
     });
     if (path === "/api/learning/review") return json({ items: [], total_lookups: 0 });
+    if (path === "/api/learning/speech/transcribe" && request.method() === "POST") {
+      const multipart = request.postDataBuffer()?.toString("utf8") || "";
+      const scenarioId = multipart.match(/name="scenario_id"\\r\\n\\r\\n([^\\r\\n]+)/)?.[1];
+      const taskId = multipart.match(/name="task_id"\\r\\n\\r\\n([^\\r\\n]+)/)?.[1];
+      const scene = sceneCases.find(item => item.id === scenarioId);
+      if (!scene || taskId !== scene.id + "-e2e-task") {
+        return json({ detail: "Unexpected recording target" }, 422);
+      }
+      return json({
+        transcript: scene.answer,
+        speech_evidence_token: "e2e-speech-proof-token-00000001",
+        engine: "test-local",
+      });
+    }
+
     if (path === "/api/learning/words/lookup" && request.method() === "POST") {
       const word = request.postDataJSON().word;
       return json({
@@ -167,8 +201,8 @@ test("all four home learning scenes open the selected lesson and accept an answe
     await page.getByRole("button", { name: scene.label }).click();
     await expect(page.locator(".lesson-heading strong")).toHaveText(scene.title);
     await expect(page.locator(".task-card h2")).toHaveText(scene.prompt);
-    await page.getByPlaceholder("说完后，识别出的英文会显示在这里…").fill(scene.answer);
-    await page.getByRole("button", { name: "确认答案" }).click();
+    await page.getByRole("button", { name: "准备好，开始说英语" }).click();
+    await page.getByRole("button", { name: "结束录音并提交" }).click();
     await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
     await expect(page.getByRole("button", { name: /继续下一步|完成本次情境/ })).toBeVisible();
     await page.getByRole("button", { name: "返回首页" }).click();
@@ -220,11 +254,11 @@ test("word definition remains fully visible on a phone-sized viewport", async ({
 test("submitting a verified lesson answer refreshes the adaptive plan", async ({ page }) => {
   await openAppWithCompletedDiagnostic(page);
   await page.getByRole("button", { name: "进入学院图书馆学习" }).click();
-  await page.getByPlaceholder("说完后，识别出的英文会显示在这里…").fill("Could you tell me where the history section is?");
   const refreshedPlan = page.waitForResponse(response =>
     response.url().includes("/api/learning/plan") && response.request().method() === "GET"
   );
-  await page.getByRole("button", { name: "确认答案" }).click();
+  await page.getByRole("button", { name: "准备好，开始说英语" }).click();
+  await page.getByRole("button", { name: "结束录音并提交" }).click();
   await expect(page.getByText("表达自然，回答正确。")).toBeVisible();
   await refreshedPlan;
   await page.getByRole("button", { name: "成长" }).click();
