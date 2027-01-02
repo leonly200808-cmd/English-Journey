@@ -20,8 +20,8 @@ from .dependencies import current_user
 from .auth.router import router as auth_router
 from .logging_config import configure_logging
 
-app = FastAPI(title="English Journey API", version="0.4.12")
-API_FINGERPRINT = "english-journey-api-0.4.12-adaptive-growth-kokoro-v1-recording-proof-v10-speaking-recording-required"
+app = FastAPI(title="English Journey API", version="0.4.13")
+API_FINGERPRINT = "english-journey-api-0.4.13-adaptive-growth-kokoro-v1-recording-proof-v11-private-listening-audio"
 logger = configure_logging()
 
 
