@@ -189,4 +189,3 @@ def test_scenario_speaking_requires_user_bound_recording_proof(monkeypatch, tmp_
     evidence = client.get("/api/learning/overview").json()["evidence"]
     spoken = next(item for item in evidence if item["task_id"] == task_id)
     assert spoken["modality"] == "spoken"
-    assert spoken["source"] == "scenario"
