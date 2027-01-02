@@ -4,6 +4,10 @@ class LoginInput(BaseModel):
     username: str = Field(min_length=1, max_length=32)
     password: str = Field(min_length=1, max_length=256)
 
+class RegisterInput(BaseModel):
+    username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
+    password: str = Field(min_length=10, max_length=256)
+
 class CreateUserInput(BaseModel):
     username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
     password: str = Field(min_length=10, max_length=256)
@@ -19,3 +23,5 @@ class UserOutput(BaseModel):
     username: str
     role: str
     is_active: bool
+    profile_gender: str | None = None
+    story_identity_confirmed: bool = False

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Cambridge Campus scene</title><desc id="desc">A soft, detailed Cambridge campus watercolor environment illustration with no people or character portraits.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dce9e8"/><stop offset="1" stop-color="#f3ead9"/></linearGradient>
+ <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#f2e6cf"/><stop offset="1" stop-color="#d8c6a8"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#9c7858"/><stop offset="1" stop-color="#654f40"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#9bb8bd"/><stop offset="1" stop-color="#d9e5df"/></linearGradient>
+ <filter id="wash"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="270" cy="150" rx="390" ry="150" fill="#fff7df" opacity=".55" filter="url(#soft)"/>
+<ellipse cx="1310" cy="250" rx="420" ry="180" fill="#c2d7d0" opacity=".42" filter="url(#soft)"/>
+
+<path d="M0 400 Q250 330 480 390 T950 380 T1600 360 V900 H0Z" fill="#b7c9bd"/>
+<path d="M0 620 Q300 540 650 620 T1300 590 T1600 610 V900 H0Z" fill="#8faeaa"/>
+<path d="M0 740 Q300 690 700 750 T1400 730 T1600 740 V900 H0Z" fill="#b6c6a4"/>
+<g fill="#d8c8a9" stroke="#b59e7d" stroke-width="12"><path d="M130 340 L180 210 H520 L570 340 V660 H130Z"/><path d="M1080 330 L1130 180 H1480 L1530 330 V650 H1080Z"/></g>
+<g fill="#8d765d"><path d="M100 350 H600 V400 H100Z"/><path d="M1050 340 H1560 V390 H1050Z"/></g>
+<g fill="#9ab8bd" stroke="#9e896d" stroke-width="10"><rect x="175" y="420" width="38" height="140"/><rect x="1130" y="410" width="38" height="140"/><rect x="230" y="420" width="38" height="140"/><rect x="1182" y="410" width="38" height="140"/><rect x="285" y="420" width="38" height="140"/><rect x="1234" y="410" width="38" height="140"/><rect x="340" y="420" width="38" height="140"/><rect x="1286" y="410" width="38" height="140"/><rect x="395" y="420" width="38" height="140"/><rect x="1338" y="410" width="38" height="140"/><rect x="450" y="420" width="38" height="140"/><rect x="1390" y="410" width="38" height="140"/><rect x="505" y="420" width="38" height="140"/><rect x="1442" y="410" width="38" height="140"/></g>
+<path d="M0 600 Q400 570 800 620 T1600 600" stroke="#e7e1cb" stroke-width="18" fill="none" opacity=".7"/>
+<path d="M0 815 Q250 780 500 820 T1000 810 T1600 820" stroke="#e5dfc9" stroke-width="7" fill="none"/>
+<g fill="#6f8e76"><circle cx="90" cy="500" r="130"/><circle cx="1500" cy="470" r="150"/><circle cx="930" cy="520" r="90"/></g>
+<path d="M650 680 Q780 650 920 680 L880 740 H690Z" fill="#745d4c"/><path d="M780 640 L820 470" stroke="#6d5946" stroke-width="12"/>
+
+<g opacity=".22" filter="url(#wash)"><rect x="0" y="0" width="1600" height="900" fill="#d5c29e"/></g>
+<rect x="12" y="12" width="1576" height="876" rx="34" fill="none" stroke="#fff8e8" stroke-width="24" opacity=".28"/>
+</svg>

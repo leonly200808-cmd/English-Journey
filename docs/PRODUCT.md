@@ -29,6 +29,9 @@ English Journey is a free, open-source, mobile-first English-learning applicatio
 - Male learner: Leon is the story protagonist; Emma is his classmate and peer English-practice partner.
 - Female learner: Emma is the story protagonist; Leon is her classmate and peer English-practice partner.
 - Leon and Emma are classmates of equal status. Neither is a teacher, tutor, or instructor.
+- The four recurring campus characters — Leon, Emma, Venus, and Clara — are all students aged approximately 18–20. Clara is a senior-year student (around 20), still studying while completing an internship; she is not a graduate or full-time professional.
+- Character personalities must remain distinct in dialogue and voice: Leon is warm, natural, clear, friendly, and lightly energetic; Emma is bright, kind, warm, lively, and patient; Venus is confident, upbeat, expressive, and unmistakably different from Emma; Clara is mature, cool, elegant, self-possessed, and restrained, with a slightly aloof presence; beneath that distance she is composed and considerate. She remains a young senior-year student.
+- All four use modern standard British English. Their voices should have natural pauses, emphasis, and conversational emotion, never an exaggerated announcer style.
 - After the choice is saved, automatically play the matching approved opening-animation version, then transition to Home when playback actually ends.
 - An onboarded learner can replay the same saved protagonist version from the `我的 → 开屏动画` entry. Replay must not ask for gender again or modify identity, and it transitions to Home when playback ends.
 - The approved Cambridge riverside master key visual is the single visual source of truth for character identity, illustration quality, palette, and storybook atmosphere. Use approved KV-derived assets only. Do not invent, generate, or search for substitute character artwork.
@@ -46,7 +49,8 @@ English Journey is a free, open-source, mobile-first English-learning applicatio
 
 ## Learning evidence and progress
 - Record task attempts, answers, corrections, response patterns, and voluntary word lookups.
-- A word lookup retains the word, surrounding context, and lookup frequency, and can add the word to a review queue.
+- A word lookup retains the word, surrounding context, and lookup frequency, and returns it to the not-yet-mastered review queue.
+- Vocabulary review uses account-scoped spaced repetition: an unsuccessful recall schedules a short retry; successful recall progressively extends the interval; repeated voluntary lookups reset the schedule.
 - Progress emphasizes learning history, trends, goals, and demonstrated ability.
 
 ## Beginner support

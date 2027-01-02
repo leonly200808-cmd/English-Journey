@@ -2,9 +2,10 @@ name: Project checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**", "fix/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**", "fix/**"]
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -14,11 +15,199 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - name: Validate macOS launcher shell syntax
+        run: |
+          bash -n ../scripts/start_english_journey.sh
+          bash -n ../scripts/setup_local_speech.sh
+          bash -n ../scripts/setup_local_pronunciation.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[dev]"
       - run: pytest -q
+
+  macos-health-smoke:
+    # Public PRs and pushes stay on GitHub-hosted macOS. Only a manually
+    # dispatched run may use the owner's dedicated Mac mini runner.
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["self-hosted","macOS","ARM64","english-journey-m4"]') || 'macos-15-intel' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend and frontend dependencies
+        run: |
+          python -m venv "$GITHUB_WORKSPACE/.venv"
+          "$GITHUB_WORKSPACE/.venv/bin/python" -m pip install -e "backend[dev]"
+          cd frontend
+          npm install
+      - name: Validate launcher syntax on macOS
+        run: bash -n scripts/start_english_journey.sh
+      - name: Run the real project launcher and verify the complete service chain
+        shell: bash
+        run: |
+          set -euo pipefail
+          export USER_STORE_PATH="$RUNNER_TEMP/english-journey-users.json"
+          export HOME="$RUNNER_TEMP/english-journey-home"
+          mkdir -p "$HOME" "$RUNNER_TEMP/launcher-bin"
+          # CI has no interactive desktop; stub only the final browser-opening action.
+          cat >"$RUNNER_TEMP/launcher-bin/open" <<'SH'
+          #!/bin/sh
+          exit 0
+          SH
+          chmod +x "$RUNNER_TEMP/launcher-bin/open"
+          export PATH="$RUNNER_TEMP/launcher-bin:$PATH"
+
+          {
+            echo "=== launcher preflight ==="
+            echo "python=$(command -v python) python3=$(command -v python3)"
+            "$GITHUB_WORKSPACE/.venv/bin/python" -c "import fastapi, uvicorn, pwdlib; print('python dependencies: ok')"
+            echo "USER_STORE_PATH=$USER_STORE_PATH"
+            echo "=== launcher trace ==="
+          } >"$RUNNER_TEMP/launcher.log" 2>&1
+          bash -x scripts/start_english_journey.sh >>"$RUNNER_TEMP/launcher.log" 2>&1 &
+          LAUNCHER_PID=$!
+          ready=0
+          # A failed readiness probe is expected while Vite is starting. Disable
+          # errexit explicitly so curl's non-zero status cannot terminate the job
+          # before the launcher and service logs are printed.
+          set +e
+          for attempt in {1..45}; do
+            curl -fsS --max-time 2 http://127.0.0.1:8000/api/health >"$RUNNER_TEMP/health.json" 2>"$RUNNER_TEMP/health-probe.log"
+            probe_status=$?
+            if [ "$probe_status" -eq 0 ]; then
+              ready=1
+              break
+            fi
+            kill -0 "$LAUNCHER_PID" 2>/dev/null
+            launcher_status=$?
+            if [ "$launcher_status" -ne 0 ]; then
+              break
+            fi
+            sleep 1
+          done
+          set -e
+          if [ "$ready" -ne 1 ]; then
+            echo "=== launcher log ==="
+            cat "$RUNNER_TEMP/launcher.log" || true
+            echo "=== backend log ==="
+            cat "$HOME/Library/Logs/EnglishJourney/backend.log" 2>/dev/null || true
+            cat "$HOME/Library/Logs/EnglishJourney/frontend.log" 2>/dev/null || true
+            echo "=== health probe log ==="
+            cat "$RUNNER_TEMP/health-probe.log" 2>/dev/null || true
+            exit 1
+          fi
+
+          EXPECTED_STORE_FINGERPRINT="$(PYTHONPATH=backend "$GITHUB_WORKSPACE/.venv/bin/python" -c 'from app import storage; print(storage.store_path_fingerprint())')"
+          "$GITHUB_WORKSPACE/.venv/bin/python" - "$RUNNER_TEMP/health.json" "$EXPECTED_STORE_FINGERPRINT" <<'PY'
+          import json, sys
+          health = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert health["status"] == "ok", health
+          assert health["app"] == "English Journey", health
+          assert health["api_fingerprint"] == "english-journey-api-0.4.14-adaptive-growth-kokoro-v1-recording-proof-v12-private-listening-audio", health
+          assert health["account_store"] == "ready", health
+          assert health["account_store_fingerprint"] == sys.argv[2], health
+          required = {"/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/admin/users/{user_id}/reset-password", "/api/admin/users/{user_id}/revoke-sessions"}
+          assert required.issubset(set(health["required_routes"])), health
+          PY
+
+          # Exercise authenticated learning endpoints through Vite's /api proxy,
+          # not directly against port 8001. This proves the browser-facing service
+          # reaches the same backend and that a submitted lesson updates learner data.
+          "$GITHUB_WORKSPACE/.venv/bin/python" <<'PY'
+          import json
+          import urllib.request
+
+          base = "http://127.0.0.1:8000"
+          def request(path, method="GET", payload=None, token=None, expected=200):
+              data = None if payload is None else json.dumps(payload).encode()
+              headers = {"Content-Type": "application/json"}
+              if token:
+                  headers["Authorization"] = "Bearer " + token
+              req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=10) as response:
+                      body = json.loads(response.read().decode())
+                      assert response.status == expected, (path, response.status, body)
+                      return body, response.headers
+              except Exception as exc:
+                  raise AssertionError(f"proxy learning-loop request failed: {method} {path}: {exc}") from exc
+
+          request("/api/auth/register", "POST", {
+              "username": "ci_learning_loop",
+              "password": "ci-learning-loop-password"
+          }, expected=201)
+          login, _ = request("/api/auth/login", "POST", {
+              "username": "ci_learning_loop",
+              "password": "ci-learning-loop-password"
+          })
+          token = login.get("access_token") or login.get("token")
+          assert token, login
+          me, _ = request("/api/auth/me", token=token)
+          assert me["username"] == "ci_learning_loop", me
+
+          assessment, _ = request("/api/learning/diagnostic", token=token)
+          assert {item["skill"] for item in assessment["questions"]} == {"vocabulary", "grammar", "reading", "writing"}
+          answers = {
+              "vocab-01": "a", "grammar-01": "b", "meaning-01": "a",
+              "grammar-02": "b", "vocab-02": "b", "reading-02": "a",
+              "grammar-03": "b", "meaning-02": "a",
+              "writing-01": "Can I have a hot coffee, please?",
+          }
+          diagnostic, _ = request("/api/learning/diagnostic/submit", "POST", answers, token=token)
+          assert diagnostic["pending_skills"] == ["listening", "speaking", "pronunciation"], diagnostic
+          saved_diagnostic, _ = request("/api/learning/diagnostic/result", token=token)
+          assert saved_diagnostic["pending_skills"] == diagnostic["pending_skills"], saved_diagnostic
+          initial_plan, _ = request("/api/learning/plan?timezone_offset_minutes=0", token=token)
+          mastery = {item["skill"]: item for item in initial_plan["skill_mastery"]}
+          assert len(mastery) == 7 and mastery["pronunciation"]["estimated_level"] == "待语音评估", mastery
+
+          scene, headers = request(
+              "/api/learning/scenarios/today?scenario_id=cambridge-library-01",
+              token=token
+          )
+          assert scene["id"] == "cambridge-library-01", scene
+          assert len(scene["tasks"]) > 0 and len(scene["tasks"]) == len(scene["dialogues"]), scene
+          assert scene["dialogue_task_ids"] == [task["id"] for task in scene["tasks"]], scene
+          assert all(len(dialogue) >= 2 and len({line["speaker"] for line in dialogue}) >= 2 for dialogue in scene["dialogues"]), scene
+          assert headers.get("X-EJ-API-Fingerprint") == "english-journey-api-0.4.14-adaptive-growth-kokoro-v1-recording-proof-v12-private-listening-audio"
+
+          submitted, _ = request(
+              "/api/learning/scenarios/cambridge-library-01/tasks/library-05-writing/submit",
+              "POST",
+              {"answer": "I'd like to borrow this book, please.", "submission_id": "ci-learning-loop-00000001"},
+              token=token
+          )
+          assert submitted["correct"] is True and submitted.get("evidence_id"), submitted
+          replay, _ = request(
+              "/api/learning/scenarios/cambridge-library-01/tasks/library-05-writing/submit",
+              "POST",
+              {"answer": "I'd like to borrow this book, please.", "submission_id": "ci-learning-loop-00000001"},
+              token=token
+          )
+          assert replay.get("duplicate_submission") is True and replay["evidence_id"] == submitted["evidence_id"], replay
+
+          overview, _ = request("/api/learning/overview", token=token)
+          assert overview["total_attempts"] == 1 and len(overview["evidence"]) == 1, overview
+          plan, _ = request("/api/learning/plan?timezone_offset_minutes=0", token=token)
+          assert plan["observed_attempts"] == 1, plan
+          skills, _ = request("/api/learning/skills", token=token)
+          assert isinstance(skills.get("skills"), list) and skills["skills"], skills
+          weak_points, _ = request("/api/learning/weak-points", token=token)
+          assert "recurring_errors" in weak_points and "watching" in weak_points, weak_points
+          growth, _ = request("/api/learning/growth?timezone_offset_minutes=0", token=token)
+          assert len(growth["daily"]) == 14 and growth["daily_goal_minutes"] == 60, growth
+          request("/api/auth/logout", "POST", {}, token=token)
+          print("Diagnostic -> plan -> scenario -> idempotent submission -> evidence/growth proxy smoke passed.")
+          PY
+
+          grep -q "English Journey 手机统一入口已就绪" "$RUNNER_TEMP/launcher.log"
+          # The launcher has passed both health checks. GitHub's disposable
+          # macOS runner automatically reaps orphaned processes after the job.
+          echo "Launcher health checks passed for backend and frontend."
 
   frontend:
     runs-on: ubuntu-latest
@@ -32,3 +221,7 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run build
+      - name: Install Chromium for My-page browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Exercise My-page buttons and nested account controls
+        run: npm run test:e2e

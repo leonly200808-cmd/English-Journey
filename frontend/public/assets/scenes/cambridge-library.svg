@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Cambridge Library scene</title><desc id="desc">A soft, detailed Cambridge campus watercolor environment illustration with no people or character portraits.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dce9e8"/><stop offset="1" stop-color="#f3ead9"/></linearGradient>
+ <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#f2e6cf"/><stop offset="1" stop-color="#d8c6a8"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#9c7858"/><stop offset="1" stop-color="#654f40"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#9bb8bd"/><stop offset="1" stop-color="#d9e5df"/></linearGradient>
+ <filter id="wash"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="270" cy="150" rx="390" ry="150" fill="#fff7df" opacity=".55" filter="url(#soft)"/>
+<ellipse cx="1310" cy="250" rx="420" ry="180" fill="#c2d7d0" opacity=".42" filter="url(#soft)"/>
+
+<path d="M0 270 Q250 180 510 255 L510 900 H0Z" fill="#d8c8ae"/><path d="M1080 220 Q1320 160 1600 260 V900 H1080Z" fill="#d9c8ae"/>
+<path d="M90 170 Q360 90 640 180 V900 H90Z" fill="url(#wall)" stroke="#c7b392" stroke-width="12"/>
+<path d="M960 160 Q1250 80 1510 190 V900 H960Z" fill="url(#wall)" stroke="#c7b392" stroke-width="12"/>
+<g fill="#7f6a55" opacity=".9"><path d="M170 230 H550 V730 H170Z"/><path d="M1050 220 H1450 V730 H1050Z"/></g>
+<g fill="#d9bd8d" stroke="#9e8260" stroke-width="10"><rect x="190" y="250" width="56" height="450" rx="8"/><rect x="1070" y="240" width="56" height="460" rx="8"/><rect x="262" y="250" width="56" height="450" rx="8"/><rect x="1142" y="240" width="56" height="460" rx="8"/><rect x="334" y="250" width="56" height="450" rx="8"/><rect x="1214" y="240" width="56" height="460" rx="8"/><rect x="406" y="250" width="56" height="450" rx="8"/><rect x="1286" y="240" width="56" height="460" rx="8"/><rect x="478" y="250" width="56" height="450" rx="8"/><rect x="1358" y="240" width="56" height="460" rx="8"/></g>
+<g fill="#b76f4d"><rect x="185" y="330" width="62" height="12" rx="4"/><rect x="259" y="330" width="62" height="12" rx="4"/><rect x="333" y="330" width="62" height="12" rx="4"/><rect x="407" y="330" width="62" height="12" rx="4"/><rect x="481" y="330" width="62" height="12" rx="4"/><rect x="185" y="385" width="62" height="12" rx="4"/><rect x="259" y="385" width="62" height="12" rx="4"/><rect x="333" y="385" width="62" height="12" rx="4"/><rect x="407" y="385" width="62" height="12" rx="4"/><rect x="481" y="385" width="62" height="12" rx="4"/><rect x="185" y="440" width="62" height="12" rx="4"/><rect x="259" y="440" width="62" height="12" rx="4"/><rect x="333" y="440" width="62" height="12" rx="4"/><rect x="407" y="440" width="62" height="12" rx="4"/><rect x="481" y="440" width="62" height="12" rx="4"/><rect x="185" y="495" width="62" height="12" rx="4"/><rect x="259" y="495" width="62" height="12" rx="4"/><rect x="333" y="495" width="62" height="12" rx="4"/><rect x="407" y="495" width="62" height="12" rx="4"/><rect x="481" y="495" width="62" height="12" rx="4"/><rect x="185" y="550" width="62" height="12" rx="4"/><rect x="259" y="550" width="62" height="12" rx="4"/><rect x="333" y="550" width="62" height="12" rx="4"/><rect x="407" y="550" width="62" height="12" rx="4"/><rect x="481" y="550" width="62" height="12" rx="4"/><rect x="185" y="605" width="62" height="12" rx="4"/><rect x="259" y="605" width="62" height="12" rx="4"/><rect x="333" y="605" width="62" height="12" rx="4"/><rect x="407" y="605" width="62" height="12" rx="4"/><rect x="481" y="605" width="62" height="12" rx="4"/></g>
+<rect x="650" y="160" width="300" height="520" rx="12" fill="url(#glass)" stroke="#a78c69" stroke-width="18"/><path d="M800 160 V680 M650 400 H950" stroke="#a78c69" stroke-width="14"/>
+<path d="M0 790 Q400 730 800 790 T1600 770 V900 H0Z" fill="#a6aa8b"/>
+<g fill="#755d49"><rect x="260" y="740" width="1080" height="35" rx="12"/><rect x="320" y="775" width="28" height="125"/><rect x="1250" y="775" width="28" height="125"/></g>
+<g fill="#e0c89f"><rect x="390" y="620" width="180" height="120" rx="10"/><rect x="1030" y="620" width="180" height="120" rx="10"/></g>
+
+<g opacity=".22" filter="url(#wash)"><rect x="0" y="0" width="1600" height="900" fill="#d5c29e"/></g>
+<rect x="12" y="12" width="1576" height="876" rx="34" fill="none" stroke="#fff8e8" stroke-width="24" opacity=".28"/>
+</svg>
