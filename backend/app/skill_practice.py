@@ -323,6 +323,10 @@ def build_practice(skill: str, snapshot: dict[str, Any], evidence: list[dict[str
     candidates = [item for item in BANK[skill] if item["level"] == level]
     item = targeted[0] if targeted else (candidates[snapshot.get("practice_attempts", 0) % len(candidates)] if candidates else BANK[skill][0])
     public = {key: value for key, value in item.items() if key not in {"answer", "accepted", "target_error_tag", "target_phone"}}
+    if skill == "listening":
+        # The transcript is rendered as audio by a protected endpoint, never
+        # included in the browser payload where it would reveal the answer.
+        public.pop("audio_text", None)
     return {
         "skill": skill,
         "skill_zh": SKILLS[skill],
