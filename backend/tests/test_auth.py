@@ -81,9 +81,16 @@ def test_learning_scenario_hides_answer_key_and_records_owner_evidence():
         assert "feedback_zh" not in task
         from app.learning import find_scenario
         expected = find_scenario("cambridge-cafe-01")["tasks"][0]["accepted_answers"][0]
-        submitted = client.post(
+        # A spoken-response task cannot be completed by typing a model answer.
+        typed_speech = client.post(
             "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
             json={"answer": expected, "submission_id": "auth-learning-scene-0001"}, headers=headers,
+        )
+        assert typed_speech.status_code == 422
+
+        submitted = client.post(
+            "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-03-fill/submit",
+            json={"answer": "a", "submission_id": "auth-learning-scene-0002"}, headers=headers,
         )
         assert submitted.status_code == 200
         assert submitted.json()["correct"] is True
