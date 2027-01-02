@@ -13,7 +13,7 @@ export class AuthApiError extends Error {
 }
 
 const TOKEN_KEY = "ej_token";
-export const AUTH_API_FINGERPRINT = "english-journey-api-0.4.1-admin-reset-v2";
+export const AUTH_API_FINGERPRINT = "english-journey-api-0.4.13-adaptive-growth-kokoro-v1-recording-proof-v11-private-listening-audio";
 
 export function readStoredToken(): string {
   return window.localStorage.getItem(TOKEN_KEY) || "";
