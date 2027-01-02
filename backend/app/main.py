@@ -70,7 +70,7 @@ def health():
             "/api/auth/change-password", "/api/admin/users",
             "/api/admin/users/{user_id}/gender",
             "/api/admin/users/{user_id}/reset-password",
-            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/review", "/api/learning/review/{word}/grade", "/api/learning/time/sessions", "/api/learning/time/sessions/{session_id}/heartbeat", "/api/learning/time/sessions/{session_id}/finish", "/api/learning/growth", "/api/learning/speech/engine", "/api/learning/speech/synthesize", "/api/learning/plan", "/_local/account-store",
+            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/scenarios/{scenario_id}/tasks/{task_id}/audio", "/api/learning/review", "/api/learning/review/{word}/grade", "/api/learning/time/sessions", "/api/learning/time/sessions/{session_id}/heartbeat", "/api/learning/time/sessions/{session_id}/finish", "/api/learning/growth", "/api/learning/speech/engine", "/api/learning/speech/synthesize", "/api/learning/plan", "/_local/account-store",
         ],
         "persistence": "json-file-development-store",
         "account_store": "ready",
@@ -170,6 +170,26 @@ def synthesize_character_speech(payload: CharacterSpeechInput, user=Depends(curr
         iter([audio]),
         media_type="audio/wav",
         headers={"Cache-Control": "no-store", "X-EJ-Voice-Engine": "kokoro-local"},
+    )
+
+
+@app.get("/api/learning/scenarios/{scenario_id}/tasks/{task_id}/audio")
+def play_listening_task_audio(scenario_id: str, task_id: str, user=Depends(current_user)):
+    scenario = learning.find_scenario(scenario_id)
+    task = next((item for item in scenario["tasks"] if item["id"] == task_id), None) if scenario else None
+    if task is None or task.get("skill") != "listening" or not str(task.get("audio_text") or "").strip():
+        raise HTTPException(status_code=404, detail="听力音频不存在或任务无效")
+    diagnostic_result = storage.latest_diagnostic_result(user["id"])
+    level = diagnostic_result.get("estimated_level") if diagnostic_result else None
+    speed_factor = local_tts.speed_factor_for_level(level)
+    try:
+        audio = local_tts.synthesize_wav(str(task["audio_text"]), "emma", speed_factor=speed_factor)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503 if isinstance(exc, RuntimeError) else 422, detail=str(exc))
+    return StreamingResponse(
+        iter([audio]),
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, no-store", "X-EJ-Voice-Engine": "kokoro-local"},
     )
 
 
