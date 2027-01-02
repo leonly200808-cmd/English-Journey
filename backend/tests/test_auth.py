@@ -1110,3 +1110,41 @@ def test_each_account_can_have_only_one_active_device_session():
             "/api/auth/me",
             headers={"Authorization": "Bearer " + owner_token},
         ).status_code == 200
+
+
+def test_existing_multiple_sessions_are_normalized_to_the_newest_one():
+    import hashlib
+    from datetime import datetime, timedelta, timezone
+
+    user = storage.find_user("Leon")
+    older_token = "legacy-device-session-older"
+    newest_token = "legacy-device-session-newest"
+    expiry = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    with storage._LOCK:
+        data = storage._read()
+        data["sessions"] = [
+            item for item in data["sessions"] if item["user_id"] != user["id"]
+        ]
+        data["sessions"].extend([
+            {
+                "user_id": user["id"],
+                "token_hash": hashlib.sha256(older_token.encode("utf-8")).hexdigest(),
+                "expires_at": expiry,
+            },
+            {
+                "user_id": user["id"],
+                "token_hash": hashlib.sha256(newest_token.encode("utf-8")).hexdigest(),
+                "expires_at": expiry,
+            },
+        ])
+        storage._write(data)
+
+    assert storage.resolve_session(older_token) is None
+    assert storage.resolve_session(newest_token)["id"] == user["id"]
+    with storage._LOCK:
+        remaining = [
+            item for item in storage._read()["sessions"]
+            if item["user_id"] == user["id"]
+        ]
+    assert len(remaining) == 1
+    assert remaining[0]["token_hash"] == hashlib.sha256(newest_token.encode("utf-8")).hexdigest()
