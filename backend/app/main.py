@@ -70,7 +70,7 @@ def health():
             "/api/auth/change-password", "/api/admin/users",
             "/api/admin/users/{user_id}/gender",
             "/api/admin/users/{user_id}/reset-password",
-            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/scenarios/{scenario_id}/tasks/{task_id}/audio", "/api/learning/review", "/api/learning/review/{word}/grade", "/api/learning/time/sessions", "/api/learning/time/sessions/{session_id}/heartbeat", "/api/learning/time/sessions/{session_id}/finish", "/api/learning/growth", "/api/learning/speech/engine", "/api/learning/speech/synthesize", "/api/learning/plan", "/_local/account-store",
+            "/api/admin/users/{user_id}/revoke-sessions", "/api/learning/scenarios/today", "/api/learning/scenarios/{scenario_id}/tasks/{task_id}/audio", "/api/learning/practice/listening/{item_id}/audio", "/api/learning/review", "/api/learning/review/{word}/grade", "/api/learning/time/sessions", "/api/learning/time/sessions/{session_id}/heartbeat", "/api/learning/time/sessions/{session_id}/finish", "/api/learning/growth", "/api/learning/speech/engine", "/api/learning/speech/synthesize", "/api/learning/plan", "/_local/account-store",
         ],
         "persistence": "json-file-development-store",
         "account_store": "ready",
@@ -184,6 +184,28 @@ def play_listening_task_audio(scenario_id: str, task_id: str, user=Depends(curre
     speed_factor = local_tts.speed_factor_for_level(level)
     try:
         audio = local_tts.synthesize_wav(str(task["audio_text"]), "emma", speed_factor=speed_factor)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503 if isinstance(exc, RuntimeError) else 422, detail=str(exc))
+    return StreamingResponse(
+        iter([audio]),
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, no-store", "X-EJ-Voice-Engine": "kokoro-local"},
+    )
+
+
+@app.get("/api/learning/practice/listening/{item_id}/audio")
+def play_focused_listening_audio(item_id: str, user=Depends(current_user)):
+    try:
+        item = skill_practice.get_item("listening", item_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc).strip("'"))
+    if item.get("kind") != "listen_choice" or not str(item.get("audio_text") or "").strip():
+        raise HTTPException(status_code=404, detail="专项听力音频不存在")
+    diagnostic_result = storage.latest_diagnostic_result(user["id"])
+    level = diagnostic_result.get("estimated_level") if diagnostic_result else None
+    speed_factor = local_tts.speed_factor_for_level(level)
+    try:
+        audio = local_tts.synthesize_wav(str(item["audio_text"]), "emma", speed_factor=speed_factor)
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=503 if isinstance(exc, RuntimeError) else 422, detail=str(exc))
     return StreamingResponse(
