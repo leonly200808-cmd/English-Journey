@@ -1021,6 +1021,7 @@ function JourneyApp() {
       return;
     }
     speechTargetRef.current = target;
+    if (target === "lesson") updateSelectedAnswer("");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const mimeType = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
