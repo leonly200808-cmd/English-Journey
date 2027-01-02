@@ -525,7 +525,12 @@ def public_scenario(scenario: dict[str, Any], protagonist: str = "leon") -> dict
         dialogues.append(public_turn)
     tasks = []
     for task in scenario["tasks"]:
-        public_task = {key: value for key, value in task.items() if key not in {"answer", "feedback_zh", "accepted_answers", "transfer_tag"}}
+        hidden_fields = {"answer", "feedback_zh", "accepted_answers", "transfer_tag"}
+        # Listening scripts must stay on the server; sending audio_text to the
+        # browser would expose the answer in the scenario JSON before playback.
+        if task.get("skill") == "listening":
+            hidden_fields.add("audio_text")
+        public_task = {key: value for key, value in task.items() if key not in hidden_fields}
         if female_route:
             for field in ("prompt", "instruction_zh"):
                 if isinstance(public_task.get(field), str):
