@@ -215,7 +215,7 @@ def test_listening_script_is_hidden_and_audio_is_served_separately(monkeypatch, 
     assert audio.status_code == 200
     assert audio.headers["content-type"] == "audio/wav"
     assert audio.content == b"RIFF-protected-listening-audio"
-    assert captured["text"] == "The photography society’s first meeting will take place this Saturday afternoon."
+    assert captured["text"] == "The photography society’s first meeting will begin at half past ten."
     assert captured["character"] == "emma"
 
 
