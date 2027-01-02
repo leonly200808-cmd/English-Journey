@@ -1011,3 +1011,49 @@ def test_spoken_skill_text_submission_is_rejected_and_never_becomes_evidence(mon
             assert response.status_code == 422
 
         assert storage.list_learning_evidence(login.json()["user"]["id"]) == []
+
+
+def test_new_writing_error_resets_cross_scene_transfer_proof():
+    tag = "writing-want-to-infinitive"
+
+    def error(scene: str):
+        return {
+            "scenario_id": scene,
+            "task_id": "write-a1-want-to-01",
+            "skill": "writing",
+            "modality": "written",
+            "correct": False,
+            "error_tags": [tag],
+        }
+
+    def transfer(scene: str):
+        return {
+            "scenario_id": scene,
+            "task_id": "transfer-" + tag,
+            "skill": "writing",
+            "modality": "written",
+            "correct": True,
+            "error_tags": [],
+        }
+
+    evidence = [
+        error("source-scene-1"),
+        transfer("transfer-scene-a"),
+        error("source-scene-2"),
+        transfer("transfer-scene-b"),
+    ]
+    active = skill_practice.active_error_evidence(evidence)
+    assert len(active) == 2
+    assert all(item["_error_tag"] == tag for item in active)
+
+    # Repeating success in the same transfer scene is not independent proof.
+    active_same_scene = skill_practice.active_error_evidence(
+        evidence + [transfer("transfer-scene-b")]
+    )
+    assert len(active_same_scene) == 2
+
+    # Two distinct scenes after the latest error are required to clear the pattern.
+    resolved = skill_practice.active_error_evidence(
+        evidence + [transfer("transfer-scene-c")]
+    )
+    assert resolved == []
