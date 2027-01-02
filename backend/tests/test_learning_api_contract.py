@@ -147,3 +147,46 @@ def test_focused_speech_submission_id_cannot_be_reused_for_different_answer(monk
     )
     assert first.status_code == 200
     assert conflicting.status_code == 422
+
+
+def test_scenario_speaking_requires_user_bound_recording_proof(monkeypatch, tmp_path):
+    from app import speech_service
+
+    client = _client_for_learner(monkeypatch, tmp_path)
+    scenario_id = "cambridge-cafe-01"
+    task_id = "cafe-01-choice"
+    transcript = "Yes, that would be lovely."
+    typed = client.post(
+        f"/api/learning/scenarios/{scenario_id}/tasks/{task_id}/submit",
+        json={"answer": transcript, "submission_id": "scene-speech-typed-0001"},
+    )
+    assert typed.status_code == 422
+    assert "录音" in typed.json()["detail"]
+
+    monkeypatch.setattr(
+        speech_service,
+        "transcribe_upload",
+        lambda *args, **kwargs: {"transcript": transcript, "engine": "test-local"},
+    )
+    recording = client.post(
+        "/api/learning/speech/transcribe",
+        data={"scenario_id": scenario_id, "task_id": task_id},
+        files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+    )
+    assert recording.status_code == 200
+    token = recording.json()["speech_evidence_token"]
+
+    submitted = client.post(
+        f"/api/learning/scenarios/{scenario_id}/tasks/{task_id}/submit",
+        json={
+            "answer": transcript,
+            "submission_id": "scene-speech-recorded-0001",
+            "speech_evidence_token": token,
+        },
+    )
+    assert submitted.status_code == 200
+    assert submitted.json()["correct"] is True
+    evidence = client.get("/api/learning/overview").json()["evidence"]
+    spoken = next(item for item in evidence if item["task_id"] == task_id)
+    assert spoken["modality"] == "spoken"
+    assert spoken["source"] == "scenario"
