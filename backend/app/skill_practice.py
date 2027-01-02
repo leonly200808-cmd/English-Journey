@@ -117,36 +117,51 @@ def evidence_modality(record: dict[str, Any]) -> str:
 
 
 def active_error_evidence(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return unresolved error events; two successful cross-scene checks clear an old pattern."""
+    """Return unresolved writing errors; each new error resets cross-scene proof.
+
+    A pattern is cleared only after two distinct transfer scenes succeed *after*
+    its latest observed error. Older transfer successes can never clear a newer
+    recurrence.
+    """
+    active_by_tag: dict[str, list[dict[str, Any]]] = {}
     successful_scenes: dict[str, set[str]] = {}
-    resolved_after: dict[str, int] = {}
-    for index, record in enumerate(evidence):
+
+    for record in evidence:
         task_id = str(record.get("task_id") or "")
-        if (
-            record.get("correct") is True
-            and record.get("skill") == "writing"
+        is_written = (
+            record.get("skill") == "writing"
             and evidence_modality(record) == "written"
-            and task_id.startswith("transfer-")
-        ):
+        )
+        if not is_written:
+            continue
+
+        if record.get("correct") is False:
+            for raw_tag in record.get("error_tags", []):
+                tag = str(raw_tag)
+                if not tag:
+                    continue
+                active_by_tag.setdefault(tag, []).append(record)
+                # A fresh recurrence means the learner must prove transfer again.
+                successful_scenes[tag] = set()
+            continue
+
+        if record.get("correct") is True and task_id.startswith("transfer-"):
             tag = task_id.removeprefix("transfer-")
+            if not active_by_tag.get(tag):
+                continue
             scene = str(record.get("scenario_id") or "")
             if scene:
                 scenes = successful_scenes.setdefault(tag, set())
                 scenes.add(scene)
                 if len(scenes) >= 2:
-                    resolved_after[tag] = index
+                    active_by_tag[tag] = []
+                    successful_scenes[tag] = set()
 
-    active: list[dict[str, Any]] = []
-    for index, record in enumerate(evidence):
-        if record.get("correct") is not False:
-            continue
-        if record.get("skill") != "writing" or evidence_modality(record) != "written":
-            continue
-        for tag in record.get("error_tags", []):
-            if index > resolved_after.get(str(tag), -1):
-                active.append({**record, "_error_tag": str(tag)})
-    return active
-
+    return [
+        {**record, "_error_tag": tag}
+        for tag, records in active_by_tag.items()
+        for record in records
+    ]
 
 def has_reliable_pronunciation_score(assessment: Any) -> bool:
     """A pronunciation result is usable only when the complete analysis is explicitly reliable."""
