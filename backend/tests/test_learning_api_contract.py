@@ -89,3 +89,61 @@ def test_transfer_task_is_returned_with_its_own_complete_dialogue_and_task_id(mo
     assert len(transfer_dialogue) >= 2
     assert {line["speaker"] for line in transfer_dialogue} == {"emma", "leon"}
     assert all(line["text"].strip() and line["translation_zh"].strip() for line in transfer_dialogue)
+
+
+
+def test_focused_speech_recording_submission_is_idempotent(monkeypatch, tmp_path):
+    from app import speech_service
+    from fastapi.testclient import TestClient
+
+    client = _client_for_learner(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        speech_service,
+        "transcribe_upload",
+        lambda *args, **kwargs: {"transcript": "Hello, Emma.", "engine": "test-local"},
+    )
+    payload = {
+        "item_id": "speak-a1-01",
+        "submission_id": "focused-speech-idempotency-0001",
+    }
+    first = client.post(
+        "/api/learning/practice/speaking/submit-recording",
+        data=payload,
+        files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+    )
+    replay = client.post(
+        "/api/learning/practice/speaking/submit-recording",
+        data=payload,
+        files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+    )
+    assert first.status_code == 200
+    assert replay.status_code == 200
+    assert replay.json().get("duplicate_submission") is True
+    evidence = client.get("/api/learning/overview")
+    focused = [item for item in evidence.json()["evidence"] if item["source"] == "focused_practice_recording"]
+    assert len(focused) == 1
+
+
+def test_focused_speech_submission_id_cannot_be_reused_for_different_answer(monkeypatch, tmp_path):
+    from app import speech_service
+
+    client = _client_for_learner(monkeypatch, tmp_path)
+    transcripts = iter(["Hello, Emma.", "Hi, Emma."])
+    monkeypatch.setattr(
+        speech_service,
+        "transcribe_upload",
+        lambda *args, **kwargs: {"transcript": next(transcripts), "engine": "test-local"},
+    )
+    submission_id = "focused-speech-idempotency-0002"
+    first = client.post(
+        "/api/learning/practice/speaking/submit-recording",
+        data={"item_id": "speak-a1-01", "submission_id": submission_id},
+        files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+    )
+    conflicting = client.post(
+        "/api/learning/practice/speaking/submit-recording",
+        data={"item_id": "speak-a1-01", "submission_id": submission_id},
+        files={"audio": ("speech.webm", b"fake-audio", "audio/webm")},
+    )
+    assert first.status_code == 200
+    assert conflicting.status_code == 422
