@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app import storage
-from app.main import app
+from app.main import API_FINGERPRINT, app
 from app.security import hash_password, verify_password
 
 
@@ -120,7 +120,7 @@ def test_health_exposes_api_fingerprint_for_stale_backend_detection(tmp_path, mo
         response = client.get("/api/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["api_fingerprint"] == "english-journey-api-0.4.9-adaptive-growth-kokoro-v1-recording-proof-v7-seven-skill-diagnostic-coverage"
+    assert body["api_fingerprint"] == API_FINGERPRINT
     assert "/api/auth/register" in body["required_routes"]
     assert "/_local/account-store" in body["required_routes"]
     assert "/api/auth/change-password" in body["required_routes"]
