@@ -448,7 +448,7 @@ def test_learning_records_are_isolated_between_authenticated_users():
 
         # User A creates learning evidence and a vocabulary review record.
         submitted = client.post(
-            "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-01-choice/submit",
+            "/api/learning/scenarios/cambridge-cafe-01/tasks/cafe-02-order/submit",
             json={"answer": "a", "submission_id": "auth-owner-learning-0001"},
             headers=owner_headers,
         )
