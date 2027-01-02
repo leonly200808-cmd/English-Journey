@@ -189,3 +189,31 @@ def test_scenario_speaking_requires_user_bound_recording_proof(monkeypatch, tmp_
     evidence = client.get("/api/learning/overview").json()["evidence"]
     spoken = next(item for item in evidence if item["task_id"] == task_id)
     assert spoken["modality"] == "spoken"
+
+
+def test_listening_script_is_hidden_and_audio_is_served_separately(monkeypatch, tmp_path):
+    from app import local_tts
+
+    client = _client_for_learner(monkeypatch, tmp_path)
+    scenario_id = "cambridge-campus-01"
+    task_id = "campus-07-event"
+    scenario = client.get(f"/api/learning/scenarios/today?scenario_id={scenario_id}")
+    assert scenario.status_code == 200
+    task = next(item for item in scenario.json()["tasks"] if item["id"] == task_id)
+    assert task["skill"] == "listening"
+    assert "audio_text" not in task
+
+    captured = {}
+    monkeypatch.setattr(
+        local_tts,
+        "synthesize_wav",
+        lambda text, character, speed_factor: captured.update({
+            "text": text, "character": character, "speed_factor": speed_factor
+        }) or b"RIFF-protected-listening-audio",
+    )
+    audio = client.get(f"/api/learning/scenarios/{scenario_id}/tasks/{task_id}/audio")
+    assert audio.status_code == 200
+    assert audio.headers["content-type"] == "audio/wav"
+    assert audio.content == b"RIFF-protected-listening-audio"
+    assert captured["text"] == "We are holding a photography club meeting this Saturday."
+    assert captured["character"] == "emma"
