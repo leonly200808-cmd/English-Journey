@@ -711,6 +711,8 @@ def submit_focused_practice_recording(
         updated_evidence = storage.list_learning_evidence(user["id"])
         if record is not None:
             result["evidence_id"] = record["id"]
+            if record.get("_duplicate_submission"):
+                result["duplicate_submission"] = True
         result["mastery"] = skill_practice.skill_snapshot(skill, diagnostic_result, updated_evidence)
         result["next_step_zh"] = "回到一个新的故事情境，看看能否自然使用刚练习的内容。"
         result["transcript"] = transcript
