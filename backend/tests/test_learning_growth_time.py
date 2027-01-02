@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from pathlib import Path
 
 from app import learning, storage
 from app.main import app
@@ -624,6 +625,9 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     )
     assert transcribed.status_code == 200
     token = transcribed.json()["speech_evidence_token"]
+    raw_store = Path(storage.store_path()).read_text(encoding="utf-8")
+    assert token not in raw_store
+    assert "speech_evidence_token_hash" in raw_store
 
     wrong_task = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-06-renew/submit",
