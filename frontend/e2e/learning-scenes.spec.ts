@@ -27,7 +27,7 @@ async function openAppWithCompletedDiagnostic(page: Page) {
 
     if (path === "/api/health") return json({
       app: "English Journey",
-      api_fingerprint: "english-journey-api-0.4.10-adaptive-growth-kokoro-v1-recording-proof-v8-focused-recording-idempotency",
+      api_fingerprint: "english-journey-api-0.4.11-adaptive-growth-kokoro-v1-recording-proof-v9-single-device-session",
       required_routes: ["/api/admin/users/{user_id}/reset-password", "/api/learning/scenarios/today"],
     });
     if (path === "/api/auth/me") return json({
@@ -110,7 +110,7 @@ async function openAppWithCompletedDiagnostic(page: Page) {
           feedback_zh: "表达自然，回答正确。",
         }],
       }, 200, {
-        "X-EJ-API-Fingerprint": "english-journey-api-0.4.10-adaptive-growth-kokoro-v1-recording-proof-v8-focused-recording-idempotency",
+        "X-EJ-API-Fingerprint": "english-journey-api-0.4.11-adaptive-growth-kokoro-v1-recording-proof-v9-single-device-session",
         "X-EJ-Scenario-ID": scene.id,
         "X-EJ-Requested-Scenario-ID": requestedId,
       });
@@ -149,7 +149,7 @@ test("rejects a backend response for a different scene instead of showing the wr
     status: 200,
     contentType: "application/json",
     headers: {
-      "X-EJ-API-Fingerprint": "english-journey-api-0.4.10-adaptive-growth-kokoro-v1-recording-proof-v8-focused-recording-idempotency",
+      "X-EJ-API-Fingerprint": "english-journey-api-0.4.11-adaptive-growth-kokoro-v1-recording-proof-v9-single-device-session",
       "X-EJ-Requested-Scenario-ID": "cambridge-cafe-01",
       "X-EJ-Scenario-ID": "cambridge-library-01",
     },
