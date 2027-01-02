@@ -627,7 +627,7 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     token = transcribed.json()["speech_evidence_token"]
     raw_store = Path(storage.store_path()).read_text(encoding="utf-8")
     assert token not in raw_store
-    assert "speech_evidence_token_hash" in raw_store
+    assert '"token_hash"' in raw_store
 
     wrong_task = client.post(
         "/api/learning/scenarios/cambridge-library-01/tasks/library-06-renew/submit",
@@ -664,6 +664,9 @@ def test_spoken_scene_only_counts_real_recordings_as_speaking_evidence(monkeypat
     )
     assert recorded.status_code == 200
     assert recorded.json()["correct"] is True
+    raw_store_after_submit = Path(storage.store_path()).read_text(encoding="utf-8")
+    assert token not in raw_store_after_submit
+    assert "speech_evidence_token_hash" in raw_store_after_submit
     evidence = storage.list_learning_evidence(learner["id"])
     assert evidence[0]["modality"] == "spoken"
 
