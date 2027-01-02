@@ -45,6 +45,25 @@ def _read() -> dict[str, Any]:
     data.setdefault("user_preferences", [])
     data.setdefault("vocabulary_review_states", [])
     data.setdefault("study_sessions", [])
+    # Remove plaintext proof tokens left by earlier development builds while
+    # preserving replay protection for already-recorded submissions.
+    migrated_tokens = False
+    for item in data.get("speech_evidence_tokens", []):
+        legacy_token = item.pop("token", None)
+        if legacy_token and not item.get("token_hash"):
+            item["token_hash"] = hashlib.sha256(legacy_token.encode("utf-8")).hexdigest()
+            migrated_tokens = True
+        elif legacy_token:
+            migrated_tokens = True
+    for item in data.get("learning_evidence", []):
+        legacy_token = item.pop("speech_evidence_token", None)
+        if legacy_token and not item.get("speech_evidence_token_hash"):
+            item["speech_evidence_token_hash"] = hashlib.sha256(legacy_token.encode("utf-8")).hexdigest()
+            migrated_tokens = True
+        elif legacy_token:
+            migrated_tokens = True
+    if migrated_tokens:
+        _write(data)
     return data
 
 
