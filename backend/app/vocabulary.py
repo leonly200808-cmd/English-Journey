@@ -40,6 +40,7 @@ WORDS = {
     "card": ("/kɑːrd/", "卡；银行卡", "名词", "可数名词；pay by card 表示“用银行卡付款”，by 在这里表示方式。", "Can I pay by card?", "我可以刷卡付款吗？"),
     "anything": ("/ˈeniθɪŋ/", "任何东西；任何事", "代词", "常用于疑问句和否定句；Do you need anything else? 表示“你还需要别的吗？”", "Do you need anything else?", "你还需要别的吗？"),
     "else": ("/els/", "其他的；另外", "副词", "常放在疑问代词或不定代词之后，如 something else、anything else。", "Would you like anything else?", "你还想要别的吗？"),
+    "begin": ("/bɪˈɡɪn/", "开始；着手", "动词", "begin to do / begin doing 都可表示开始做某事；begin 的过去式是 began，过去分词是 begun。", "The meeting will begin at half past ten.", "会议将在十点半开始。"),
     "usually": ("/ˈjuːʒuəli/", "通常；经常", "频率副词", "表示习惯或经常发生的事。一般放在实义动词前、be 动词后；常与一般现在时连用。", "Emma usually studies here.", "Emma 通常在这里学习。"),
     "quiet": ("/ˈkwaɪət/", "安静的", "形容词", "be quiet 表示“保持安静”；keep your voice quiet 表示“说话声音轻一些”。", "Please keep quiet in the library.", "请在图书馆保持安静。"),
     "noisy": ("/ˈnɔɪzi/", "吵闹的", "形容词", "描述环境或人发出的噪声；可放在 be 动词后或名词前。", "The room is noisy.", "这个房间很吵。"),
