@@ -351,11 +351,8 @@ def test_open_speaking_text_submission_also_skips_uncertain_learning_evidence(mo
             headers=headers,
         )
 
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["correct"] is None
-    assert payload["needs_review"] is True
-    assert "evidence_id" not in payload
+    assert response.status_code == 422
+    assert "录音" in response.json()["detail"]
     assert calls == []
 
 
@@ -405,11 +402,8 @@ def test_neutral_scenario_speaking_result_is_not_saved_as_learning_evidence(monk
             headers=headers,
         )
 
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["correct"] is None
-    assert payload["needs_review"] is True
-    assert "evidence_id" not in payload
+    assert response.status_code == 422
+    assert "录音" in response.json()["detail"]
     assert calls == []
 
 
@@ -859,10 +853,8 @@ def test_typed_pronunciation_fallback_is_never_saved_as_spoken_evidence(monkeypa
             json={"item_id": "pron-a1-01", "answer": "Hello, Emma.", "submission_id": "typed-practice-000001"},
             headers=headers,
         )
-    assert response.status_code == 200
-    assert len(saved) == 1
-    assert saved[0]["modality"] == "written"
-    assert "pronunciation" not in saved[0]
+    assert response.status_code == 422
+    assert saved == []
 
 
 def test_focused_although_and_whereas_drills_require_complete_clauses():
