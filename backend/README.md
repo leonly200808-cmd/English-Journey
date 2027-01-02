@@ -19,3 +19,16 @@ For a genuinely new installation with no Leon account, run `python bootstrap_adm
 ## Final database stage
 
 SQLite is deferred until the application features and data contracts are complete. At that stage, a migration/import tool will move the local JSON records into the final database after backup and verification.
+
+
+## Optional offline character voices
+
+English Journey can use the local Kokoro ONNX neural voice engine for the four student characters. It uses distinct British English voices for Leon, Emma, Venus, and Clara. The model is downloaded once and speech is generated on the Mac; no paid cloud TTS service is used.
+
+With the project's Python virtual environment already created, run from the repository root:
+
+```bash
+bash backend/scripts/install_local_tts.sh
+```
+
+If the environment is not at `./venv` or `backend/.venv`, set `EJ_PYTHON=/absolute/path/to/python` before running the script. Restart the FastAPI service after installation. The model binaries are stored under `backend/.local/tts/` and are excluded from Git. Until the optional model is installed, the app falls back to the device's available English speech voices.

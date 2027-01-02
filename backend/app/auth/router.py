@@ -143,6 +143,19 @@ def admin_reset_user_password(user_id: int, payload: AdminPasswordResetInput, _a
     return {"ok": True, "message": "密码已重置，该账号的所有旧登录会话已失效。"}
 
 
+@router.post("/api/admin/users/{user_id}/revoke-sessions")
+def admin_revoke_user_sessions(user_id: int, _admin=Depends(require_super_admin)):
+    try:
+        result = service.admin_revoke_sessions(user_id)
+    except service.AccountStoreUnavailable as exc:
+        _raise_service_error(exc)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not result:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    return {"ok": True, "message": "该账号的所有登录会话已撤销。"}
+
+
 @router.delete("/api/admin/users/{user_id}")
 def admin_delete_user(user_id: int, _admin=Depends(require_super_admin)):
     try:

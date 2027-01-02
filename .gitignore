@@ -8,6 +8,8 @@ __pycache__/
 *.sqlite3
 backend/data/
 backend/logs/
+backend/.local/
+frontend/.cert/
 node_modules/
 dist/
 .DS_Store

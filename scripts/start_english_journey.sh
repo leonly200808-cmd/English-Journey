@@ -92,7 +92,7 @@ fi
 # Only stop a listener when its command line proves it belongs to this checkout.
 # Never kill an unrelated process merely because it occupies the expected port.
 stop_owned_listener() {
-  local port="$1" expected_path="$2" expected_marker="$3" pid command
+  local port="$1" expected_path="$2" expected_marker="$3" pid="" command=""
   local pids
   pids="$(lsof -nP -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
   [ -n "$pids" ] || return 0
@@ -123,21 +123,38 @@ stop_owned_listener() {
 }
 
 health_matches() {
-  curl -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null |
-    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.0-auth-core-v1" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
+  curl -fsS --max-time 2 http://127.0.0.1:8001/api/health 2>/dev/null |
+    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.14-adaptive-growth-kokoro-v1-recording-proof-v12-private-listening-audio" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/gender" in d.get("required_routes", []) and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) and "/api/learning/scenarios/today" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
-if ! health_matches; then
-  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
-    stop_owned_listener 8000 "$BACKEND" "uvicorn" || exit 1
+if ! "$PYTHON" -c "import multipart" >/dev/null 2>&1; then
+  echo "正在准备录音上传依赖…"
+  "$PYTHON" -m pip install "python-multipart>=0.0.9,<1.0" || exit 1
+fi
+if [ "${CI:-}" != "true" ] && { [ ! -x "$BACKEND/.local/whisper.cpp/build/bin/whisper-cli" ] || [ ! -s "$BACKEND/.local/whisper.cpp/models/ggml-small.en.bin" ] || [ ! -f "$FRONTEND/.cert/localhost.pem" ]; }; then
+  echo "首次准备免费本地语音识别与 HTTPS 安全录音环境…"
+  if ! bash "$ROOT/scripts/setup_local_speech.sh"; then
+    echo "本地语音/HTTPS 组件准备失败；先继续启动 English Journey 基础界面（HTTP 8000）。语音功能可稍后单独修复。"
   fi
-  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "8000 端口仍被占用；未启动新版服务。请查看 $LOG_DIR/backend.log"
+fi
+if [ "${CI:-}" != "true" ] && { [ ! -x "$BACKEND/.local/openpronounce-venv/bin/openpronounce" ] || [ ! -f "$BACKEND/.local/openpronounce.ready" ]; }; then
+  echo "首次准备本地英语音素发音分析模型（只需下载一次）…"
+  if ! bash "$ROOT/scripts/setup_local_pronunciation.sh"; then
+    echo "提示：发音分析模型暂未准备成功，语音转写仍可使用；下次启动会再次尝试。"
+  fi
+fi
+
+if ! health_matches; then
+  if lsof -nP -iTCP:8001 -sTCP:LISTEN >/dev/null 2>&1; then
+    stop_owned_listener 8001 "$BACKEND" "uvicorn" || exit 1
+  fi
+  if lsof -nP -iTCP:8001 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "后端内部端口 8001 仍被占用；未启动新版服务。请查看 $LOG_DIR/backend.log"
     exit 1
   fi
-  echo "正在启动后端（8000）…"
+  echo "正在启动后端（内部 8001）…"
   cd "$BACKEND" || exit 1
-  PYTHONPATH="$BACKEND" "$PYTHON" -m uvicorn app.main:app --host 0.0.0.0 --port 8000 >"$LOG_DIR/backend.log" 2>&1 &
+  PYTHONPATH="$BACKEND" "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port 8001 >"$LOG_DIR/backend.log" 2>&1 &
   BACKEND_PID=$!
   ready=0
   for _ in $(seq 1 30); do
@@ -153,32 +170,38 @@ else
 fi
 
 frontend_matches() {
-  local page
-  page="$(curl -fsS --max-time 2 http://127.0.0.1:5173/ 2>/dev/null)" || return 1
+  local page frontend_url
+  if [ -f "$FRONTEND/.cert/localhost.pem" ] && [ -f "$FRONTEND/.cert/localhost-key.pem" ]; then
+    frontend_url="https://127.0.0.1:8000"
+    page="$(curl -kfsS --max-time 2 "$frontend_url/" 2>/dev/null)" || return 1
+  else
+    frontend_url="http://127.0.0.1:8000"
+    page="$(curl -fsS --max-time 2 "$frontend_url/" 2>/dev/null)" || return 1
+  fi
   [[ "$page" == *"<title>English Journey</title>"* && "$page" == *'src="/src/main.tsx"'* ]] || return 1
 
   # A matching HTML shell is not enough: an unrelated/stale Vite server can
   # serve the same entry page while proxying API calls to the wrong backend.
   # Verify the backend reached THROUGH Vite's /api proxy is this checkout.
-  curl -fsS --max-time 2 http://127.0.0.1:5173/api/health 2>/dev/null |
-    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.0-auth-core-v1" and d.get("account_store_fingerprint")==sys.argv[1] else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
+  curl -kfsS --max-time 2 "$frontend_url/api/health" 2>/dev/null |
+    "$PYTHON" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("app")=="English Journey" and d.get("api_fingerprint")=="english-journey-api-0.4.14-adaptive-growth-kokoro-v1-recording-proof-v12-private-listening-audio" and d.get("account_store_fingerprint")==sys.argv[1] and "/api/admin/users/{user_id}/gender" in d.get("required_routes", []) and "/api/admin/users/{user_id}/reset-password" in d.get("required_routes", []) and "/api/learning/scenarios/today" in d.get("required_routes", []) else 1)' "$EXPECTED_STORE_FINGERPRINT" >/dev/null 2>&1
 }
 
 if ! frontend_matches; then
-  if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
-    stop_owned_listener 5173 "$FRONTEND" "vite" || exit 1
+  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+    stop_owned_listener 8000 "$FRONTEND" "vite" || exit 1
   fi
-  if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "5173 端口仍被其他进程占用；为避免打开错误页面，本次停止。"
+  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "入口端口 8000 被其他进程占用；为避免打开错误页面，本次停止。"
     exit 1
   fi
   if [ ! -d "$FRONTEND/node_modules" ]; then
     echo "缺少前端依赖：$FRONTEND/node_modules"
     exit 1
   fi
-  echo "正在启动前端（5173）…"
+  echo "正在启动前端入口（8000）…"
   cd "$FRONTEND" || exit 1
-  "$FRONTEND/node_modules/.bin/vite" --host 0.0.0.0 --strictPort >"$LOG_DIR/frontend.log" 2>&1 &
+  "$FRONTEND/node_modules/.bin/vite" --host 0.0.0.0 --port 8000 --strictPort >"$LOG_DIR/frontend.log" 2>&1 &
   FRONTEND_PID=$!
   ready=0
   for _ in $(seq 1 30); do
@@ -193,8 +216,17 @@ else
   echo "前端已运行。"
 fi
 
-open -a Safari "http://localhost:5173/"
-echo "English Journey 前后端均已就绪。"
+LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+if [ -f "$FRONTEND/.cert/localhost.pem" ]; then
+  open -a Safari "https://localhost:8000/"
+  echo "English Journey 手机统一入口已就绪（HTTPS 8000），后端仅监听本机 8001。"
+  [ -z "$LAN_IP" ] || echo "iPhone 同一 Wi-Fi 访问：https://$LAN_IP:8000/"
+  echo "iPhone 首次使用麦克风前，请安装并信任 mkcert 根证书（路径见安装提示）。"
+else
+  open -a Safari "http://localhost:8000/"
+  echo "English Journey 手机统一入口已就绪（HTTP 8000），后端仅监听本机 8001。"
+  [ -z "$LAN_IP" ] || echo "iPhone 同一 Wi-Fi 访问：http://$LAN_IP:8000/（HTTP 模式下麦克风录音不可用）"
+fi
 echo "后端日志：$LOG_DIR/backend.log"
 echo "前端日志：$LOG_DIR/frontend.log"
 wait

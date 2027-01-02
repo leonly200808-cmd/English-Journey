@@ -13,7 +13,7 @@ export class AuthApiError extends Error {
 }
 
 const TOKEN_KEY = "ej_token";
-export const AUTH_API_FINGERPRINT = "english-journey-api-0.4.0-auth-core-v1";
+export const AUTH_API_FINGERPRINT = "english-journey-api-0.4.14-adaptive-growth-kokoro-v1-recording-proof-v12-private-listening-audio";
 
 export function readStoredToken(): string {
   return window.localStorage.getItem(TOKEN_KEY) || "";
@@ -65,8 +65,11 @@ export async function checkBackend(): Promise<void> {
   if (!response.ok) {
     throw new AuthApiError(typeof health.detail === "string" ? health.detail : "后端健康检查失败。", response.status);
   }
-  if (health.app !== "English Journey" || health.api_fingerprint !== AUTH_API_FINGERPRINT) {
-    throw new AuthApiError("检测到旧版或不匹配的后端服务。请使用 English Journey 最新启动方式重新启动；本次没有发送登录或注册请求。", 409);
+  // Health check only verifies that the expected application is responding.
+  // Optional admin routes are checked at the point of use, so an older backend
+  // cannot unnecessarily lock the user out of the whole app.
+  if (health.app !== "English Journey") {
+    throw new AuthApiError("当前连接的服务不是 English Journey。请检查启动器连接地址；账号数据没有被修改。", 409);
   }
 }
 

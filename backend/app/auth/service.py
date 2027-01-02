@@ -248,6 +248,23 @@ def admin_reset_password(user_id: int, new_password: str) -> bool:
         raise AccountStoreUnavailable() from exc
 
 
+def admin_revoke_sessions(user_id: int) -> bool:
+    """Revoke every active session for one ordinary account."""
+    try:
+        target = repository.get_user(user_id)
+        if target is None:
+            return False
+        if target["username"].strip().casefold() == "leon" or target["role"] == "super_admin":
+            raise ValueError("不能撤销最高管理员账号的会话")
+        repository.revoke_user_sessions(user_id)
+        return True
+    except ValueError:
+        raise
+    except Exception as exc:
+        logger.error("auth_store_unavailable operation=admin_revoke_sessions error_type=%s", type(exc).__name__)
+        raise AccountStoreUnavailable() from exc
+
+
 def admin_delete_user(user_id: int) -> bool:
     try:
         target = repository.get_user(user_id)
